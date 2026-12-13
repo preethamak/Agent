@@ -28,6 +28,12 @@ The runtime starts a fresh Chromium browser, selects **Continue with Agent**, co
 
 Clicking the agent option by hand opens a waiting page. A paired runtime must start its own visit and confirm within 60 seconds. Use **Return to margin.localhost** to go back to personal sign-in. Switching identities in the same browser requires signing out first.
 
+## Check your reading list
+
+Use **To read** and **Finished** to filter the list. Each number counts books on the current account. Marking a book finished while viewing **To read** moves it to **Finished**. Choose **All** to see the full list again.
+
+![Two books on the personal reading list with one marked finished](margin-reading-list.png)
+
 ## Automated walkthrough
 
 Stop any running local examples. From a prepared checkout, run the entire check with `npm run check`. For just the Margin tests, run the following commands with the local test database ready.

@@ -13,6 +13,8 @@ const agent = icon(
   '<path stroke-width="2.6" d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/>',
 );
 const brand = `<div class="brand">${icon('<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15M17 4v8l-1-1-1 1V4"/>')}Margin</div>`;
+// Repeat the folding page motif from the cloth binding at small sizes.
+const fan = `<svg class="fan" aria-hidden="true" viewBox="0 0 60 38" fill="none" stroke="currentColor" stroke-width="1.1">${Array.from({ length: 9 }, (_, n) => `<path transform="rotate(${(n - 4) * 17} 30 33)" d="M30 33 Q19 19 30 4 Q41 19 30 33Z"/>`).join("")}</svg>`;
 function page(title, content, scripts = false) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Margin</title><link rel="stylesheet" href="/screen.css">${scripts ? '<script defer src="/passkeys.js"></script><script defer src="/login.js"></script>' : ""}</head><body>${content}</body></html>`;
 }
@@ -21,12 +23,12 @@ export function loginView(enabled) {
   return page(
     "Sign in",
     `<main class="landing">
-  <section class="entry">
+  <section class="entry"><span class="ribbon" aria-hidden="true">${fan}</span>
     ${brand}
     <div class="choice">
       <div id="personal">
         <h1>Sign in to Margin</h1>
-        <p>Pick up where you left off in your reading list.</p>
+        <p>Use your passkey, or let a paired agent sign in as itself.</p>
         <button class="primary" id="signin">${key}Sign in with a passkey</button>
         ${enabled ? `<a class="secondary" id="agent" href="/auth/agent/start">${agent}Continue with Agent</a>` : '<p class="note">Agent sign-in requires a registered local provider.</p>'}
         <p class="aside">New to Margin? <button id="new" class="text">Create an account</button></p>
@@ -41,50 +43,70 @@ export function loginView(enabled) {
       </form>
       <div id="message" role="status" aria-live="polite"></div>
     </div>
-    <div class="foot">Personal and agent accounts have separate lists.</div>
+    <div class="foot">Each account has its own reading list.</div>
   </section>
   <div class="art" aria-hidden="true">
-    <div class="book"><div class="cover"><div class="edition">M&thinsp; / &thinsp;01</div><div class="cover-title">The Art<br>of <em>Reading</em></div>
+    <div class="book"><div class="cover"><div class="edition">Margin Editions</div><div class="cover-title">The Art<br>of Reading</div>
      <div class="pages">${Array.from({ length: 15 }, (_, i) => '<i class="leaf n' + i + '"></i>').join("")}</div>
-     <div class="imprint">Margin Editions <span>Vol. I</span></div>
+     <div class="imprint">${brand}</div>
     </div></div>
   </div>
  </main>`,
     true,
   );
 }
-export function shelfView(account, books, error = "") {
+function bookRow(book, filter) {
+  const finished = Boolean(book.finished);
+  const cloth = book.id % 4;
+  return `<li>
+   <span class="binding cloth-${cloth}" aria-hidden="true">${fan}</span>
+   <div class="book-info"><strong id="book-${book.id}">${escape(book.title)}</strong><small>${finished ? "Finished" : "To read"}</small></div>
+   <form action="/books/status" method="post">
+    <input type="hidden" name="id" value="${book.id}">
+    <input type="hidden" name="filter" value="${filter}">
+    <button class="text" name="finished" value="${finished ? "no" : "yes"}" aria-describedby="book-${book.id}">${finished ? "Mark unread" : "Mark finished"}</button>
+   </form></li>`;
+}
+
+export function shelfView(account, books, { error = "", filter } = {}) {
   const human = account.kind === "human";
-  const count = books.filter((b) => !b.finished).length;
+  const unread = books.filter((b) => !b.finished).length;
+  const current = filter === "finished" || filter === "unread" ? filter : "all";
+  const visible = books.filter(
+    (book) =>
+      current === "all" || Boolean(book.finished) === (current === "finished"),
+  );
+  const tabs = [
+    ["all", "All", books.length],
+    ["unread", "To read", unread],
+    ["finished", "Finished", books.length - unread],
+  ];
+  const empty =
+    current === "all"
+      ? "Add your first book above."
+      : current === "finished"
+        ? "Books you mark as finished will appear here."
+        : "Nothing left to read. Add a book above.";
   return page(
     "Reading list",
     `
  <header class="bar">${brand}
  <form action="/logout" method="post"><button class="text">Sign out</button></form></header>
  <main class="shelf" ${human ? 'data-personal-session="active"' : 'data-agent-session="active"'}>
-   <p class="who"><span>${human ? "Personal" : "Agent"}</span> ${escape(account.name)}</p>
-   <h1>Reading list</h1>
-   <p class="summary">${count} to read · ${books.length - count} finished</p>
+   <div class="shelf-head">
+    <h1>Reading list</h1>
+    <p class="who"><span>${human ? "Personal" : "Agent"}</span> ${escape(account.name)}</p>
+   </div>
    <form class="add" method="post" action="/books">
     <label for="title">Book title</label>
     <div><input id="title" name="title" autocomplete="off" maxlength="120" placeholder="What would you like to read?" required>
     <button class="primary">Add book</button></div>
     ${error ? '<p role="alert">' + escape(error) + "</p>" : ""}
    </form>
-   ${
-     books.length
-       ? `<ul>${books
-           .map(
-             (b) => `<li>
-   <div><strong>${escape(b.title)}</strong><small>${b.finished ? "Finished" : "To read"}</small></div>
-   <form action="/books/status" method="post">
-    <input type="hidden" name="id" value="${b.id}">
-    <button class="text" name="finished" value="${b.finished ? "no" : "yes"}">${b.finished ? "Mark unread" : "Mark finished"}</button>
-   </form></li>`,
-           )
-           .join("")}</ul>`
-       : '<p class="empty">Your list is empty. Add a book to get started.</p>'
-   }
+   <nav class="filters" aria-label="Filter books">
+     ${tabs.map(([id, label, total]) => `<a href="/workspace${id === "all" ? "" : "?filter=" + id}" ${current === id ? 'aria-current="page"' : ""}>${label} <span>${total}</span></a>`).join("")}
+   </nav>
+   ${visible.length ? `<ul>${visible.map((book) => bookRow(book, current)).join("")}</ul>` : `<p class="empty">${empty}</p>`}
  </main>`,
   );
 }

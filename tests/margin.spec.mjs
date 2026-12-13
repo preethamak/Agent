@@ -93,7 +93,13 @@ test("Margin personal sign-in works with the agent provider offline", async ({
     await expect(page.getByRole("alert")).toHaveText(/Enter a title/);
     await expect(page.getByRole("listitem")).toHaveCount(0);
     await addBook(page, "The Left Hand of Darkness");
+    const byFilter = (name) => page.getByRole("link", { name, exact: true });
+    await byFilter("To read 1").click();
     await button(page, "Mark finished").click();
+    await expect(byFilter("To read 0")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("listitem")).toHaveCount(0);
+    await expect(page.getByText(/Nothing left to read/)).toBeVisible();
+    await byFilter("Finished 1").click();
     await expect(button(page, "Mark unread")).toBeVisible();
     await accessible(page);
     await button(page, "Sign out").click();
@@ -102,6 +108,21 @@ test("Margin personal sign-in works with the agent provider offline", async ({
     await personalLogin(page);
     await expect(page.getByText("The Left Hand of Darkness")).toBeVisible();
     await expect(button(page, "Mark unread")).toBeVisible();
+    await addBook(page, "Things Fall Apart");
+    await expect(byFilter("All 2")).toHaveAttribute("aria-current", "page");
+    await byFilter("Finished 1").click();
+    await expect(page.getByText("Things Fall Apart")).toHaveCount(0);
+    await button(page, "Mark unread").click();
+    await expect(byFilter("Finished 0")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await byFilter("To read 2").click();
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await accessible(page);
+    await addBook(page, "A".repeat(120));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await accessible(page);
   } finally {
     app.closeAllConnections();
     await new Promise((done) => app.close(done));
@@ -227,6 +248,9 @@ test("Margin keeps the same-named human and agent separate across logout, restar
     expect(await runtime.signIn(reader, client)).toBe("signed_in");
     await expect(reader.getByText(agentTitle)).toBeVisible();
     await expect(reader.getByText("Reading notes, volume 2")).toBeVisible();
+    await reader.getByRole("link", { name: "To read 2", exact: true }).click();
+    await expect(reader.getByRole("listitem")).toHaveCount(2);
+    await expect(reader.getByText(agentTitle)).toBeVisible();
     await expect(reader.getByText(personalTitle)).toHaveCount(0);
     await logout(reader);
     await personalLogin(reader);

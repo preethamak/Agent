@@ -126,7 +126,12 @@ export function marginServer({ filename, client, origin = callback.origin }) {
         // Keep a personal session intact if another tab starts an agent login.
         if (path.startsWith("/auth/")) return fail(409);
         if (get && path === "/workspace")
-          return send(200, shelfView(account, db.books(account.id)));
+          return send(
+            200,
+            shelfView(account, db.books(account.id), {
+              filter: url.searchParams.get("filter"),
+            }),
+          );
         if (post && (path === "/books" || path === "/books/status")) {
           const form = new URLSearchParams(
             await body(req, "application/x-www-form-urlencoded"),
@@ -136,11 +141,9 @@ export function marginServer({ filename, client, origin = callback.origin }) {
             if (!title || title.length > 120 || /[\p{Cc}\p{Cf}]/u.test(title))
               return send(
                 400,
-                shelfView(
-                  account,
-                  db.books(account.id),
-                  "Enter a title of up to 120 characters.",
-                ),
+                shelfView(account, db.books(account.id), {
+                  error: "Enter a title of up to 120 characters.",
+                }),
               );
             db.add(account.id, title);
           } else {
@@ -152,6 +155,9 @@ export function marginServer({ filename, client, origin = callback.origin }) {
               !db.mark(account.id, id, state === "yes")
             )
               return fail(404);
+            const filter = form.get("filter");
+            if (filter === "unread" || filter === "finished")
+              return redirect("/workspace?filter=" + filter);
           }
           return redirect("/workspace");
         }
