@@ -1,0 +1,9 @@
+{
+  "name": "@agent/issuer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "oidc-provider": "9.16.1"
+  }
+}

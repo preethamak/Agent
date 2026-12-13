@@ -1,0 +1,25 @@
+{
+  "name": "agent-identity",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.15 <25"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "prettier": "3.10.2"
+  },
+  "scripts": {
+    "build": "npm run build -w @agent/web",
+    "dev": "npm run dev -w @agent/web",
+    "test": "playwright test",
+    "typecheck": "tsc -p apps/web --noEmit",
+    "check": "npm run build && npm run typecheck && npm test",
+    "format:check": "prettier --check apps/web/app apps/web/next.config.ts apps/web/postcss.config.mjs apps/issuer/fixture.mjs packages/identity/client.mjs tests playwright.config.ts"
+  }
+}

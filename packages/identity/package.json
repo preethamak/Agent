@@ -1,0 +1,9 @@
+{
+  "name": "@agent/identity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "openid-client": "6.9.1"
+  }
+}

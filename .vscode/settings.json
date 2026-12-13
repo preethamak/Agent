@@ -1,0 +1,10 @@
+{
+  "files.exclude": { "**/node_modules": true, "**/.next": true },
+  "remote.portsAttributes": {
+    "3000": { "label": "Agent integration studio", "onAutoForward": "silent" },
+    "3210": { "label": "Playwright test build", "onAutoForward": "ignore" },
+    "4310": { "label": "Local test issuer", "onAutoForward": "ignore" },
+    "4311": { "label": "Board test site", "onAutoForward": "ignore" },
+    "4312": { "label": "Notes test site", "onAutoForward": "ignore" }
+  }
+}

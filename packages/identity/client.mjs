@@ -1,0 +1,80 @@
+import * as oidc from "openid-client";
+
+// Loopback HTTP is permitted only for the isolated test issuer.
+export async function connect({
+  issuer,
+  id,
+  secret,
+  callback,
+  testOnly = false,
+}) {
+  const url = new URL(issuer);
+  if (
+    !testOnly &&
+    (url.protocol !== "https:" || new URL(callback).protocol !== "https:")
+  )
+    throw new Error("HTTPS required");
+  if (
+    testOnly &&
+    (issuer !== "http://127.0.0.1:4310" ||
+      ![
+        "http://127.0.0.2:4311/callback",
+        "http://127.0.0.3:4312/callback",
+      ].includes(callback))
+  )
+    throw new Error("Unknown test location");
+  const config = await oidc.discovery(
+    url,
+    id,
+    secret,
+    oidc.ClientSecretPost(secret),
+    { execute: testOnly ? [oidc.allowInsecureRequests] : [] },
+  );
+  oidc.enableNonRepudiationChecks(config);
+  return {
+    async start() {
+      const verifier = oidc.randomPKCECodeVerifier();
+      const state = oidc.randomState();
+      const nonce = oidc.randomNonce();
+      const location = oidc.buildAuthorizationUrl(config, {
+        redirect_uri: callback,
+        scope: "openid",
+        response_type: "code",
+        state,
+        nonce,
+        prompt: "login",
+        code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
+        code_challenge_method: "S256",
+      });
+      return {
+        location: location.href,
+        transaction: { verifier, state, nonce, expires: Date.now() + 120000 },
+      };
+    },
+    async finish(current, tx) {
+      if (
+        !tx ||
+        Date.now() >= tx.expires ||
+        current.origin + current.pathname !== callback
+      )
+        throw new Error("Invalid transaction");
+      const result = await oidc.authorizationCodeGrant(config, current, {
+        pkceCodeVerifier: tx.verifier,
+        expectedState: tx.state,
+        expectedNonce: tx.nonce,
+        idTokenExpected: true,
+      });
+      const claims = result.claims();
+      if (
+        !claims ||
+        claims.iss !== issuer ||
+        claims.aud !== id ||
+        claims.actor_type !== "agent" ||
+        typeof claims.sub !== "string" ||
+        !claims.sub
+      )
+        throw new Error("Invalid agent identity");
+      return { issuer, subject: claims.sub };
+    },
+  };
+}
