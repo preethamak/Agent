@@ -1,18 +1,13 @@
 // Local integration issuer. There is deliberately no public listener or reusable key.
 import Provider from "oidc-provider";
-import {
-  createHmac,
-  generateKeyPairSync,
-  randomBytes,
-  verify,
-} from "node:crypto";
+import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
 
 export const issuer = "http://127.0.0.1:4310";
 
-export function createTestIssuer(clients, installations) {
+export function createTestIssuer(clients, registry) {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const salt = randomBytes(32);
+
   const pending = new Map();
   const op = new Provider(issuer, {
     clients,
@@ -41,9 +36,7 @@ export function createTestIssuer(clients, installations) {
     scopes: ["openid"],
     subjectTypes: ["pairwise"],
     pairwiseIdentifier: (_ctx, id, client) =>
-      createHmac("sha256", salt)
-        .update(JSON.stringify([client.clientId, id]))
-        .digest("hex"),
+      registry.subject(id, client.clientId),
     claims: { openid: ["sub", "actor_type"] },
     findAccount: async (_ctx, id) => ({
       accountId: id,
@@ -102,10 +95,9 @@ export function createTestIssuer(clients, installations) {
         if (body.length > 2048) return refuse();
       }
       const { installation, signature } = JSON.parse(body);
-      const entry = installations.get(installation);
+      const entry = await registry.installation(installation, params.client_id);
       if (
-        !entry?.active ||
-        !entry.sites.has(params.client_id) ||
+        !entry ||
         item.expires <= Date.now() ||
         !verify(
           null,

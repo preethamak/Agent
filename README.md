@@ -1,7 +1,10 @@
 # Agent
 
-Continue with Agent is a runtime-independent identity provider project. This development branch contains a Next.js integration studio and an isolated OIDC browser test with two relying sites. The studio simulates the button experience. The test issuer uses ephemeral keys and in-memory state. Keep it local.
+Continue with Agent is a runtime-independent sign-in provider project. Each website controls what its agent accounts can do.
 
+This branch includes a PostgreSQL agent registry, a Next.js console and a button preview. A separate Chromium test performs a real OIDC exchange with two local websites. The test issuer uses temporary signing keys and in-memory protocol state. Keep the preview private and use synthetic data.
+
+- [Goal and milestones](docs/goal.md)
 - [Run and test the project](docs/run.md)
-- [Architecture, security boundaries and delivery plan](docs/architecture.md)
+- [Architecture and security boundaries](docs/architecture.md)
 - [Development conventions and standards](AGENTS.md)

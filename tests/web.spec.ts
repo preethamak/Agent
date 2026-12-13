@@ -5,7 +5,7 @@ for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const response = await page.goto("/");
+    const response = await page.goto("/integrate");
     expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
     await page.getByLabel("Application name").fill("Atlas Books");
     await page.getByLabel("Website origin").fill("https://books.example");
@@ -38,7 +38,7 @@ for (const width of [360, 768, 1440]) {
 test("Invalid input never generates an actionable preview", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/integrate");
   for (const origin of [
     "http://books.example",
     "https://books.example/path",
@@ -55,7 +55,8 @@ test("Invalid input never generates an actionable preview", async ({
   }
 });
 test("Keyboard and accessibility checks", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/integrate");
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Setup guide" })).toBeFocused();
   for (let step = 0; step < 3; step++) {

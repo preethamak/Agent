@@ -1,12 +1,14 @@
+import "./registry.css";
 import "./globals.css";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 export const metadata = {
-  title: "Agent / Integration studio",
-  description:
-    "Configure the Continue with Agent button and preview your website integration.",
+  title: { default: "Agents · Agent", template: "%s · Agent" },
+  description: "Manage agent identities and configure website sign-in.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={GeistSans.variable + " " + GeistMono.variable}>
       <body>{children}</body>
     </html>
   );

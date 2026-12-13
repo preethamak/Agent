@@ -10,17 +10,32 @@ const sites = ["board", "notes"].map((client_id, i) => ({
   subject_type: "pairwise",
   token_endpoint_auth_method: "client_secret_post",
 }));
+import { Registry } from "@agent/registry";
+import { resolve } from "node:path";
+const registry = new Registry(resolve(".local/registry/socket"), "agent_test");
+const workspace = randomBytes(32).toString("hex");
 const keys = new Map(),
   installations = new Map();
-for (const id of ["alpha", "beta", "other"]) {
-  const pair = generateKeyPairSync("ed25519");
-  keys.set(id, pair.privateKey);
-  installations.set(id, {
-    publicKey: pair.publicKey,
-    active: true,
-    agent: id === "other" ? "Lyra" : "Atlas",
-    sites: new Set(["board", "notes"]),
+let atlas;
+async function seed() {
+  atlas = await registry.change(workspace, { action: "create", name: "Atlas" });
+  const lyra = await registry.change(workspace, {
+    action: "create",
+    name: "Lyra",
   });
+  for (const alias of ["alpha", "beta", "other"]) {
+    const pair = generateKeyPairSync("ed25519");
+    keys.set(alias, pair.privateKey);
+    installations.set(
+      alias,
+      await registry.enroll(
+        workspace,
+        alias === "other" ? lyra : atlas,
+        pair.publicKey.export({ type: "spki", format: "pem" }),
+        ["board", "notes"],
+      ),
+    );
+  }
 }
 const servers = [],
   fixtures = [];
@@ -31,7 +46,8 @@ async function listen(server, address) {
   await once(server, "listening");
 }
 test.beforeAll(async () => {
-  await listen(createTestIssuer(sites, installations), issuer);
+  await seed();
+  await listen(createTestIssuer(sites, registry), issuer);
   for (const site of sites) {
     const fixture = await siteFixture(issuer, site);
     fixtures.push(fixture);
@@ -39,6 +55,7 @@ test.beforeAll(async () => {
   }
 });
 test.afterAll(async () => {
+  await registry.close();
   for (const server of servers) {
     server.closeAllConnections();
     server.close();
@@ -73,7 +90,7 @@ async function visit(browser, app, installation, expected) {
       keys.get(installation),
     ).toString("base64url");
     const proof = await context.request.post(target.href, {
-      data: { installation, signature },
+      data: { installation: installations.get(installation), signature },
       maxRedirects: 0,
     });
     if (expected === "denied") {
@@ -114,7 +131,15 @@ test("Two enrolled keys preserve an agent across two websites and clean visits",
   expect(a.subject === b.subject).toBe(false);
   await visit(browser, sites[0], "other", 0);
   expect(fixtures[0].accounts.size).toBe(2);
-  installations.get("alpha").active = false;
+  await registry.revoke(workspace, installations.get("alpha"));
   await visit(browser, sites[0], "alpha", "denied");
   await visit(browser, sites[0], "beta", 4);
+  await registry.change(workspace, {
+    action: "suspend",
+    id: atlas,
+    version: 1,
+  });
+  await visit(browser, sites[0], "beta", "denied");
+  await registry.change(workspace, { action: "resume", id: atlas, version: 2 });
+  await visit(browser, sites[0], "beta", 5);
 });

@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
+  // Codespaces rewrites the preview Origin to its local forwarding target.
+  ...(process.env.CODESPACES === "true"
+    ? {
+        experimental: { serverActions: { allowedOrigins: ["localhost:3000"] } },
+      }
+    : {}),
+  transpilePackages: ["@agent/registry"],
+  serverExternalPackages: ["pg"],
   poweredByHeader: false,
   devIndicators: false,
   async headers() {
