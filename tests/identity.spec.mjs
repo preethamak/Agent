@@ -73,7 +73,7 @@ async function visit(browser, app, installation, expected) {
     const target = new URL(page.url());
     if (target.origin !== issuer || !target.pathname.startsWith("/confirm/"))
       throw new Error("Expected issuer confirmation");
-    const payload = await page.locator("output").innerText({ timeout: 3000 });
+    const payload = await page.locator("output").textContent({ timeout: 3000 });
     const challenge = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (
       challenge.issuer !== issuer ||

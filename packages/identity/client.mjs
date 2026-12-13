@@ -1,5 +1,4 @@
-import { developmentCallback } from "@agent/registry/callback";
-import { validId } from "@agent/registry/proof";
+import { developmentCallback } from "./development.ts";
 import * as oidc from "openid-client";
 
 // Loopback HTTP is permitted only for the isolated test issuer.
@@ -19,7 +18,10 @@ export async function connect({
   if (
     testOnly &&
     (issuer !== "http://127.0.0.1:4310" ||
-      (!(validId(id) && developmentCallback(callback)) &&
+      (!(
+        /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) &&
+        developmentCallback(callback)
+      ) &&
         ![
           "http://127.0.0.2:4311/callback",
           "http://127.0.0.3:4312/callback",

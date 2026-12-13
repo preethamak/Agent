@@ -32,7 +32,7 @@ export function validateSite({
       ok: false,
       field: "callback",
       message:
-        "Use a local HTTP callback on 127.0.0.4 through 127.0.0.99 with a port from 1024 to 65535 and a simple path.",
+        "Use a local HTTP callback on 127.0.0.4 through 127.0.0.99 with a port from 1024 to 65535 and a simple path, or use the Margin example.",
     };
   }
   return {

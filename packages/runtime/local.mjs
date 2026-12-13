@@ -113,7 +113,9 @@ export async function openRuntime(installation, directory = stateRoot) {
         !target.pathname.startsWith("/confirm/")
       )
         throw new Error("Unexpected issuer");
-      const payload = await page.locator("output").innerText({ timeout: 3000 });
+      const payload = await page
+        .locator("output")
+        .textContent({ timeout: 3000 });
       if (payload.length > 4096) throw new Error("Invalid request");
       const request = JSON.parse(Buffer.from(payload, "base64url").toString());
       if (

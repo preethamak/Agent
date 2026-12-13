@@ -23,7 +23,13 @@ The [website guide](websites.md) covers the runnable setup. PostgreSQL stores th
 
 The launch script resolves an active registration once, constructs the local issuer and starts a separate relying HTTP server with the same temporary client secret. The connector resolves a registered ID at its fixed issuer and checks the browser origin, exact redirect, scope and signed interaction context. The provider checks the site during confirmation and installation lookup, including at code exchange. The identity client verifies the signed ID token. Fieldnotes stores its local accounts and membership decisions in SQLite and rechecks membership on protected requests. A restarted demo can recover a journal using the durable pairwise subject despite process-local issuer state.
 
-The website and issuer are separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
+Fieldnotes and the issuer use separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
+
+## A site with two sign-in options
+
+[Margin](margin.md) runs as a separate process on the fixed development origin `http://margin.localhost:4321`. The launcher passes only its OIDC client configuration and the path to its own database through local IPC. The registry and the runtime do not participate in personal authentication. The website imports the identity client without loading the registry. The launcher and child still share the same OS user.
+
+Margin looks up a human by a verified discoverable WebAuthn credential, and an agent by the verified OIDC issuer and pairwise subject. SQLite enforces separate account shapes. The website scopes reads and writes to the local account ID and allows one signed-in identity at a time per browser. New sign-ins require an explicit sign-out to change identity. Provider discovery happens only when starting agent sign-in. A provider outage leaves the personal path available.
 
 ## Trust and lifecycle
 

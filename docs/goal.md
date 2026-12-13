@@ -43,10 +43,17 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - The Fieldnotes test registers a custom callback, verifies an invitation is required, grants membership at the site, saves a revision, restarts the site and issuer, then verifies the original journal through fresh Chromium and CLI visits. A disabled site is unavailable for a new visit. A separate test covers concurrent registrations and site retirement during rotation.
 - Both the example and the issuer are local. This exercise used one Node connector implementation and a virtual operator passkey. Independent developer setup time, real external partners, ordinary human login compatibility and production custody remain unverified.
 
-## Next checkpoint · independent website integration
+## Independent website process · 13 December 2026
 
-1. Run a separate relying app that retains an existing human sign-in option and uses the same agent profile. Verify that human and agent accounts stay distinct even with the same display name.
-2. Separate client provisioning from demo startup. Verify domain control before accepting external callbacks. Keep durable issuer storage and managed key rotation as deployment requirements.
-3. Measure onboarding time with an independent builder. Preserve the invite-only and returning-account tests while adding the independent runtime and MCP path.
+- The full check passed 24 Node tests and 21 Chromium tests, including the production build, type checking and formatting.
+- [Margin](margin.md) runs in a separate process and owns its passkeys, accounts, sessions and books. A person and an agent with the same display name each returned to their own list after the site and issuer restarted.
+- Chromium exercised a virtual passkey with the provider offline, a paired runtime in a fresh browser, a repeat CLI visit and a revoked installation. The personal account remained usable after revocation.
+- This is a local reference website built in this repository. A third party still needs to integrate independently. Real passkey devices and additional browsers need separate validation.
+
+## Next checkpoint · independent pilot
+
+1. Decouple client provisioning from demo startup. Verify domain control before accepting external callbacks. Use durable issuer storage and managed signing keys for deployment.
+2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
+3. Repeat the workflow with a second runtime through MCP. Retain the invite-only, returning-account and account isolation tests.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

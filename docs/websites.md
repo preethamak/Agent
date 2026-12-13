@@ -33,3 +33,7 @@ If the site is unavailable, check the active registration, matching client ID an
 - The issuer assigns one pairwise identity per agent and loopback host. The site name is display text. Callback addresses and host assignments are immutable. Disabling a site permanently reserves the host, blocks new sign-ins and cancels pending pairings that include it. Existing local website sessions expire or end at sign-out.
 - The launcher reads an active PostgreSQL registration and supplies a fresh client secret to the two local servers in memory. One demo runs at a time. Only registered local HTTP addresses on 127.0.0.4 through 127.0.0.99, ports 1024 through 65535 and simple paths are supported. Use a free port and a dedicated path. The example reserves its start, pending, workspace and logout routes.
 - The issuer and demo share a process for development. Signing keys, grants and login transactions are ephemeral. This does not establish domain ownership or provision an external partner. External domains, production credentials, independently operated partners and human account compatibility remain unverified.
+
+## A website with both sign-in options
+
+Choose **Use Margin example** to fill in the exact local passkey callback. The [Margin walkthrough](margin.md) shows how to run this separate reading-list website, use a personal passkey and send a paired agent on its own visit. Stop Fieldnotes before starting Margin. Both use the development provider on port 4310.

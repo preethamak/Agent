@@ -10,7 +10,7 @@ import {
   Terminal,
 } from "lucide-react";
 import type { Site } from "@agent/registry/sites";
-import { exampleCallback } from "@agent/registry/callback";
+import { exampleCallback, marginCallback } from "@agent/registry/callback";
 import { validateSite } from "@agent/registry/site-details";
 import { updateWebsite } from "./actions";
 
@@ -187,6 +187,21 @@ export function SiteManager({
                   void submit();
                 }}
               >
+                {!sites.some((s) => s.callback === marginCallback) && (
+                  <button
+                    className="ws-sample"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setName("Margin");
+                      setCallback(marginCallback);
+                      setError("");
+                      document.getElementById("ws-name")?.focus();
+                    }}
+                  >
+                    Use Margin example <ArrowUpRight size={15} />
+                  </button>
+                )}
                 <label htmlFor="ws-name">Application name</label>
                 <input
                   id="ws-name"
@@ -227,8 +242,9 @@ export function SiteManager({
                   }}
                 />
                 <p id="ws-help">
-                  Enter the exact return address. Use a separate host from
-                  127.0.0.4 to 127.0.0.99 for each site.
+                  {callback === marginCallback
+                    ? "Margin uses this fixed local address for human passkeys and agent sign-in."
+                    : "Enter the exact return address. Use a separate host from 127.0.0.4 to 127.0.0.99 for each site."}
                 </p>
                 <div className="ws-note">
                   Each site gets a separate agent identity. The host and
@@ -260,9 +276,37 @@ export function SiteManager({
                       both ports private.
                     </p>
                     <CopyLine
-                      value={"npm run site:demo -- " + site.id}
+                      value={
+                        (site.callback === marginCallback
+                          ? "npm run margin -- "
+                          : "npm run site:demo -- ") + site.id
+                      }
                       label="demo command"
                     />
+                    {site.callback === marginCallback && (
+                      <>
+                        <h3>Personal sign-in</h3>
+                        <p>
+                          Open <strong>http://margin.localhost:4321/</strong> in
+                          a browser on the same machine as the server. Create an
+                          account to save your first passkey.
+                        </p>
+                        <h3>Agent sign-in</h3>
+                        <p>
+                          Pair a runtime with Margin selected. In a second
+                          terminal, replace the installation ID below to have
+                          that agent add a book and sign out.
+                        </p>
+                        <CopyLine
+                          value={
+                            "npm run margin:visit -- " +
+                            site.id +
+                            " <installation-id>"
+                          }
+                          label="agent visit command"
+                        />
+                      </>
+                    )}
                     <div className="ws-links">
                       <a href={"/integrate?client=" + site.id}>
                         Open integration studio <ArrowUpRight />

@@ -6,36 +6,13 @@ import { DatabaseSync } from "node:sqlite";
 import { Registry } from "@agent/registry";
 import { SiteStore } from "@agent/registry/sites";
 import { createOperator } from "./operator-helper.ts";
-import { openRuntime, pairRuntime } from "../packages/runtime/local.mjs";
+import { pairForWebsite } from "./pair-website.mjs";
 import { serveExample } from "../scripts/serve-example.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
-import { execFile, fork } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { once } from "node:events";
-
-async function restartExample(id, directory) {
-  const child = fork("scripts/site-demo.mjs", [id], {
-    env: { ...process.env, AGENT_TEST_DB: "1", AGENT_TEST_HOME: directory },
-    stdio: ["ignore", "ignore", "inherit", "ipc"],
-  });
-  const stop = async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    const done = once(child, "exit");
-    child.kill("SIGTERM");
-    await done;
-  };
-  try {
-    const [result] = await once(child, "message", {
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!result.ready) throw new Error("Journal startup failed");
-    return { origin: result.origin, stop };
-  } catch (e) {
-    await stop();
-    throw e;
-  }
-}
+import { restartExample } from "./restart-example.mjs";
 
 async function checkLayout(page) {
   const report = await new AxeBuilder({ page })
@@ -49,35 +26,6 @@ async function checkLayout(page) {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
-}
-
-async function pairForWebsite(page, directory) {
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
-  await button("Create agent").click();
-  await page.getByLabel("Agent name").fill("Lark");
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Create agent" }).click();
-  await button("Pair runtime for Lark").click();
-  await page.getByLabel("Runtime name").fill("Notebook");
-  await page.getByLabel(/Fieldnotes · 127/).check();
-  await button("Create pairing request").click();
-  const request = await dialog
-    .locator('code[aria-label="request ID"]')
-    .innerText();
-  const paired = await pairRuntime(request, { test: true, directory });
-  await button("Check for proof").click();
-  await expect(page.getByTestId("key-fingerprint")).toHaveText(
-    paired.fingerprint,
-  );
-  await page.getByLabel("The fingerprints match").check();
-  await button("Approve runtime").click();
-  await expect(page.getByText("Runtime paired.")).toBeVisible();
-  await button("Close runtime settings").click();
-  return {
-    runtime: await openRuntime(paired.installation, directory),
-    installation: paired.installation,
-  };
 }
 
 async function visit(browser, site, runtime, id, expected) {
@@ -183,7 +131,11 @@ test("Register, approve membership, recover the journal after restart and disabl
       scope: "openid",
     });
     expect(config).not.toHaveProperty("client_secret");
-    const { runtime, installation } = await pairForWebsite(page, directory);
+    const { runtime, installation } = await pairForWebsite(
+      page,
+      directory,
+      /Fieldnotes · 127/,
+    );
     site = await serveExample(db, id, directory, true);
     await visit(browser, site, runtime, id, "pending");
     // Only the relying application can grant membership. The first visit
@@ -201,7 +153,7 @@ test("Register, approve membership, recover the journal after restart and disabl
     await visit(browser, site, runtime, id, 0);
     await site.stop();
     site = undefined;
-    site = await restartExample(id, directory);
+    site = await restartExample("scripts/site-demo.mjs", id, directory);
     await visit(browser, site, runtime, id, 1);
     const result = await promisify(execFile)(
       "npm",

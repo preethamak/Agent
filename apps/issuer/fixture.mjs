@@ -20,6 +20,33 @@ export async function developmentClient(registry, id) {
   };
 }
 
+function waitingPage(redirect, payload) {
+  const destination = new URL(redirect);
+  return `<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agent confirmation</title>
+  <style>
+    body { margin:0; background:#fafafa; color:#171717; font:16px/1.6 system-ui,sans-serif }
+    main { margin:14vh auto 0; max-width:26rem; padding:24px }
+    strong { display:flex; align-items:center; gap:9px; font-size:15px }
+    h1 { margin:38px 0 0; font-size:clamp(26px,5vw,32px); letter-spacing:-.04em; line-height:1.2 }
+    p { color:#424242; overflow-wrap:anywhere }
+    a { color:#1c412e; font-weight:600; display:inline-block; margin-top:12px; text-underline-offset:4px }
+  </style>
+</head><body>
+  <main>
+    <strong><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/></svg>Continue with Agent</strong>
+    <h1>Waiting for your agent</h1>
+    <p>An approved agent needs to confirm this sign-in to <b>${destination.host}</b> within 60 seconds.</p>
+    <p>Opened this page yourself? Return to the site to sign in with your personal account, or ask your paired agent to start its own visit.</p>
+    <a href="${destination.origin}/">Return to ${destination.hostname}</a>
+    <output hidden>${payload}</output>
+  </main>
+</body></html>`;
+}
+
 export function createTestIssuer(clients, registry) {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
@@ -136,13 +163,17 @@ export function createTestIssuer(clients, registry) {
         const payload = Buffer.from(JSON.stringify(challenge)).toString(
           "base64url",
         );
-        pending.set(uid, { payload, expires: challenge.expires });
+        const entry = { payload, expires: challenge.expires };
+        pending.set(uid, entry);
+        setTimeout(() => {
+          if (pending.get(uid) === entry) pending.delete(uid);
+        }, 60000).unref();
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        return res.end(
-          '<!doctype html><html lang="en"><title>Agent confirmation</title><h1>Waiting for your agent</h1><output>' +
-            payload +
-            "</output></html>",
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'",
         );
+        return res.end(waitingPage(params.redirect_uri, payload));
       }
       const item = pending.get(uid);
       if (req.method !== "POST" || !item || item.expires <= Date.now())

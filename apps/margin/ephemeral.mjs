@@ -1,0 +1,34 @@
+import { randomBytes, createHash } from "node:crypto";
+
+// One in-flight sign-in per browser, shared by both methods. Completing one
+// consumes that attempt. A service restart expires sessions but keeps books.
+export function ephemeralStore(seconds, clock = Date.now) {
+  const records = new Map();
+  const digest = (token) => createHash("sha256").update(token).digest("hex");
+  const purge = setInterval(() => {
+    for (const [id, record] of records)
+      if (record.until <= clock()) records.delete(id);
+  }, 60000);
+  purge.unref();
+  function read(token, consume = false) {
+    if (!token) return null;
+    const key = digest(token),
+      record = records.get(key);
+    if (!record) return null;
+    if (consume || record.until <= clock()) records.delete(key);
+    return record.until > clock() ? record.value : null;
+  }
+  return {
+    read,
+    seconds,
+    put(value) {
+      const token = randomBytes(32).toString("hex");
+      records.set(digest(token), { until: clock() + seconds * 1000, value });
+      return token;
+    },
+    close() {
+      clearInterval(purge);
+      records.clear();
+    },
+  };
+}

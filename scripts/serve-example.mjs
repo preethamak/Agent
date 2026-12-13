@@ -16,6 +16,8 @@ export async function serveExample(
 ) {
   const client = await developmentClient(registry, id);
   const siteUrl = new URL(client.redirect_uris[0]);
+  if (siteUrl.hostname === "margin.localhost")
+    throw new Error("Use the Margin launcher for this application.");
   const servers = [];
   async function bind(server, url) {
     servers.push(server);

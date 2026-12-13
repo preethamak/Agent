@@ -268,3 +268,14 @@
     flex: none;
   }
 }
+.ws-page .ws-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--accent);
+  min-height: 36px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
