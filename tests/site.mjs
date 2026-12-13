@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { connect } from "../packages/identity/client.mjs";
 export async function siteFixture(issuer, app) {
+  let beforeExchange;
   const callback = app.redirect_uris[0];
   const { origin, host } = new URL(callback);
   const auth = await connect({
@@ -50,6 +51,9 @@ export async function siteFixture(issuer, app) {
       if (url.pathname === "/callback") {
         const tx = flows.get(cookies.flow);
         flows.delete(cookies.flow);
+        const wait = beforeExchange;
+        beforeExchange = undefined;
+        if (wait) await wait();
         const identity = await auth.finish(url, tx);
         const key = JSON.stringify([identity.issuer, identity.subject]);
         if (!accounts.has(key))
@@ -89,5 +93,11 @@ export async function siteFixture(issuer, app) {
       return fail();
     }
   });
-  return { server, accounts };
+  return {
+    server,
+    accounts,
+    onNextExchange(fn) {
+      beforeExchange = fn;
+    },
+  };
 }

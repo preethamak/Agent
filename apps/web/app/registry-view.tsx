@@ -1,4 +1,6 @@
 "use client";
+import { RuntimePanel } from "./runtime-panel";
+import { useRouter } from "next/navigation";
 import { WorkspaceBar } from "./workspace-bar";
 import type { ConsoleContext } from "@agent/registry/operators";
 import { useState } from "react";
@@ -111,9 +113,11 @@ function EmptyArt() {
 
 function AgentRow({
   agent,
+  configure,
   edit,
 }: {
   agent: Agent;
+  configure?: (agent: Agent) => void;
   edit: (value: Edit) => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -127,6 +131,22 @@ function AgentRow({
       setCopyError(true);
     }
   }
+  const runtimeLabel =
+    agent.installations === 0
+      ? "Pair runtime"
+      : agent.installations +
+        " " +
+        (agent.installations === 1 ? "runtime" : "runtimes");
+  const installButton = configure ? (
+    <button
+      type="button"
+      className="runtime-link"
+      aria-label={runtimeLabel + " for " + agent.name}
+      onClick={() => configure(agent)}
+    >
+      {runtimeLabel}
+    </button>
+  ) : null;
   return (
     <tr>
       <td>
@@ -158,6 +178,7 @@ function AgentRow({
                 </>
               )}
             </button>
+            <div className="mobile-runtime">{installButton}</div>
             {copyError && <code className="block break-all">{agent.id}</code>}
           </div>
         </div>
@@ -169,7 +190,8 @@ function AgentRow({
         </span>
       </td>
       <td className="keys">
-        {agent.installations === 0 ? "None" : agent.installations}
+        {installButton ??
+          (agent.installations === 0 ? "None" : agent.installations)}
       </td>
       <td className="date">
         {new Date(agent.created).toISOString().slice(0, 10)}
@@ -205,6 +227,8 @@ export default function RegistryView({
   agents: Agent[];
   context: ConsoleContext;
 }) {
+  const router = useRouter();
+  const [runtime, setRuntime] = useState<Agent | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -302,7 +326,14 @@ export default function RegistryView({
                 </thead>
                 <tbody>
                   {visible.map((a) => (
-                    <AgentRow agent={a} key={a.id} edit={setEdit} />
+                    <AgentRow
+                      configure={
+                        context.actor.role === "owner" ? setRuntime : undefined
+                      }
+                      agent={a}
+                      key={a.id}
+                      edit={setEdit}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -318,8 +349,8 @@ export default function RegistryView({
           </>
         )}
         <p className="scope">
-          Signed in as {context.actor.name} · {context.actor.role}. Runtime
-          pairing is in development.
+          Signed in as {context.actor.name} · {context.actor.role}. Development
+          workspace.
         </p>
         <a className="studio-entry" href="/integrate">
           <Code2 size={20} />
@@ -334,6 +365,16 @@ export default function RegistryView({
           </span>
         </a>
       </main>
+      {runtime && (
+        <RuntimePanel
+          agent={runtime}
+          workspace={context.workspaceId}
+          close={() => {
+            setRuntime(null);
+            router.refresh();
+          }}
+        />
+      )}
       {edit && (
         <AgentDialog
           workspace={context.workspaceId}

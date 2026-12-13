@@ -133,6 +133,8 @@ export class Registry {
         );
       id = change.id;
     }
+    if (change.action === "suspend")
+      await db.query("DELETE FROM enrollment_requests WHERE agent_id=$1", [id]);
     const event = {
       create: "created",
       rename: "renamed",

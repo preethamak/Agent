@@ -5,7 +5,9 @@
   "version": "0.0.0",
   "exports": {
     ".": "./index.ts",
-    "./operators": "./operators.ts"
+    "./operators": "./operators.ts",
+    "./proof": "./proof.ts",
+    "./enrollment": "./enrollment.ts"
   },
   "devDependencies": {
     "@types/pg": "8.23.1"

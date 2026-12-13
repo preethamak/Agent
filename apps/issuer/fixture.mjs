@@ -9,6 +9,8 @@ export function createTestIssuer(clients, registry) {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
   const pending = new Map();
+  // The fixture's grants and their installation bindings share a process lifetime.
+  const grantInstallations = new Map();
   const op = new Provider(issuer, {
     clients,
     jwks: {
@@ -38,10 +40,23 @@ export function createTestIssuer(clients, registry) {
     pairwiseIdentifier: (_ctx, id, client) =>
       registry.subject(id, client.clientId),
     claims: { openid: ["sub", "actor_type"] },
-    findAccount: async (_ctx, id) => ({
-      accountId: id,
-      claims: async () => ({ sub: id, actor_type: "agent" }),
-    }),
+    findAccount: async (ctx, id, source) => {
+      // Check again when the site exchanges its code, even if the browser
+      // interaction completed before the owner rotated or revoked a key.
+      if (source || ctx.oidc.route === "token") {
+        const installation = grantInstallations.get(source?.grantId);
+        if (!installation) return undefined;
+        const current = await registry.installation(
+          installation,
+          ctx.oidc.client.clientId,
+        );
+        if (current?.agent !== id) return undefined;
+      }
+      return {
+        accountId: id,
+        claims: async () => ({ sub: id, actor_type: "agent" }),
+      };
+    },
   });
   const serve = op.callback();
   return createServer(async (req, res) => {
@@ -113,6 +128,8 @@ export function createTestIssuer(clients, registry) {
       });
       grant.addOIDCScope("openid");
       const grantId = await grant.save();
+      grantInstallations.set(grantId, installation);
+      setTimeout(() => grantInstallations.delete(grantId), 300000).unref();
       await op.interactionFinished(
         req,
         res,

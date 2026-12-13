@@ -28,6 +28,10 @@ Open private port 3000 in a separate browser tab. For editing use `npm run dev` 
 - Select **Team** to find your operator ID. The owner can add a second operator as an editor using that exact ID. After joining, refresh and select the shared workspace under **Team**. Removing an editor ends their active sessions for that workspace. Their personal workspace stays intact.
 - Sign out and return with the same passkey. Clearing cookies ends access from that browser until the next sign-in. No personal credentials are needed for automated tests.
 
+## Runtime enrollment
+
+Follow the [pairing guide](runtime.md) with the development console and a second Codespace terminal. Use synthetic agents only. The button studio still previews the experience.
+
 ## Verification
 
 Playwright starts a separate production build server on port 3210. Chromium uses localhost for passkeys with a virtual authenticator. Run `npm test -- operator` for the account and team flows. The protocol fixtures use 127.0.0.1:4310, 127.0.0.2:4311 and 127.0.0.3:4312. Keep those ports free and private. No real account credentials are needed. The issuer warning about in-memory grants is expected. The test driver enrolls synthetic keys, and the test websites store their own temporary accounts.

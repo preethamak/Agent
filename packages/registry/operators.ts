@@ -214,6 +214,11 @@ export class Operators {
         );
         if (!rowCount) unavailable();
       } else unavailable();
+      if (action === "remove")
+        await db.query(
+          "DELETE FROM enrollment_requests r USING agents a WHERE a.id=r.agent_id AND a.workspace_id=$1",
+          [current],
+        );
       await db.query(
         "INSERT INTO membership_events(workspace_id,actor_id,member_id,action) VALUES ($1,$2,$3,$4)",
         [current, actor.id, target, action === "add" ? "added" : "removed"],
@@ -222,7 +227,7 @@ export class Operators {
   }
 }
 
-async function lookup(db: PoolClient, digest: string, write: boolean) {
+export async function lookup(db: PoolClient, digest: string, write: boolean) {
   const { rows } = await db.query<Member & { workspace_id: string }>(
     `SELECT o.id,o.display_name AS name,m.workspace_id,m.role FROM operator_sessions s
  JOIN workspace_members m USING(workspace_id,operator_id) JOIN operators o ON m.operator_id=o.id

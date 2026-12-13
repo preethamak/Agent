@@ -29,10 +29,17 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Verified registration and returning to the same agent with cleared cookies and storage using the same Chromium virtual authenticator. Verified independent browser isolation and removal during an open edit. The private Codespaces preview recognizes the previous development workspace. Physical passkey enrollment, recovery and cross-device sync remain unverified.
 - The issuer fixture still provisions installation keys directly. No external website or human account has been enrolled.
 
-## Next checkpoint · runtime enrollment
+## Runtime enrollment checkpoint · 13 December 2026
 
-1. Bind a short-lived enrollment request to the intended agent and installation public key. Verify possession and require confirmation by the workspace owner.
-2. Show the operator which agent, installation and sites are involved. Record approval or cancellation, expire pending requests and stop pending operations when membership or agent status changes.
-3. Demonstrate a rotation preserving website account IDs and saved changes. Confirm that removing one installation leaves the second usable and report web session expiry separately.
+- All 14 PostgreSQL tests and 17 Chromium tests passed along with formatting, the production build and type checking.
+- A passkey owner can pair an installation for Board, Notes or both. The local CLI generates an Ed25519 key, proves possession and displays a fingerprint. Only owner approval activates the installation. See [Pair a local runtime](runtime.md).
+- Verified a separate CLI process, owner approval, cancellation, two active installations with different site permissions, approval of a replacement and independent revocation. A callback paused before exchange was rejected after rotation. The replacement reopened prior revisions on both sites. The Board-only installation retained its own access after the other was revoked.
+- Both installations use the same Node implementation. The issuer and relying websites remain local. Existing website sessions have their own lifetimes. Operator passkeys were exercised with a virtual authenticator. The local key store is for synthetic development identities.
+
+## Next checkpoint · website registration
+
+1. Give a workspace owner a development client registration with an exact callback, site sector and environment. Reject unsupported origins and require proof of domain control before external registration.
+2. Connect the integration studio to the registered client. Exercise the Continue with Agent button in an independent relying app and retain the site's ordinary human sign-in.
+3. Verify account and membership policy on first visit, denial and return. Track the setup time and record which integration steps still need manual work.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

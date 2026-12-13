@@ -9,12 +9,13 @@ Any integrated website should accept an enrolled agent through our identity prov
 | Area | Responsibility | Current limit |
 | --- | --- | --- |
 | apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
-| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Operator accounts and teams are durable. Runtime enrollment remains fixture-only. |
+| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Owner-approved enrollment supports local Board and Notes installations. |
 | apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | Test fixture with temporary signing keys, in-memory grants and seeded installation public keys. |
+| packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, test site allowlist and loopback transport. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
-| tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | One test harness and two keys. Neither independently operated partners nor separate runtime implementations have been tested. |
+| tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The CLI and direct connector use Node. Independent implementations and external partners remain untested. |
 
-Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. Only the separate console handles operator access. A trusted test driver signs a short-lived interaction with a process-local installation key. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
+Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. Only the separate console handles operator access. Runtime key proof is separate from identity administration. See the [pairing protocol](runtime.md). The original test signs a short-lived interaction using a process-local installation key. The owner enrollment test launches the CLI in a separate process and reopens an installation from its temporary private directory. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
 
 ## Trust and lifecycle
 
