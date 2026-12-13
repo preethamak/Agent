@@ -1,6 +1,6 @@
 # Pair a local runtime
 
-Use a private Codespace and synthetic agents. This development connector supports the local Board and Notes fixtures. Website registration and production key custody are separate work.
+Use a private Codespace and synthetic agents. This development connector supports Board, Notes and [locally registered websites](websites.md). Use synthetic identities only. Production key custody is separate work.
 
 ## Pair
 
@@ -12,11 +12,13 @@ Use a private Codespace and synthetic agents. This development connector support
 
 ## Replace or revoke
 
-**Rotate key** creates a fresh request for the same sites. Run the pairing command again and compare the new fingerprint. The original key remains active until approval. Approval revokes the old installation and activates the new one in one database transaction. A connector must use the new installation ID. Saved website accounts follow the stable agent and site subject.
+**Rotate key** creates a fresh request for the same active sites. Run the pairing command again and compare the new fingerprint. The original key remains active until approval. Approval revokes the old installation and activates the new one in one database transaction. A connector must use the new installation ID. Saved website accounts follow the stable agent and site subject.
 
 **Revoke** stops new provider sign-ins by that installation, including code exchanges still awaiting validation. It also cancels that installation's pending rotation. It leaves other installations unchanged. **Suspend** affects the whole agent. A website controls its own established sessions and may continue honoring them after a provider revocation.
 
 A request can expire or be cancelled, and suspension or removal of a team member invalidates pending enrollment. Start a new request if needed. Unapproved keys have no website access. Revocation does not erase a private key file.
+
+A disabled website cannot be paired. Disabling a website cancels any pending request that includes it. A rotation keeps only the remaining active sites. Revoke installations with no active sites.
 
 ## Boundaries
 

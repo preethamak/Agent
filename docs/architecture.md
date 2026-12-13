@@ -8,14 +8,22 @@ Any integrated website should accept an enrolled agent through our identity prov
 
 | Area | Responsibility | Current limit |
 | --- | --- | --- |
-| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
-| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Owner-approved enrollment supports local Board and Notes installations. |
+| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and register sites at /websites and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
+| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Owners can grant access to Board, Notes and registered development websites. |
 | apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | Test fixture with temporary signing keys, in-memory grants and seeded installation public keys. |
-| packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, test site allowlist and loopback transport. |
+| packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, fixed issuer, registered callbacks and loopback transport. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
 | tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The CLI and direct connector use Node. Independent implementations and external partners remain untested. |
 
 Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. Only the separate console handles operator access. Runtime key proof is separate from identity administration. See the [pairing protocol](runtime.md). The original test signs a short-lived interaction using a process-local installation key. The owner enrollment test launches the CLI in a separate process and reopens an installation from its temporary private directory. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
+
+## Local client registration
+
+The [website guide](websites.md) covers the runnable setup. PostgreSQL stores the exact callback, host sector, workspace and the owners responsible for registration and retirement. The development environment is implicit in the development_sites table. A host remains reserved after retirement. Read and mutation requests recheck workspace ownership. A runtime receives a list of allowed client IDs at enrollment. A new client needs a separate explicit grant. The original Board and Notes aliases remain reserved for the test harness.
+
+The launch script resolves an active registration once, constructs the local issuer and starts a separate relying HTTP server with the same temporary client secret. The connector resolves a registered ID at its fixed issuer and checks the browser origin, exact redirect, scope and signed interaction context. The provider checks the site during confirmation and installation lookup, including at code exchange. The identity client verifies the signed ID token. Fieldnotes stores its local accounts and membership decisions in SQLite and rechecks membership on protected requests. A restarted demo can recover a journal using the durable pairwise subject despite process-local issuer state.
+
+The website and issuer are separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
 
 ## Trust and lifecycle
 

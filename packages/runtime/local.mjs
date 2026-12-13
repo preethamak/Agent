@@ -1,3 +1,4 @@
+import { developmentCallback } from "@agent/registry/callback";
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -37,7 +38,9 @@ export async function pairRuntime(
     !validId(request.installation) ||
     !Array.isArray(request.sites) ||
     !request.sites.length ||
-    !request.sites.every((site) => supportedSites.includes(site)) ||
+    !request.sites.every(
+      (site) => supportedSites.includes(site) || validId(site),
+    ) ||
     !(Date.parse(request.expires) > Date.now())
   )
     throw new Error("Invalid pairing request.");
@@ -73,6 +76,18 @@ const clients = new Map([
   ["notes", "http://127.0.0.3:4312"],
 ]);
 const issuer = "http://127.0.0.1:4310";
+export async function registeredCallback(site) {
+  const preset = clients.get(site);
+  if (preset) return preset + "/callback";
+  if (!validId(site)) return null;
+  const response = await fetch(issuer + "/development/clients/" + site, {
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.id === site ? developmentCallback(data.callback)?.callback : null;
+}
 export async function openRuntime(installation, directory = stateRoot) {
   if (!validId(installation)) throw new Error("Invalid installation");
   const key = createPrivateKey(
@@ -82,7 +97,9 @@ export async function openRuntime(installation, directory = stateRoot) {
     throw new Error("Unsupported runtime key");
   return {
     async signIn(page, site) {
-      const origin = clients.get(site);
+      const callback = await registeredCallback(site);
+      if (!callback) return "unavailable";
+      const origin = new URL(callback).origin;
       if (!origin || page.url() !== origin + "/")
         throw new Error("Open a supported site in the runtime browser first.");
       await page
@@ -102,7 +119,7 @@ export async function openRuntime(installation, directory = stateRoot) {
       if (
         request.issuer !== issuer ||
         request.site !== site ||
-        request.redirect !== origin + "/callback" ||
+        request.redirect !== callback ||
         request.scope !== "openid" ||
         typeof request.uid !== "string" ||
         target.pathname !== "/confirm/" + request.uid ||
@@ -126,10 +143,15 @@ export async function openRuntime(installation, directory = stateRoot) {
       if (resume.origin !== issuer)
         throw new Error("Unexpected issuer response");
       await page.goto(resume.href);
+      if (
+        page.url() === origin + "/pending" &&
+        (await page.locator('[data-agent-session="pending"]').isVisible())
+      )
+        return "pending";
       if (page.url() !== origin + "/workspace")
         throw new Error("Site sign-in failed");
       await page
-        .getByRole("button", { name: "Save revision" })
+        .locator('[data-agent-session="active"]')
         .waitFor({ state: "visible", timeout: 3000 });
       return "signed_in";
     },

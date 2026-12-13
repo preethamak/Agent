@@ -83,7 +83,7 @@ export async function siteFixture(issuer, app) {
       }
       if (url.pathname === "/workspace" && req.method === "GET")
         return res.end(
-          "<h1>Agent workspace</h1><p>Saved revisions: " +
+          '<h1 data-agent-session="active">Agent workspace</h1><p>Saved revisions: ' +
             account.updates +
             '</p><form method="post"><button>Save revision</button></form>',
         );

@@ -7,6 +7,9 @@
     ".": "./index.ts",
     "./operators": "./operators.ts",
     "./proof": "./proof.ts",
+    "./callback": "./callback.ts",
+    "./site-details": "./site-details.ts",
+    "./sites": "./sites.ts",
     "./enrollment": "./enrollment.ts"
   },
   "devDependencies": {

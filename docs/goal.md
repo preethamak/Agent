@@ -36,10 +36,17 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Verified a separate CLI process, owner approval, cancellation, two active installations with different site permissions, approval of a replacement and independent revocation. A callback paused before exchange was rejected after rotation. The replacement reopened prior revisions on both sites. The Board-only installation retained its own access after the other was revoked.
 - Both installations use the same Node implementation. The issuer and relying websites remain local. Existing website sessions have their own lifetimes. Operator passkeys were exercised with a virtual authenticator. The local key store is for synthetic development identities.
 
-## Next checkpoint · website registration
+## Development website registration · 13 December 2026
 
-1. Give a workspace owner a development client registration with an exact callback, site sector and environment. Reject unsupported origins and require proof of domain control before external registration.
-2. Connect the integration studio to the registered client. Exercise the Continue with Agent button in an independent relying app and retain the site's ordinary human sign-in.
-3. Verify account and membership policy on first visit, denial and return. Track the setup time and record which integration steps still need manual work.
+- The full check passed 21 Node tests and 19 Chromium tests, the production build, type checking and formatting.
+- Workspace owners can register a loopback application, inspect the exact client settings in the studio, approve an installation for it and disable it. The website guide documents the [real local sign-in path](websites.md).
+- The Fieldnotes test registers a custom callback, verifies an invitation is required, grants membership at the site, saves a revision, restarts the site and issuer, then verifies the original journal through fresh Chromium and CLI visits. A disabled site is unavailable for a new visit. A separate test covers concurrent registrations and site retirement during rotation.
+- Both the example and the issuer are local. This exercise used one Node connector implementation and a virtual operator passkey. Independent developer setup time, real external partners, ordinary human login compatibility and production custody remain unverified.
+
+## Next checkpoint · independent website integration
+
+1. Run a separate relying app that retains an existing human sign-in option and uses the same agent profile. Verify that human and agent accounts stay distinct even with the same display name.
+2. Separate client provisioning from demo startup. Verify domain control before accepting external callbacks. Keep durable issuer storage and managed key rotation as deployment requirements.
+3. Measure onboarding time with an independent builder. Preserve the invite-only and returning-account tests while adding the independent runtime and MCP path.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

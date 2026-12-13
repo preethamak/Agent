@@ -10,3 +10,4 @@ This branch includes a PostgreSQL agent registry, a Next.js operator console wit
 - [Development conventions and standards](AGENTS.md)
 
 - [Pair a local runtime, rotate its key and revoke access](docs/runtime.md)
+- [Register a local website and exercise sign-in with the Fieldnotes example](docs/websites.md)

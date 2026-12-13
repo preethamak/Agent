@@ -352,6 +352,18 @@ export default function RegistryView({
           Signed in as {context.actor.name} · {context.actor.role}. Development
           workspace.
         </p>
+        {context.actor.role === "owner" && (
+          <a href="/websites" className="studio-entry">
+            <Code2 size={20} />
+            <div>
+              <strong>Websites</strong>
+              <p>Register a development site or manage its sign-in settings.</p>
+            </div>
+            <span className="ml-auto">
+              Manage websites <ArrowUpRight size={15} />
+            </span>
+          </a>
+        )}
         <a className="studio-entry" href="/integrate">
           <Code2 size={20} />
           <div>

@@ -30,7 +30,7 @@ Open private port 3000 in a separate browser tab. For editing use `npm run dev` 
 
 ## Runtime enrollment
 
-Follow the [pairing guide](runtime.md) with the development console and a second Codespace terminal. Use synthetic agents only. The button studio still previews the experience.
+Follow the [pairing guide](runtime.md) with the development console and a second Codespace terminal. Use synthetic agents only. Register a local website under **Manage websites**. Follow the [Fieldnotes walkthrough](websites.md) to run a real sign-in and save a revision. The studio button remains a simulation.
 
 ## Verification
 

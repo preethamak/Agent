@@ -1,3 +1,5 @@
+import { SiteStore } from "@agent/registry/sites";
+import { validId } from "@agent/registry/proof";
 // Local integration issuer. There is deliberately no public listener or reusable key.
 import Provider from "oidc-provider";
 import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
@@ -5,9 +7,29 @@ import { createServer } from "node:http";
 
 export const issuer = "http://127.0.0.1:4310";
 
+// One local run gets one server-side secret. The console only exports public metadata.
+export async function developmentClient(registry, id) {
+  const site = await new SiteStore(registry).active(id);
+  if (!site) throw new Error("Website unavailable.");
+  return {
+    client_id: id,
+    client_secret: randomBytes(32).toString("hex"),
+    redirect_uris: [site.callback],
+    subject_type: "pairwise",
+    token_endpoint_auth_method: "client_secret_post",
+  };
+}
+
 export function createTestIssuer(clients, registry) {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
+  const sites = new SiteStore(registry);
+  const sectors = new Map(
+    clients.map((c) => [
+      c.client_id,
+      validId(c.client_id) ? new URL(c.redirect_uris[0]).hostname : c.client_id,
+    ]),
+  );
   const pending = new Map();
   // The fixture's grants and their installation bindings share a process lifetime.
   const grantInstallations = new Map();
@@ -38,7 +60,7 @@ export function createTestIssuer(clients, registry) {
     scopes: ["openid"],
     subjectTypes: ["pairwise"],
     pairwiseIdentifier: (_ctx, id, client) =>
-      registry.subject(id, client.clientId),
+      registry.subject(id, sectors.get(client.clientId)),
     claims: { openid: ["sub", "actor_type"] },
     findAccount: async (ctx, id, source) => {
       // Check again when the site exchanges its code, even if the browser
@@ -65,6 +87,23 @@ export function createTestIssuer(clients, registry) {
       res.end("Sign-in unavailable");
     };
     if (req.headers.host !== new URL(issuer).host) return refuse();
+    // The connector consults its pinned issuer, never a callback supplied by the browser.
+    if (req.method === "GET" && req.url.startsWith("/development/clients/")) {
+      const id = req.url.slice("/development/clients/".length);
+      const app = clients.find((c) => c.client_id === id);
+      if (!app || !validId(id)) return refuse();
+      try {
+        const site = await sites.active(id);
+        if (!site || site.callback !== app.redirect_uris[0]) return refuse();
+        res.writeHead(200, {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        });
+        return res.end(JSON.stringify({ id, callback: site.callback }));
+      } catch {
+        return refuse();
+      }
+    }
     if (!req.url.startsWith("/confirm/")) return serve(req, res);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -77,6 +116,11 @@ export function createTestIssuer(clients, registry) {
         prompt.name !== "login" ||
         params.scope !== "openid" ||
         app.redirect_uris[0] !== params.redirect_uri
+      )
+        return refuse();
+      if (
+        validId(app.client_id) &&
+        (await sites.active(app.client_id))?.callback !== params.redirect_uri
       )
         return refuse();
       if (req.method === "GET") {

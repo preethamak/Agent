@@ -60,16 +60,17 @@ test("Suspension and installation revocation have separate lifecycles", async ()
     type: "spki",
     format: "pem",
   });
-  const installation = await db.enroll(w, id, key, ["one"]);
-  assert.equal(await db.installation(installation, "two"), null);
-  assert.equal((await db.installation(installation, "one")).agent, id);
+  const installation = await db.enroll(w, id, key, ["board", "unregistered"]);
+  assert.equal(await db.installation(installation, "unregistered"), null);
+  assert.equal(await db.installation(installation, "notes"), null);
+  assert.equal((await db.installation(installation, "board")).agent, id);
   await db.change(w, { action: "suspend", version: 1, id });
-  assert.equal(await db.installation(installation, "one"), null);
+  assert.equal(await db.installation(installation, "board"), null);
   await db.change(w, { action: "resume", version: 2, id });
-  assert.equal((await db.installation(installation, "one")).agent, id);
+  assert.equal((await db.installation(installation, "board")).agent, id);
   await assert.rejects(db.revoke(owner(), installation), /unavailable/);
   await db.revoke(w, installation);
-  assert.equal(await db.installation(installation, "one"), null);
+  assert.equal(await db.installation(installation, "board"), null);
 });
 test("Invalid display names are rejected before insertion", async () => {
   const w = owner();

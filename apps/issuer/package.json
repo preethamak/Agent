@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@agent/registry": "*",
     "oidc-provider": "9.16.1"
   }
 }

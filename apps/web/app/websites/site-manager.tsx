@@ -1,0 +1,315 @@
+"use client";
+import { useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Globe,
+  Plus,
+  Terminal,
+} from "lucide-react";
+import type { Site } from "@agent/registry/sites";
+import { exampleCallback } from "@agent/registry/callback";
+import { validateSite } from "@agent/registry/site-details";
+import { updateWebsite } from "./actions";
+
+function CopyLine({ value, label }: { value: string; label: string }) {
+  const [message, setMessage] = useState("");
+  return (
+    <div className="ws-line">
+      <code>{value}</code>
+      <button
+        type="button"
+        aria-label={"Copy " + label}
+        title={"Copy " + label}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setMessage("Copied " + label);
+          } catch {
+            setMessage("Select the text to copy it.");
+          }
+        }}
+      >
+        {message.startsWith("Copied") ? <Check /> : <Copy />}
+      </button>
+      <span
+        role="status"
+        className={message.startsWith("Copied") ? "sr-only" : "ws-hint"}
+      >
+        {message}
+      </span>
+    </div>
+  );
+}
+
+export function SiteManager({
+  initial,
+  workspace,
+  owner,
+}: {
+  initial: Site[];
+  workspace: string;
+  owner: string;
+}) {
+  const [sites, setSites] = useState(initial);
+  const [selected, select] = useState<string | null>(
+    initial.find((s) => !s.disabled)?.id ?? null,
+  );
+  const site = sites.find((s) => s.id === selected);
+  const [name, setName] = useState("");
+  const [callback, setCallback] = useState(() => nextCallback(initial));
+  function nextCallback(list: Site[]) {
+    for (let i = 4; i <= 99; i++) {
+      const host = "127.0.0." + i;
+      if (!list.some((s) => s.sector === host))
+        return exampleCallback.replace("127.0.0.4", host);
+    }
+    return "";
+  }
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const checked = validateSite({ name, callback });
+  function show(id: string | null) {
+    select(id);
+    setError("");
+    setConfirm(false);
+    setNotice("");
+    requestAnimationFrame(() => title.current?.focus());
+  }
+  async function submit() {
+    if (busy) return;
+    if (!site && !checked.ok) {
+      setError(checked.message);
+      document.getElementById("ws-" + checked.field)?.focus();
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await updateWebsite(
+        workspace,
+        site
+          ? { action: "disable", id: site.id }
+          : { action: "register", input: { name, callback } },
+      );
+      if (!result.sites) {
+        setError(result.error);
+        return;
+      }
+      const changed = result.sites.find((s) =>
+        site ? s.id === site.id : s.callback === callback,
+      );
+      if (!changed) throw new Error("Reload");
+      setSites(result.sites);
+      show(changed.id);
+      setName("");
+      setCallback(nextCallback(result.sites));
+      setNotice(
+        site
+          ? "Website disabled. New sign-ins are blocked."
+          : "Website registered. Pair a runtime to grant access.",
+      );
+    } catch {
+      setError(
+        "Could not confirm the change. Reload the page to check your websites.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="ws-page">
+      <header>
+        <nav>
+          <a href="/">
+            <ArrowLeft /> Agents
+          </a>
+          <span>{owner}’s workspace</span>
+        </nav>
+      </header>
+      <main>
+        <div className="ws-top">
+          <h1>Websites</h1>
+          <span>Development</span>
+        </div>
+        <p>
+          Register a local application to accept sign-ins from approved agents.
+        </p>
+        <div className={sites.length ? "ws-grid" : "ws-grid ws-first"}>
+          <aside aria-label="Workspace websites">
+            <button
+              className="ws-new"
+              aria-pressed={!site}
+              disabled={busy}
+              onClick={() => show(null)}
+            >
+              <Plus />
+              Register website
+            </button>
+            {sites.length === 0 ? (
+              <p>Registered websites will appear here.</p>
+            ) : (
+              sites.map((s) => (
+                <button
+                  key={s.id}
+                  disabled={busy}
+                  aria-pressed={s.id === selected}
+                  onClick={() => show(s.id)}
+                >
+                  <Globe />
+                  <span>
+                    {s.name}
+                    <small>
+                      {s.sector}
+                      {s.disabled ? " · Disabled" : ""}
+                    </small>
+                  </span>
+                </button>
+              ))
+            )}
+          </aside>
+          <section aria-labelledby="ws-title" aria-busy={busy}>
+            <h2 id="ws-title" tabIndex={-1} ref={title}>
+              {site?.name ?? "Application details"}
+            </h2>
+            <div role="status">{notice}</div>
+            {!site ? (
+              <form
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submit();
+                }}
+              >
+                <label htmlFor="ws-name">Application name</label>
+                <input
+                  id="ws-name"
+                  name="app"
+                  autoComplete="off"
+                  required
+                  aria-invalid={
+                    !!error && !checked.ok && checked.field === "name"
+                  }
+                  maxLength={48}
+                  value={name}
+                  placeholder="e.g. Fieldnotes"
+                  disabled={busy}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError("");
+                  }}
+                />
+                <label htmlFor="ws-callback">Callback URL</label>
+                <input
+                  id="ws-callback"
+                  type="url"
+                  name="callback"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={180}
+                  aria-invalid={
+                    !!error && !checked.ok && checked.field === "callback"
+                  }
+                  value={callback}
+                  aria-describedby="ws-help"
+                  disabled={busy}
+                  onChange={(e) => {
+                    setCallback(e.target.value);
+                    setError("");
+                  }}
+                />
+                <p id="ws-help">
+                  Enter the exact return address. Use a separate host from
+                  127.0.0.4 to 127.0.0.99 for each site.
+                </p>
+                <div className="ws-note">
+                  Each site gets a separate agent identity. The host and
+                  callback are permanent. External domains aren’t available yet.
+                </div>
+                {error && <p role="alert">{error}</p>}
+                <button className="ws-primary" disabled={busy}>
+                  {busy ? "Registering…" : "Register application"}
+                </button>
+              </form>
+            ) : (
+              <div key={site.id}>
+                <h3>Client ID</h3>
+                <CopyLine value={site.id} label="client ID" />
+                <h3>Callback URL</h3>
+                <CopyLine value={site.callback} label="callback URL" />
+                {site.disabled ? (
+                  <div className="ws-note">
+                    Disabled. The host stays reserved to protect the original
+                    site’s accounts.
+                  </div>
+                ) : (
+                  <>
+                    <h3>
+                      <Terminal /> Try the local example
+                    </h3>
+                    <p>
+                      Run this from the project root in your Codespace. Keep
+                      both ports private.
+                    </p>
+                    <CopyLine
+                      value={"npm run site:demo -- " + site.id}
+                      label="demo command"
+                    />
+                    <div className="ws-links">
+                      <a href={"/integrate?client=" + site.id}>
+                        Open integration studio <ArrowUpRight />
+                      </a>
+                      <a href="/">
+                        Pair a runtime <ArrowUpRight />
+                      </a>
+                    </div>
+                    <div className="ws-retire">
+                      {confirm ? (
+                        <>
+                          <p>
+                            Disable {site.name} permanently? New sign-ins and
+                            pending pairings for this site will stop. Existing
+                            sessions expire on the website.
+                          </p>
+                          <button
+                            disabled={busy}
+                            onClick={() => setConfirm(false)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            className="ws-danger"
+                            disabled={busy}
+                            onClick={() => void submit()}
+                          >
+                            {busy ? "Disabling…" : "Confirm disable"}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          className="ws-danger"
+                          onClick={() => setConfirm(true)}
+                        >
+                          Disable website
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+                {error && <p role="alert">{error}</p>}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

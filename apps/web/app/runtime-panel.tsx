@@ -78,6 +78,19 @@ export function RuntimePanel({
     void run({ action: "list" });
     return () => dialog.close();
   }, [run]);
+  const describeSites = (ids: string[]) =>
+    ids
+      .map((id) => {
+        const site = panel?.sites.find((s) => s.id === id);
+        return site
+          ? site.name +
+              " (" +
+              site.sector +
+              ")" +
+              (site.disabled ? " · disabled" : "")
+          : id;
+      })
+      .join(" · ");
   const pending = panel?.pending;
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -127,7 +140,7 @@ export function RuntimePanel({
                   <article key={item.id}>
                     <strong>{item.label}</strong>
                     <p>
-                      {item.sites.join(" · ")} ·{" "}
+                      {describeSites(item.sites)} ·{" "}
                       {panel.enabled ? "Active" : "Suspended"}
                     </p>
                     <code>{item.fingerprint}</code>
@@ -160,17 +173,24 @@ export function RuntimePanel({
                       </div>
                     ) : (
                       <div className="rt-actions">
-                        {panel.enabled && !pending && (
-                          <button
-                            disabled={busy}
-                            aria-label={"Rotate key for " + item.label}
-                            onClick={() =>
-                              void run({ action: "rotate", id: item.id })
-                            }
-                          >
-                            Rotate key
-                          </button>
-                        )}
+                        {panel.enabled &&
+                          !pending &&
+                          item.sites.some(
+                            (id) =>
+                              !panel.sites.some(
+                                (s) => s.id === id && s.disabled,
+                              ),
+                          ) && (
+                            <button
+                              disabled={busy}
+                              aria-label={"Rotate key for " + item.label}
+                              onClick={() =>
+                                void run({ action: "rotate", id: item.id })
+                              }
+                            >
+                              Rotate key
+                            </button>
+                          )}
                         <button
                           disabled={busy}
                           aria-label={"Revoke " + item.label}
@@ -192,7 +212,7 @@ export function RuntimePanel({
                   {pending.replaces ? "Replace key" : "Pair runtime"} ·{" "}
                   {pending.label}
                 </h3>
-                <p>Allowed sites · {pending.sites.join(" · ")}</p>
+                <p>Allowed sites · {describeSites(pending.sites)}</p>
                 {pending.replaces && (
                   <p>
                     The existing key stays active until you approve its
@@ -332,6 +352,16 @@ export function RuntimePanel({
                     <input type="checkbox" name="site" value="notes" />
                     Notes
                   </label>
+                  {panel.sites
+                    .filter((s) => !s.disabled)
+                    .map((site) => (
+                      <label key={site.id}>
+                        <input type="checkbox" name="site" value={site.id} />
+                        <span className="min-w-0 wrap-anywhere">
+                          {site.name} · {site.sector}
+                        </span>
+                      </label>
+                    ))}
                 </fieldset>
                 <div className="rt-actions">
                   <button className="rt-primary" disabled={busy}>

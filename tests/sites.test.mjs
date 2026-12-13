@@ -1,0 +1,122 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import {
+  randomBytes,
+  randomUUID,
+  generateKeyPairSync,
+  sign,
+} from "node:crypto";
+import { resolve } from "node:path";
+import { Registry, RegistryError } from "@agent/registry";
+import { Operators } from "@agent/registry/operators";
+import { SiteStore } from "@agent/registry/sites";
+import { EnrollmentStore } from "@agent/registry/enrollment";
+import { proofBytes } from "@agent/registry/proof";
+
+const db = new Registry(resolve(".local/registry/socket"), "agent_test");
+after(() => db.close());
+const operators = new Operators(db),
+  sites = new SiteStore(db),
+  enrollment = new EnrollmentStore(db);
+async function owner(t) {
+  const session = randomBytes(32).toString("hex"),
+    id = randomUUID();
+  await operators.register(
+    id,
+    "Robin",
+    null,
+    { id: randomUUID(), publicKey: randomBytes(32), counter: 0 },
+    session,
+  );
+  const workspace = (await operators.dashboard(session)).context.workspaceId;
+  t.after(() =>
+    db.transaction((sql) =>
+      sql.query("DELETE FROM workspaces WHERE id=$1", [workspace]),
+    ),
+  );
+  const agent = await operators.change(session, workspace, {
+    action: "create",
+    name: "Owl",
+  });
+  return {
+    session,
+    workspace,
+    id,
+    manage: (cmd) => sites.manage(session, workspace, cmd),
+    pair: (cmd) => enrollment.manage(session, workspace, agent, cmd),
+  };
+}
+const register = (host, port = 4456) => ({
+  action: "register",
+  input: {
+    name: "Logbook",
+    callback: "http://127.0.0." + host + ":" + port + "/auth/agent/callback",
+  },
+});
+const pair = (id) => ({ action: "add", label: "Office", sites: [id] });
+
+test("A workspace can reserve a host once, including concurrent registrations on different ports", async (t) => {
+  const a = await owner(t),
+    b = await owner(t);
+  const results = await Promise.allSettled([
+    a.manage(register(91)),
+    b.manage(register(91, 4457)),
+  ]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.ok(
+    results.find((r) => r.status === "rejected").reason instanceof
+      RegistryError,
+  );
+  const [winner, other] = results[0].status === "fulfilled" ? [a, b] : [b, a];
+  const [site] = await winner.manage({ action: "list" });
+  assert.deepEqual(await other.manage({ action: "list" }), []);
+  await assert.rejects(other.pair(pair(site.id)), RegistryError);
+  await assert.rejects(
+    other.manage({ action: "disable", id: site.id }),
+    RegistryError,
+  );
+  await assert.rejects(
+    sites.manage(other.session, winner.workspace, register(92)),
+    RegistryError,
+  );
+  assert.deepEqual(await sites.active(site.id), site);
+});
+
+test("The owner must still have authority when a website change arrives", async (t) => {
+  const a = await owner(t),
+    b = await owner(t);
+  await operators.manage(a.session, a.workspace, "add", b.id);
+  await operators.manage(b.session, b.workspace, "switch", a.workspace);
+  await assert.rejects(
+    sites.manage(b.session, a.workspace, register(93)),
+    RegistryError,
+  );
+  await operators.signOut(a.session);
+  await assert.rejects(a.manage(register(93)), RegistryError);
+});
+
+test("Disabling a site stops access and its pending rotation without revoking other sites", async (t) => {
+  const a = await owner(t);
+  const [site] = await a.manage(register(94));
+  const row = (await a.pair({ ...pair(site.id), sites: [site.id, "board"] }))
+    .pending;
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const pem = publicKey.export({ type: "spki", format: "pem" });
+  const { fingerprint } = await enrollment.prove(
+    row.id,
+    pem,
+    sign(null, proofBytes(row, pem), privateKey).toString("base64url"),
+  );
+  await a.pair({ action: "approve", id: row.id, fingerprint });
+  assert.ok(await db.installation(row.installation, site.id));
+  const rotate = { action: "rotate", id: row.installation };
+  const old = (await a.pair(rotate)).pending;
+  await a.manage({ action: "disable", id: site.id });
+  assert.equal(await sites.active(site.id), null);
+  await assert.rejects(enrollment.describe(old.id), RegistryError);
+  await assert.rejects(a.pair(pair(site.id)), RegistryError);
+  await assert.rejects(a.manage(register(94)), RegistryError);
+  assert.equal(await db.installation(row.installation, site.id), null);
+  assert.ok(await db.installation(row.installation, "board"));
+  assert.deepEqual((await a.pair(rotate)).pending.sites, ["board"]);
+});

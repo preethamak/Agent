@@ -1,3 +1,5 @@
+import { developmentCallback } from "@agent/registry/callback";
+import { validId } from "@agent/registry/proof";
 import * as oidc from "openid-client";
 
 // Loopback HTTP is permitted only for the isolated test issuer.
@@ -17,10 +19,11 @@ export async function connect({
   if (
     testOnly &&
     (issuer !== "http://127.0.0.1:4310" ||
-      ![
-        "http://127.0.0.2:4311/callback",
-        "http://127.0.0.3:4312/callback",
-      ].includes(callback))
+      (!(validId(id) && developmentCallback(callback)) &&
+        ![
+          "http://127.0.0.2:4311/callback",
+          "http://127.0.0.3:4312/callback",
+        ].includes(callback)))
   )
     throw new Error("Unknown test location");
   const config = await oidc.discovery(

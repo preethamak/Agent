@@ -1,3 +1,4 @@
+import { SiteStore } from "@agent/registry/sites";
 import { EnrollmentStore } from "@agent/registry/enrollment";
 import "server-only";
 import { Registry, RegistryError, type Change } from "@agent/registry";
@@ -36,3 +37,5 @@ export async function mutate(form: FormData) {
   return operators.change(session, String(form.get("workspace")), parse(form));
 }
 export const enrollment = new EnrollmentStore(db);
+
+export const websites = new SiteStore(db);

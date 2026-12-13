@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@agent/registry": "*",
     "openid-client": "6.9.1"
   }
 }
