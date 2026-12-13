@@ -18,7 +18,7 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 
 ## Identity checkpoint · 13 December 2026
 
-- Passed 6 PostgreSQL tests and 12 Chromium tests, the production build and TypeScript checks. The registry UI covers creating, naming, filtering, suspending and resuming agents, browser isolation and conflicting edits. The issuer consults the registry during test sign-in.
+- Passed 6 PostgreSQL tests and 13 Chromium tests in Codespaces (including the private forwarding regression), the production build and TypeScript checks. The registry UI covers creating, naming, filtering, suspending and resuming agents, browser isolation and conflicting edits. The issuer consults the registry during test sign-in.
 - Created a synthetic agent through the private Codespaces URL. Its identifier survived a PostgreSQL restart and a browser reload. The repeatable restart check preserved all 17 subject mappings present across test runs. That count varies with accumulated test data.
 - The test harness enrolls installation keys directly. Browser workspaces expire. The studio only previews a button. No external pilot has run.
 
