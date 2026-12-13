@@ -44,7 +44,7 @@ export class Registry {
   close() {
     return this.pool.end();
   }
-  private async transaction<T>(run: (db: PoolClient) => Promise<T>) {
+  async transaction<T>(run: (db: PoolClient) => Promise<T>) {
     const db = await this.pool.connect();
     try {
       await db.query("BEGIN");
@@ -61,62 +61,89 @@ export class Registry {
     }
   }
   async list(workspace: string): Promise<Agent[]> {
-    const { rows } = await this.pool.query<Agent>(
+    const result = await this.pool.query(
+      "SELECT id FROM workspaces WHERE browser_hash=$1",
+      [workspace],
+    );
+    return result.rowCount ? this.listById(result.rows[0].id) : [];
+  }
+  async listById(
+    workspace: string,
+    connection: PoolClient | Pool = this.pool,
+  ): Promise<Agent[]> {
+    const { rows } = await connection.query<Agent>(
       `
  SELECT a.id,a.name,a.enabled,a.version,a.created_at::text AS created,
  (SELECT count(*)::int FROM installations i WHERE i.agent_id=a.id AND i.revoked_at IS NULL) AS installations
- FROM agents a JOIN workspaces w ON a.workspace_id=w.id
- WHERE w.browser_hash=$1 ORDER BY a.created_at DESC, a.id`,
+ FROM agents a WHERE a.workspace_id=$1 ORDER BY a.created_at DESC, a.id`,
       [workspace],
     );
     return rows;
   }
   async change(workspace: string, change: Change): Promise<string> {
     return this.transaction(async (db) => {
-      let id: string;
       if (change.action === "create") {
-        const name = agentName(change.name);
         await db.query(
           "INSERT INTO workspaces(browser_hash) VALUES ($1) ON CONFLICT DO NOTHING",
           [workspace],
         );
-        const { rows } = await db.query(
-          "INSERT INTO agents(workspace_id,name) SELECT id,$2 FROM workspaces WHERE browser_hash=$1 RETURNING id",
-          [workspace, name],
-        );
-        id = rows[0].id;
-      } else {
-        const rename = change.action === "rename";
-        const { rowCount } = await db.query(
-          `UPDATE agents a SET name=COALESCE($4,a.name), enabled=COALESCE($5,a.enabled),version=version+1
- FROM workspaces w WHERE a.workspace_id=w.id AND w.browser_hash=$1 AND a.id=$2 AND a.version=$3
- AND ($5::boolean IS NULL OR a.enabled<>$5)`,
-          [
-            workspace,
-            change.id,
-            change.version,
-            rename ? agentName(change.name) : null,
-            rename ? null : change.action === "resume",
-          ],
-        );
-        if (!rowCount)
-          throw new RegistryError(
-            "This agent changed or is unavailable. Refresh the list.",
-          );
-        id = change.id;
       }
-      const event = {
-        create: "created",
-        rename: "renamed",
-        suspend: "suspended",
-        resume: "resumed",
-      }[change.action];
-      await db.query(
-        "INSERT INTO agent_events(agent_id,action) VALUES ($1,$2)",
-        [id, event],
+      const match = await db.query(
+        "SELECT id FROM workspaces WHERE browser_hash=$1",
+        [workspace],
       );
-      return id;
+      if (!match.rowCount)
+        throw new RegistryError(
+          "This agent changed or is unavailable. Refresh the list.",
+        );
+      return this.apply(db, match.rows[0].id, null, change);
     });
+  }
+  async apply(
+    db: PoolClient,
+    workspace: string,
+    operator: string | null,
+    change: Change,
+  ): Promise<string> {
+    let id: string;
+    if (change.action === "create") {
+      const name = agentName(change.name);
+      const { rows } = await db.query(
+        "INSERT INTO agents(workspace_id,name) VALUES($1,$2) RETURNING id",
+        [workspace, name],
+      );
+      id = rows[0].id;
+    } else {
+      const rename = change.action === "rename";
+      const { rowCount } = await db.query(
+        `UPDATE agents a SET name=COALESCE($4,a.name), enabled=COALESCE($5,a.enabled),version=version+1
+ WHERE a.workspace_id=$1 AND a.id=$2 AND a.version=$3
+ AND ($5::boolean IS NULL OR a.enabled<>$5)`,
+        [
+          workspace,
+          change.id,
+          change.version,
+          rename ? agentName(change.name) : null,
+          rename ? null : change.action === "resume",
+        ],
+      );
+      if (!rowCount)
+        throw new RegistryError(
+          "This agent changed or is unavailable. Refresh the list.",
+        );
+      id = change.id;
+    }
+    const event = {
+      create: "created",
+      rename: "renamed",
+      suspend: "suspended",
+      resume: "resumed",
+    }[change.action];
+    await db.query(
+      "INSERT INTO agent_events(agent_id,action,operator_id) VALUES ($1,$2,$3)",
+      [id, event, operator],
+    );
+    return id;
   }
   // Used by the trusted integration harness only. Operator pairing has a separate lifecycle.
   async enroll(

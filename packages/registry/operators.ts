@@ -1,0 +1,234 @@
+import type { PoolClient } from "pg";
+import { Registry, RegistryError, type Change } from "@agent/registry";
+
+export type Member = { id: string; name: string; role: "owner" | "editor" };
+export type Workspace = { id: string; owner: string };
+export type ConsoleContext = {
+  actor: Member;
+  workspaceId: string;
+  workspaces: Workspace[];
+  members: Member[];
+};
+type Attempt = {
+  challenge: string;
+  new_operator: string | null;
+  display_name: string | null;
+  legacy_hash: string | null;
+};
+type Credential = { id: string; publicKey: Uint8Array; counter: number };
+
+function unavailable(): never {
+  throw new RegistryError(
+    "Workspace access changed. Refresh and sign in again.",
+  );
+}
+async function issue(db: PoolClient, id: string, digest: string) {
+  const result = await db.query(
+    "INSERT INTO operator_sessions(digest,operator_id,workspace_id) SELECT $1,operator_id,workspace_id FROM workspace_members WHERE operator_id=$2 AND role='owner'",
+    [digest, id],
+  );
+  if (!result.rowCount) unavailable();
+}
+
+export class Operators {
+  private registry: Registry;
+  constructor(registry: Registry) {
+    this.registry = registry;
+  }
+  async legacyCount(digest: string) {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query(
+        "SELECT count(*)::int AS count FROM agents a JOIN workspaces w ON a.workspace_id=w.id WHERE w.browser_hash=$1",
+        [digest],
+      );
+      return rows[0].count as number;
+    });
+  }
+  async begin(digest: string, attempt: Attempt) {
+    return this.registry.transaction(async (db) => {
+      await db.query("DELETE FROM operator_challenges WHERE expires_at<=now()");
+      await db.query("DELETE FROM operator_sessions WHERE expires_at<=now()");
+      await db.query(
+        "INSERT INTO operator_challenges(digest,challenge,new_operator,display_name,legacy_hash) VALUES ($1,$2,$3,$4,$5)",
+        [
+          digest,
+          attempt.challenge,
+          attempt.new_operator,
+          attempt.display_name,
+          attempt.legacy_hash,
+        ],
+      );
+    });
+  }
+  async consume(digest: string) {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query<Attempt>(
+        "DELETE FROM operator_challenges WHERE digest=$1 AND expires_at>now() RETURNING challenge,new_operator,display_name,legacy_hash",
+        [digest],
+      );
+      return rows[0] ?? null;
+    });
+  }
+  async register(
+    id: string,
+    name: string,
+    legacy: string | null,
+    key: Credential,
+    session: string,
+  ) {
+    return this.registry.transaction(async (db) => {
+      await db.query("INSERT INTO operators(id,display_name) VALUES($1,$2)", [
+        id,
+        name,
+      ]);
+      await db.query(
+        "INSERT INTO operator_passkeys(credential_id,operator_id,public_key,sign_count) VALUES($1,$2,$3,$4)",
+        [key.id, id, Buffer.from(key.publicKey), key.counter],
+      );
+      const ws = legacy
+        ? await db.query(
+            "UPDATE workspaces SET browser_hash=NULL WHERE browser_hash=$1 RETURNING id",
+            [legacy],
+          )
+        : await db.query("INSERT INTO workspaces DEFAULT VALUES RETURNING id");
+      if (!ws.rowCount) unavailable();
+      const workspace = ws.rows[0].id;
+      await db.query(
+        "INSERT INTO workspace_members VALUES($1,$2,'owner',now())",
+        [workspace, id],
+      );
+      await db.query(
+        "INSERT INTO membership_events(workspace_id,actor_id,member_id,action) VALUES($1,$2,$2,'created')",
+        [workspace, id],
+      );
+      await issue(db, id, session);
+    });
+  }
+  async credential(credentialId: string) {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query<{
+        operator_id: string;
+        public_key: Buffer;
+        sign_count: string;
+      }>(
+        "SELECT operator_id,public_key,sign_count FROM operator_passkeys WHERE credential_id=$1",
+        [credentialId],
+      );
+      const key = rows[0];
+      return key
+        ? {
+            operator: key.operator_id,
+            credential: {
+              id: credentialId,
+              publicKey: new Uint8Array(key.public_key),
+              counter: Number(key.sign_count),
+            },
+          }
+        : null;
+    });
+  }
+  async signedIn(
+    credentialId: string,
+    previous: number,
+    next: number,
+    session: string,
+  ) {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query(
+        "UPDATE operator_passkeys SET sign_count=$3 WHERE credential_id=$1 AND sign_count=$2 AND (($2::bigint=0 AND $3::bigint=0) OR $3>$2) RETURNING operator_id",
+        [credentialId, previous, next],
+      );
+      if (!rows.length) unavailable();
+      await issue(db, rows[0].operator_id, session);
+    });
+  }
+  async signOut(session: string) {
+    await this.registry.transaction((db) =>
+      db.query("DELETE FROM operator_sessions WHERE digest=$1", [session]),
+    );
+  }
+
+  async dashboard(session: string) {
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, false);
+      if (!actor) return null;
+      const workspaceId = actor.workspace_id;
+      const { rows: workspaces } = await db.query<Workspace>(
+        `SELECT m.workspace_id AS id,o.display_name AS owner FROM workspace_members m
+ JOIN workspace_members own ON m.workspace_id=own.workspace_id AND own.role='owner'
+ JOIN operators o ON own.operator_id=o.id WHERE m.operator_id=$1 ORDER BY m.created_at,m.workspace_id`,
+        [actor.id],
+      );
+      const { rows: members } = await db.query<Member>(
+        `SELECT m.operator_id AS id,o.display_name AS name,m.role FROM workspace_members m
+ JOIN operators o ON m.operator_id=o.id WHERE m.workspace_id=$1 ORDER BY m.role DESC,m.created_at`,
+        [workspaceId],
+      );
+      const context: ConsoleContext = {
+        actor: { id: actor.id, name: actor.name, role: actor.role },
+        workspaceId,
+        workspaces,
+        members,
+      };
+      return { context, agents: await this.registry.listById(workspaceId, db) };
+    });
+  }
+  async change(session: string, workspaceId: string, change: Change) {
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, true);
+      if (!actor || actor.workspace_id !== workspaceId) unavailable();
+      return this.registry.apply(db, workspaceId, actor.id, change);
+    });
+  }
+  async manage(
+    session: string,
+    current: string,
+    action: "switch" | "add" | "remove",
+    target: string,
+  ) {
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, true);
+      if (!actor || actor.workspace_id !== current) unavailable();
+      if (action === "switch") {
+        const { rowCount } = await db.query(
+          "UPDATE operator_sessions s SET workspace_id=$2 WHERE digest=$1 AND EXISTS(SELECT 1 FROM workspace_members m WHERE m.operator_id=s.operator_id AND m.workspace_id=$2)",
+          [session, target],
+        );
+        if (!rowCount) unavailable();
+        return;
+      }
+      if (actor.role !== "owner" || actor.id === target) unavailable();
+      if (action === "add") {
+        const { rowCount } = await db.query(
+          "INSERT INTO workspace_members(workspace_id,operator_id,role) SELECT $1,id,'editor' FROM operators WHERE id=$2 ON CONFLICT DO NOTHING",
+          [current, target],
+        );
+        if (!rowCount)
+          throw new RegistryError(
+            "Check the operator ID. This person may already be a member.",
+          );
+      } else if (action === "remove") {
+        const { rowCount } = await db.query(
+          "DELETE FROM workspace_members WHERE workspace_id=$1 AND operator_id=$2 AND role='editor'",
+          [current, target],
+        );
+        if (!rowCount) unavailable();
+      } else unavailable();
+      await db.query(
+        "INSERT INTO membership_events(workspace_id,actor_id,member_id,action) VALUES ($1,$2,$3,$4)",
+        [current, actor.id, target, action === "add" ? "added" : "removed"],
+      );
+    });
+  }
+}
+
+async function lookup(db: PoolClient, digest: string, write: boolean) {
+  const { rows } = await db.query<Member & { workspace_id: string }>(
+    `SELECT o.id,o.display_name AS name,m.workspace_id,m.role FROM operator_sessions s
+ JOIN workspace_members m USING(workspace_id,operator_id) JOIN operators o ON m.operator_id=o.id
+ WHERE s.digest=$1 AND s.expires_at>now() FOR SHARE OF m ` +
+      (write ? "FOR UPDATE OF s" : "FOR SHARE OF s"),
+    [digest],
+  );
+  return rows[0] ?? null;
+}

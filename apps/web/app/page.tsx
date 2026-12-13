@@ -1,6 +1,19 @@
+import { operators } from "./registry.server";
+import { readDigest, sessionCookie } from "./request.server";
 import RegistryView from "./registry-view";
-import { listAgents } from "./registry.server";
+import { OperatorEntry } from "./operator-entry";
+import "./operator.css";
+
 export default async function AgentsPage() {
-  const agents = await listAgents();
-  return <RegistryView agents={agents} />;
+  const session = await readDigest(sessionCookie);
+  const dashboard = session ? await operators.dashboard(session) : null;
+  if (dashboard)
+    return <RegistryView key={dashboard.context.workspaceId} {...dashboard} />;
+  const legacy = await readDigest("agent_workspace");
+  return (
+    <OperatorEntry
+      expired={!!session}
+      count={legacy ? await operators.legacyCount(legacy) : 0}
+    />
+  );
 }

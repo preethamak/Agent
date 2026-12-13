@@ -1,3 +1,4 @@
+import { createOperator } from "./operator-helper";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -27,7 +28,7 @@ for (const width of [360, 768, 1440]) {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.name));
     await page.setViewportSize({ width, height: 850 });
-    await page.goto("/");
+    await createOperator(page);
     await expect(page.getByText("Create your first agent")).toBeVisible();
     await create(page, "Research assistant");
     const row = page.getByRole("row", { name: /Research assistant/ });
@@ -81,14 +82,14 @@ for (const width of [360, 768, 1440]) {
   });
 }
 test("A different browser has its own workspace", async ({ page, browser }) => {
-  await page.goto("/");
+  await createOperator(page);
   await create(page, "Only here");
   await expect(
     page.getByRole("button", { name: "Rename Only here" }),
   ).toBeVisible();
   const other = await browser.newPage();
   try {
-    await other.goto("http://127.0.0.1:3210/");
+    await createOperator(other);
     await expect(other.getByText("Create your first agent")).toBeVisible();
   } finally {
     await other.close();
@@ -98,7 +99,7 @@ test("Duplicate names and stale forms show actionable errors", async ({
   page,
   context,
 }) => {
-  await page.goto("/");
+  await createOperator(page);
   await create(page, "Atlas");
   await expect(page.getByRole("table")).toBeVisible();
   await create(page, "atlas");
@@ -129,7 +130,7 @@ test("Duplicate names and stale forms show actionable errors", async ({
   ).toBeVisible();
 });
 test("Accessible empty, modal and populated views", async ({ page }) => {
-  await page.goto("/");
+  await createOperator(page);
   await accessible(page);
   await page.getByRole("button", { name: "Create agent" }).click();
   await accessible(page);
@@ -143,10 +144,10 @@ if (process.env.CODESPACES === "true") {
   test("Codespaces forwarding preserves an agent creation across reload", async ({
     page,
   }) => {
-    await page.goto("/");
+    await createOperator(page);
     // Model a same-origin browser POST as received by Next behind Codespaces.
     let forwarded = false;
-    await page.route("http://127.0.0.1:3210/", async (route) => {
+    await page.route("http://localhost:3210/", async (route) => {
       const request = route.request();
       if (request.method() !== "POST") return route.continue();
       forwarded = true;

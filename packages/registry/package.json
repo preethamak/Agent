@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./operators": "./operators.ts"
+  },
   "devDependencies": {
     "@types/pg": "8.23.1"
   },

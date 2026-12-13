@@ -1,4 +1,6 @@
 "use client";
+import { WorkspaceBar } from "./workspace-bar";
+import type { ConsoleContext } from "@agent/registry/operators";
 import { useState } from "react";
 import type { Agent } from "@agent/registry";
 import {
@@ -7,9 +9,6 @@ import {
   ChevronDown,
   Code2,
   Copy,
-  Fingerprint,
-  Layers2,
-  Monitor,
   Pause,
   PenLine,
   Play,
@@ -199,7 +198,13 @@ function AgentRow({
   );
 }
 
-export default function RegistryView({ agents }: { agents: Agent[] }) {
+export default function RegistryView({
+  agents,
+  context,
+}: {
+  agents: Agent[];
+  context: ConsoleContext;
+}) {
   const [edit, setEdit] = useState<Edit | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -222,30 +227,7 @@ export default function RegistryView({ agents }: { agents: Agent[] }) {
   }
   return (
     <div className="registry">
-      <header>
-        <div className="wrap topbar">
-          <div className="brand">
-            <span className="brand-mark">
-              <Fingerprint size={21} />
-            </span>
-            Agent<span className="divide">/</span>
-            <span className="project">
-              <Layers2 size={15} />
-              Personal workspace
-            </span>
-          </div>
-          <span className="dev">
-            <Monitor size={13} />
-            Development
-          </span>
-        </div>
-        <nav className="wrap">
-          <a href="/" aria-current="page">
-            Agents
-          </a>
-          <a href="/integrate">Integration studio</a>
-        </nav>
-      </header>
+      <WorkspaceBar context={context} />
       <main className="wrap">
         <div className="heading">
           <div>
@@ -336,9 +318,8 @@ export default function RegistryView({ agents }: { agents: Agent[] }) {
           </>
         )}
         <p className="scope">
-          Development workspace · This browser holds access for 30 days.
-          Clearing its cookies removes access. Runtime pairing is still in
-          development.
+          Signed in as {context.actor.name} · {context.actor.role}. Runtime
+          pairing is in development.
         </p>
         <a className="studio-entry" href="/integrate">
           <Code2 size={20} />
@@ -353,7 +334,13 @@ export default function RegistryView({ agents }: { agents: Agent[] }) {
           </span>
         </a>
       </main>
-      {edit && <AgentDialog edit={edit} close={close} />}
+      {edit && (
+        <AgentDialog
+          workspace={context.workspaceId}
+          edit={edit}
+          close={close}
+        />
+      )}
     </div>
   );
 }

@@ -19,10 +19,17 @@ After the build, start the application on loopback.
 npm run start -w @agent/web -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open private port 3000 in a browser tab. For editing use `npm run dev` instead. Stop the preview before rebuilding. Use synthetic data only. Create an agent at / and reload. A browser cookie grants access for 30 days. Clearing it removes access to that workspace. The integration studio at /integrate simulates a button and stores no live site credentials.
+Open private port 3000 in a separate browser tab. For editing use `npm run dev` instead. Stop the preview before rebuilding. Use synthetic data only. Visit /integrate for the separate button simulation.
+
+### Sign in as an operator
+
+- In Codespaces the WebAuthn origin is the HTTPS URL for the private port 3000 derived from the Codespace environment. For local development use http://localhost:3000. A separate HTTPS deployment must set OPERATOR_ORIGIN to its canonical origin. Passkeys are scoped to the host. Replacing a Codespace changes that host.
+- Choose **Create operator account**, enter a display name and create a passkey on a device you control. In the original development browser, select the transfer option to retain your existing agents. Do this before clearing its old cookies. The console currently supports one passkey per operator and has no recovery process.
+- Select **Team** to find your operator ID. The owner can add a second operator as an editor using that exact ID. After joining, refresh and select the shared workspace under **Team**. Removing an editor ends their active sessions for that workspace. Their personal workspace stays intact.
+- Sign out and return with the same passkey. Clearing cookies ends access from that browser until the next sign-in. No personal credentials are needed for automated tests.
 
 ## Verification
 
-Playwright starts a separate production build server on port 3210. The protocol fixtures use 127.0.0.1:4310, 127.0.0.2:4311 and 127.0.0.3:4312. Keep those ports free and private. No real account credentials are needed. The issuer warning about in-memory grants is expected. The test driver enrolls synthetic keys, and the test websites store their own temporary accounts.
+Playwright starts a separate production build server on port 3210. Chromium uses localhost for passkeys with a virtual authenticator. Run `npm test -- operator` for the account and team flows. The protocol fixtures use 127.0.0.1:4310, 127.0.0.2:4311 and 127.0.0.3:4312. Keep those ports free and private. No real account credentials are needed. The issuer warning about in-memory grants is expected. The test driver enrolls synthetic keys, and the test websites store their own temporary accounts.
 
 Run `npm run test:db` or select `npm test -- registry`, `npm test -- web` or `npm test -- identity` after a successful build. For a persistence check after the full suite, run `bash scripts/check-restart.sh` while other local jobs are idle. It briefly stops the project database, restarts it and compares development agent IDs and test subject mappings. Reload the preview to verify the same agent is still present.

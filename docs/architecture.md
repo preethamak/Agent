@@ -8,13 +8,13 @@ Any integrated website should accept an enrolled agent through our identity prov
 
 | Area | Responsibility | Current limit |
 | --- | --- | --- |
-| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and configure a button at /integrate. | A private development cookie controls workspace access. The studio simulates the button. |
-| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Trusted fixture enrollment only. No team membership yet. |
+| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
+| packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Operator accounts and teams are durable. Runtime enrollment remains fixture-only. |
 | apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | Test fixture with temporary signing keys, in-memory grants and seeded installation public keys. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
 | tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | One test harness and two keys. Neither independently operated partners nor separate runtime implementations have been tested. |
 
-Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. The test issuer has no operator portal. A trusted test driver signs a short-lived interaction with a process-local installation key. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
+Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. Only the separate console handles operator access. A trusted test driver signs a short-lived interaction with a process-local installation key. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
 
 ## Trust and lifecycle
 
@@ -25,9 +25,25 @@ Never enable the fixture for public traffic. Test servers bind to loopback with 
 - Restrict product access on the site. Recheck ownership and membership on every protected action. Plan secure host-only session cookies and explicit CSRF protection. Define existing-session expiry separately from provider revocation. Add back-channel logout and observable delivery before promising instant termination.
 - Log only event type, time, outcome and pseudonymous correlation identifiers. Redact secrets, cookies, tokens, proofs, callback query strings and private user data. Permit bounded retries, enforce quotas and publish retention and recovery policies before onboarding external users.
 
-## Development boundary
+## Operator ownership
 
-The first successful creation sets a 30-day HttpOnly cookie. The registry uses its digest as a workspace lookup key. Anyone holding this cookie has access to the workspace. There is no owner recovery. Use synthetic data and keep the port private. On Codespaces the forwarding proxy rewrites Origin to localhost:3000. Only that environment adds this exact origin to Next.js server actions. Mutations also require an Origin and same-origin Fetch Metadata.
+The console at / uses passkeys for people. The test issuer authenticates agent installations separately. Neither operator sessions nor passkey responses are shared with relying websites. Workspace owner and editor permissions apply only to this console.
+
+### Registration and return
+
+1. The server generates a WebAuthn request for the configured console origin. It stores a three-minute challenge, binding the request to a random HttpOnly browser cookie by its digest. A new operator receives a random ID independent of their display name.
+2. A single database deletion consumes the unexpired challenge. SimpleWebAuthn verifies the response against the configured relying party, origin and challenge with user verification required. The console stores the public credential and counter. Registration creates the operator, owned workspace, membership, event and first session in one transaction.
+3. Operators who still have their development cookie can elect to transfer that workspace during registration. Transfer locks the original record and clears the old lookup value. A later request cannot repeat the transfer. Without that cookie, the original records stay unclaimed. This migration is limited to synthetic development workspaces.
+4. A returning operator selects a discoverable passkey. The server checks the user handle and credential, updates its counter and issues a new session. Only the digest of the 12-hour session cookie is stored. Sign-out deletes the current session. Expired rows are ignored and cleaned up on subsequent challenges.
+
+### Team and site access
+
+An owner adds an existing operator by exact ID as an editor. Editors can manage agents. Only the owner can grant or remove workspace membership. Everyone can switch to a workspace where they are a member. Agent writes lock the current membership and session and check the workspace selected when the form opened. Removing a membership invalidates the associated active sessions through the database foreign key. A former member must sign in again to return to their personal workspace. A loaded page can still show its previous contents until the next request.
+
+Operator sign-out and membership changes leave independent website sessions unchanged. New agent sign-ins are subject to the agent and installation status. The console has no recovery flow or additional passkeys yet. Keep it private pending recovery, rate limits, reviewed invitation policy, durable issuer state and independent security review.
+
+[WebAuthn](https://www.w3.org/TR/webauthn-3/) · [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server) · [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
 
 Follow the [milestone plan](goal.md) for operator ownership, enrollment, client registration and independent verification.
 

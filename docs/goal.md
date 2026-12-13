@@ -22,10 +22,17 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Created a synthetic agent through the private Codespaces URL. Its identifier survived a PostgreSQL restart and a browser reload. The repeatable restart check preserved all 17 subject mappings present across test runs. That count varies with accumulated test data.
 - The test harness enrolls installation keys directly. Browser workspaces expire. The studio only previews a button. No external pilot has run.
 
-## Next checkpoint · operator ownership
+## Operator checkpoint · 13 December 2026
 
-1. Add a real operator login on a private development origin. Create an owner membership in the same transaction as its workspace. Never adopt an existing workspace solely by matching a display name or email.
-2. Replace browser-only access with authenticated membership checks. Verify an owner can return from a clean browser, an uninvited operator cannot view the workspace, and removing a member ends administrative access.
-3. Introduce short-lived single-use installation requests and explicit operator confirmation. Verify key rotation preserves website accounts and cancellation, expiry, revocation and suspension block pending approvals.
+- Implemented operator passkeys, expiring sessions, a one-time development workspace transfer, owner and editor memberships, workspace switching and actor attribution. The owner grants editor access by exact operator ID.
+- Passed 10 PostgreSQL tests and 16 Chromium tests, the production build, type checks and formatting. The operator and registry suites passed 20 additional executions across two repeat runs.
+- Verified registration and returning to the same agent with cleared cookies and storage using the same Chromium virtual authenticator. Verified independent browser isolation and removal during an open edit. The private Codespaces preview recognizes the previous development workspace. Physical passkey enrollment, recovery and cross-device sync remain unverified.
+- The issuer fixture still provisions installation keys directly. No external website or human account has been enrolled.
+
+## Next checkpoint · runtime enrollment
+
+1. Bind a short-lived enrollment request to the intended agent and installation public key. Verify possession and require confirmation by the workspace owner.
+2. Show the operator which agent, installation and sites are involved. Record approval or cancellation, expire pending requests and stop pending operations when membership or agent status changes.
+3. Demonstrate a rotation preserving website account IDs and saved changes. Confirm that removing one installation leaves the second usable and report web session expiry separately.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

@@ -7,7 +7,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     channel: "chromium",
-    baseURL: "http://127.0.0.1:3210",
+    baseURL: "http://localhost:3210",
     trace: "off",
     video: "off",
   },

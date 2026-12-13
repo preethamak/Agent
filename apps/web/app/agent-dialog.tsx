@@ -13,9 +13,11 @@ const labels = {
   resume: "Resume agent",
 };
 export function AgentDialog({
+  workspace,
   edit,
   close,
 }: {
+  workspace: string;
   edit: Edit;
   close: (result?: string) => void;
 }) {
@@ -33,6 +35,7 @@ export function AgentDialog({
   async function submit(data: FormData) {
     setBusy(true);
     try {
+      data.set("workspace", workspace);
       const result = await saveAgent(data);
       if (result.error) {
         setError(result.error);
