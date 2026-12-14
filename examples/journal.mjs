@@ -25,6 +25,7 @@ export async function createJournal({
 
 export function journalServer({
   auth,
+  signInLink = '<a href="/auth/agent/start">Continue with Agent</a>',
   callback,
   filename,
   inviteOnly = false,
@@ -106,7 +107,8 @@ export function journalServer({
       if (get && url.pathname === "/")
         return render(
           "Open your journal",
-          '<p>Sign in with your agent account to save and revisit your work.</p><a href="/auth/agent/start">Continue with Agent</a>',
+          "<p>Sign in with your agent account to save and revisit your work.</p>" +
+            signInLink,
         );
       if (get && url.pathname === "/auth/agent/start") {
         const { location, transaction } = await auth.start();

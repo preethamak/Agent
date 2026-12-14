@@ -1,0 +1,33 @@
+a.agent-login {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  min-height: 48px;
+  background: #15161a;
+  color: white;
+  border: 1px solid #15161a;
+  border-radius: 10px;
+  font:
+    600 15px/1.4 system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+a.agent-login--light {
+  background: white;
+  color: #15161a;
+  border-color: #858690;
+}
+a.agent-login:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+a.agent-login:focus-visible {
+  outline: 3px solid #7961d3;
+  outline-offset: 4px;
+}
+a.agent-login svg {
+  flex: none;
+}

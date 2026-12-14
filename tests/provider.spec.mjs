@@ -203,6 +203,15 @@ test("One agent returns through two installations on two websites across issuer 
   const startIssuer = () =>
     restartExample("scripts/issuer-dev.mjs", null, home);
   const packed = process.env.AGENT_TEST_SDK === "1";
+  const backend = process.env.AGENT_WEBSITE_SDK ?? "node";
+  if (
+    !["node", "python", "java"].includes(backend) ||
+    (backend !== "node" && !packed)
+  )
+    throw new Error("Invalid website SDK");
+  test
+    .info()
+    .annotations.push({ type: "Fieldnotes SDK", description: backend });
   const journalHome = packed ? join(home, "consumer") : home;
   let consumer;
   const startSite = (id) =>

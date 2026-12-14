@@ -1,13 +1,24 @@
-// A website that uses only the installed npm package and its own server code.
+// The normal example runs Node. The integration suite can replace only its OIDC client.
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { connectLocal } from "@agent/identity/local";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ContinueWithAgent } from "@agent/react";
 import { journalServer } from "./journal.mjs";
 import { listenLocal } from "../scripts/listen-local.mjs";
 
 try {
   const id = process.argv[2];
-  const auth = await connectLocal(id);
+  const engine =
+    process.env.AGENT_TEST_DB === "1"
+      ? (process.env.AGENT_WEBSITE_SDK ?? "node")
+      : "node";
+  const auth =
+    engine === "node"
+      ? await connectLocal(id)
+      : await (await import("./native.mjs")).nativeClient(id, engine);
+  const signInLink = renderToStaticMarkup(createElement(ContinueWithAgent));
   const directory = join(
     process.env.AGENT_TEST_DB === "1"
       ? process.env.AGENT_TEST_HOME
@@ -16,7 +27,12 @@ try {
   );
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const filename = join(directory, id + ".sqlite");
-  const server = journalServer({ auth, callback: auth.callback, filename });
+  const server = journalServer({
+    auth,
+    callback: auth.callback,
+    filename,
+    signInLink,
+  });
   await listenLocal(server, new URL(auth.callback).origin);
 } catch {
   console.error(

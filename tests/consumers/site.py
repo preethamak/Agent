@@ -1,0 +1,29 @@
+"""Exercise the installed Python wheel from a separate process per request."""
+
+import json
+import os
+import sys
+from dataclasses import asdict
+from pathlib import Path
+from agent_identity import AgentClient, Transaction
+
+
+def main():
+    request = json.load(sys.stdin)
+    client = AgentClient(request["id"], Path(os.environ["AGENT_TEST_HOME"]))
+    if request["op"] == "start":
+        location, tx = client.start()
+        return {"location": location, "transaction": asdict(tx)}
+    if request["op"] == "finish":
+        return asdict(
+            client.finish(request["current"], Transaction(**request["transaction"]))
+        )
+    return {"callback": client.callback}
+
+
+try:
+    json.dump(main(), sys.stdout)
+except Exception as exc:
+    # Never include exception data in the test report.
+    print(type(exc).__name__, file=sys.stderr)
+    sys.exit(1)

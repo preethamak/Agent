@@ -6,7 +6,7 @@ import pkg from "../packages/identity/package.json" with { type: "json" };
 
 const run = promisify(execFile);
 
-export async function installPackage(directory) {
+export async function installPackage(directory, includeUI = false) {
   await mkdir(directory, { mode: 0o700 });
   await writeFile(
     join(directory, "package.json"),
@@ -22,6 +22,14 @@ export async function installPackage(directory) {
       "--no-fund",
       "--prefer-offline",
       archive,
+      ...(includeUI
+        ? [
+            resolve(".local/sdk/agent-react-0.1.0.tgz"),
+            "react@19.3.1",
+            "react-dom@19.3.1",
+            "@types/react@19.3.3",
+          ]
+        : []),
     ],
     { cwd: directory, timeout: 45000 },
   );
@@ -31,7 +39,7 @@ export async function installPackage(directory) {
 }
 
 export async function installWebsite(directory) {
-  await installPackage(directory);
+  await installPackage(directory, true);
   for (const dir of ["scripts", "examples"]) await mkdir(join(directory, dir));
   for (const name of [
     "scripts/listen-local.mjs",
@@ -39,10 +47,18 @@ export async function installWebsite(directory) {
     "examples/installed-journal.mjs",
   ])
     await copyFile(resolve(name), join(directory, name));
+  await copyFile(
+    resolve("tests/consumers/native.mjs"),
+    join(directory, "examples/native.mjs"),
+  );
   // Type-check an actual consumer without the workspace's TypeScript config.
   await writeFile(
     join(directory, "usage.mts"),
     [
+      'import {ContinueWithAgent} from "@agent/react";',
+      'ContinueWithAgent({theme:"light"});',
+      "// @ts-expect-error The component accepts no custom redirect targets.",
+      'ContinueWithAgent({href:"https://wrong.example"});',
       'import { connect, type AgentIdentity, type AgentTransaction } from "@agent/identity";',
       'import { connectLocal } from "@agent/identity/local";',
       'const app = await connectLocal("client-id");',

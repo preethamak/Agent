@@ -7,6 +7,17 @@ const root = resolve(import.meta.dirname, "..");
 const source = join(root, "packages/identity");
 const destination = join(root, ".local/sdk");
 await mkdir(destination, { recursive: true, mode: 0o700 });
+execFileSync(
+  "npm",
+  [
+    "pack",
+    "--ignore-scripts",
+    "--workspaces=false",
+    "--pack-destination",
+    destination,
+  ],
+  { cwd: join(root, "packages/react"), stdio: "inherit" },
+);
 const stage = await mkdtemp(join(destination, "build-"));
 try {
   execFileSync(

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@agent/registry": "*",
+    "@agent/react": "*",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
     "geist": "1.10.0",

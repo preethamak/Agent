@@ -63,27 +63,29 @@ export default function Studio({
       ? '<a href="/auth/agent/start" style="' +
         css +
         `"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 32 32" fill="currentColor"><path d="${markPath}"/></svg>Continue with Agent</a>`
-      : JSON.stringify(
-          {
-            ...(registered
-              ? {
-                  client_id: registered.id,
-                  issuer: "http://127.0.0.1:4310",
-                  token_endpoint_auth_method: registered.provisioned
-                    ? "private_key_jwt"
-                    : "client_secret_post",
-                  environment: registered.environment,
-                }
-              : {}),
-            application: name.trim(),
-            origin,
-            redirect_uris: [callback],
-            response_types: ["code"],
-            scope: "openid",
-          },
-          null,
-          2,
-        );
+      : tab === "React"
+        ? `import { ContinueWithAgent } from "@agent/react";\nimport "@agent/react/button.css";\n\nexport function AgentLogin() {\n  return <ContinueWithAgent theme="${dark ? "dark" : "light"}" />;\n}`
+        : JSON.stringify(
+            {
+              ...(registered
+                ? {
+                    client_id: registered.id,
+                    issuer: "http://127.0.0.1:4310",
+                    token_endpoint_auth_method: registered.provisioned
+                      ? "private_key_jwt"
+                      : "client_secret_post",
+                    environment: registered.environment,
+                  }
+                : {}),
+              application: name.trim(),
+              origin,
+              redirect_uris: [callback],
+              response_types: ["code"],
+              scope: "openid",
+            },
+            null,
+            2,
+          );
   function reset() {
     setStep(0);
     setCopy("Copy code");
@@ -122,7 +124,7 @@ export default function Studio({
           <p className="muted">
             {registered
               ? "Preview the button with your registered development settings."
-              : "Design your button, try the sign-in flow and copy the HTML for your app."}
+              : "Design your button, try the sign-in flow and copy the HTML or React component for your app."}
           </p>
           <a
             className="inline-flex mt-3 font-semibold text-sm items-center gap-1 underline underline-offset-4"
@@ -295,8 +297,8 @@ export default function Studio({
               </li>
             </ol>
             <div className="codebox">
-              <div className="flex items-center justify-between gap-2">
-                {["HTML", "Settings"].map((t) => (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {["HTML", "React", "Settings"].map((t) => (
                   <button
                     key={t}
                     aria-pressed={tab === t}
@@ -319,6 +321,14 @@ export default function Studio({
                 </button>
               </div>
               <pre>{valid ? snippet : "Complete the configuration first."}</pre>
+              {tab === "React" && (
+                <a
+                  href="/docs#sdk"
+                  className="mt-4 inline-block text-sm text-white underline underline-offset-4"
+                >
+                  Install the React package
+                </a>
+              )}
             </div>
           </div>
         </section>

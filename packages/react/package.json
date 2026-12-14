@@ -1,0 +1,21 @@
+{
+  "name": "@agent/react",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "button.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./button.css": "./button.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

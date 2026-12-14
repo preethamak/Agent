@@ -25,6 +25,19 @@ for (const width of [360, 768, 1440]) {
     await page.getByRole("button", { name: "Allow preview" }).click();
     await expect(page.getByText("Preview complete")).toBeVisible();
     await page.getByRole("button", { name: "Start over" }).click();
+    await page.getByRole("button", { name: "React", exact: true }).click();
+    await expect(page.locator("pre")).toContainText(
+      'import "@agent/react/button.css"',
+    );
+    await expect(page.locator("pre")).toContainText(
+      '<ContinueWithAgent theme="light" />',
+    );
+    await expect(
+      page.getByRole("link", { name: "Install the React package" }),
+    ).toHaveAttribute("href", "/docs#sdk");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
     await page.getByRole("button", { name: "Settings" }).click();
     await expect(page.locator("pre")).toContainText(
       "https://books.example/auth/agent/callback",
