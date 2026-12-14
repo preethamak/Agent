@@ -279,3 +279,33 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.ws-shared {
+  margin-top: 20px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.ws-shared[open] {
+  padding-bottom: 18px;
+}
+.ws-shared summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 14px;
+}
+.ws-shared summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ws-shared #ws-proof-hint {
+  margin: 8px 0 18px;
+}
+.ws-shared #ws-proof {
+  font-family: ui-monospace, monospace;
+}
+.ws-page .ws-shared input[aria-invalid="true"] {
+  border-color: #a72c2c;
+}

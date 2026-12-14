@@ -7,9 +7,20 @@ export async function pairForWebsite(page, directory, siteLabel) {
   await page.getByLabel("Agent name").fill("Reader");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Create agent" }).click();
-  await button("Pair runtime for Reader").click();
-  await page.getByLabel("Runtime name").fill("Notebook");
-  await page.getByLabel(siteLabel).check();
+  return pairReaderInstallation(page, directory, siteLabel, "Notebook");
+}
+
+export async function pairReaderInstallation(
+  page,
+  directory,
+  siteLabel,
+  label,
+) {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: /runtime.*Reader/i }).click();
+  await page.getByLabel("Runtime name").fill(label);
+  for (const label of [siteLabel].flat()) await page.getByLabel(label).check();
   await button("Create pairing request").click();
   const request = await dialog
     .locator('code[aria-label="request ID"]')

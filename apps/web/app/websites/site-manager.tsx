@@ -44,6 +44,113 @@ function CopyLine({ value, label }: { value: string; label: string }) {
   );
 }
 
+function ProviderSetup({
+  site,
+  busy,
+  connect,
+}: {
+  site: Site;
+  busy: boolean;
+  connect: (code: string) => Promise<void>;
+}) {
+  const [proof, setProof] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  if (site.provisioned)
+    return (
+      <>
+        <h3>
+          <Terminal /> Shared provider
+        </h3>
+        <p>
+          Start one provider for all connected sites. Restart it after
+          connecting a new site. Keep every port private.
+        </p>
+        <CopyLine value="npm run issuer:dev" label="provider command" />
+        <h3>Start {site.name}</h3>
+        <p>Run this in a separate terminal from the project root.</p>
+        <CopyLine
+          value={"npm run site:serve -- " + site.id}
+          label="website command"
+        />
+      </>
+    );
+  return (
+    <>
+      <h3>
+        <Terminal /> Try the local example
+      </h3>
+      <p>
+        Run this from the project root in your Codespace. Keep both ports
+        private.
+      </p>
+      <CopyLine
+        value={
+          (site.callback === marginCallback
+            ? "npm run margin -- "
+            : "npm run site:demo -- ") + site.id
+        }
+        label="demo command"
+      />
+      <details className="ws-shared">
+        <summary>Use a shared provider</summary>
+        <p>
+          Run multiple websites at once. Stop any single-site demo first. Run
+          this command from the project root on the website server.
+        </p>
+        <CopyLine
+          value={"npm run client:setup -- " + site.id + " " + site.callback}
+          label="setup command"
+        />
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = proof.trim();
+            if (
+              !/^site-v1\.[A-Za-z0-9_-]{122}\.[A-Za-z0-9_-]{86}$/.test(value)
+            ) {
+              setInvalid(true);
+              document.getElementById("ws-proof")?.focus();
+              return;
+            }
+            void connect(value);
+          }}
+        >
+          <label htmlFor="ws-proof">Public setup code</label>
+          <input
+            id="ws-proof"
+            value={proof}
+            onChange={(e) => {
+              setInvalid(false);
+              setProof(e.target.value);
+            }}
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="none"
+            placeholder="site-v1.…"
+            disabled={busy}
+            maxLength={240}
+            required
+            aria-describedby="ws-proof-hint"
+            aria-invalid={invalid}
+          />
+          {invalid && (
+            <p role="alert">
+              Paste the complete public code starting with site-v1.
+            </p>
+          )}
+          <p id="ws-proof-hint">
+            Only use output from your own server. The private key stays there.
+            Connecting permanently replaces this site’s single-site demo.
+          </p>
+          <button className="ws-primary" disabled={busy}>
+            {busy ? "Connecting…" : "Connect website"}
+          </button>
+        </form>
+      </details>
+    </>
+  );
+}
+
 export function SiteManager({
   initial,
   workspace,
@@ -81,7 +188,7 @@ export function SiteManager({
     setNotice("");
     requestAnimationFrame(() => title.current?.focus());
   }
-  async function submit() {
+  async function submit(proof?: string) {
     if (busy) return;
     if (!site && !checked.ok) {
       setError(checked.message);
@@ -95,7 +202,9 @@ export function SiteManager({
       const result = await updateWebsite(
         workspace,
         site
-          ? { action: "disable", id: site.id }
+          ? proof !== undefined
+            ? { action: "provision", id: site.id, proof }
+            : { action: "disable", id: site.id }
           : { action: "register", input: { name, callback } },
       );
       if (!result.sites) {
@@ -111,9 +220,11 @@ export function SiteManager({
       setName("");
       setCallback(nextCallback(result.sites));
       setNotice(
-        site
-          ? "Website disabled. New sign-ins are blocked."
-          : "Website registered. Pair a runtime to grant access.",
+        proof !== undefined
+          ? "Website connected. Restart the provider to load this website."
+          : site
+            ? "Website disabled. New sign-ins are blocked."
+            : "Website registered. Pair a runtime to grant access.",
       );
     } catch {
       setError(
@@ -167,7 +278,11 @@ export function SiteManager({
                     {s.name}
                     <small>
                       {s.sector}
-                      {s.disabled ? " · Disabled" : ""}
+                      {s.disabled
+                        ? " · Disabled"
+                        : s.provisioned
+                          ? " · Connected"
+                          : ""}
                     </small>
                   </span>
                 </button>
@@ -268,21 +383,28 @@ export function SiteManager({
                   </div>
                 ) : (
                   <>
-                    <h3>
-                      <Terminal /> Try the local example
-                    </h3>
-                    <p>
-                      Run this from the project root in your Codespace. Keep
-                      both ports private.
-                    </p>
-                    <CopyLine
-                      value={
-                        (site.callback === marginCallback
-                          ? "npm run margin -- "
-                          : "npm run site:demo -- ") + site.id
-                      }
-                      label="demo command"
+                    <ProviderSetup
+                      site={site}
+                      busy={busy}
+                      connect={(proof) => submit(proof)}
                     />
+                    {site.provisioned && site.callback !== marginCallback && (
+                      <>
+                        <h3>Agent sign-in</h3>
+                        <p>
+                          Pair a runtime with {site.name} selected. Use its
+                          installation ID to save a journal revision.
+                        </p>
+                        <CopyLine
+                          value={
+                            "npm run site:visit -- " +
+                            site.id +
+                            " <installation-id>"
+                          }
+                          label="agent visit command"
+                        />
+                      </>
+                    )}
                     {site.callback === marginCallback && (
                       <>
                         <h3>Personal sign-in</h3>
@@ -293,7 +415,7 @@ export function SiteManager({
                         </p>
                         <h3>Agent sign-in</h3>
                         <p>
-                          Pair a runtime with Margin selected. In a second
+                          Pair a runtime with Margin selected. In another
                           terminal, replace the installation ID below to have
                           that agent add a book and sign out.
                         </p>

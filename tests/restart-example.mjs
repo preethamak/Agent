@@ -4,7 +4,7 @@ import { once } from "node:events";
 // Restart through the same launcher a developer uses, with only the test
 // registry and a temporary website data directory.
 export async function restartExample(launcher, id, directory) {
-  const child = fork(launcher, [id], {
+  const child = fork(launcher, id ? [id] : [], {
     env: { ...process.env, AGENT_TEST_DB: "1", AGENT_TEST_HOME: directory },
     stdio: ["ignore", "ignore", "inherit", "ipc"],
   });

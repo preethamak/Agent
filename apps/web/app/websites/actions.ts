@@ -1,13 +1,9 @@
 "use server";
+import type { SiteCommand } from "@agent/registry/sites";
 import { RegistryError } from "@agent/registry";
 import { websites } from "../registry.server";
 import { readDigest, sessionCookie, requestAllowed } from "../request.server";
-export async function updateWebsite(
-  workspace: string,
-  command:
-    | { action: "register"; input: { name: string; callback: string } }
-    | { action: "disable"; id: string },
-) {
+export async function updateWebsite(workspace: string, command: SiteCommand) {
   const session = await readDigest(sessionCookie);
   if (!session || !(await requestAllowed()))
     return { error: "Sign in again to manage websites." };

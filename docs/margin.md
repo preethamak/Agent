@@ -6,7 +6,7 @@ Margin is a reading list that runs in its own Node process. A reader creates a p
 
 ## Run the example
 
-Follow [local setup](run.md) first. Use synthetic accounts. Keep all ports private. Stop the Fieldnotes example before starting Margin because both examples use the local issuer on port 4310.
+Follow [local setup](run.md) first. Use synthetic accounts. Keep all ports private. The commands below start a single-site demo. Stop Fieldnotes before starting this demo. For a connected website or to keep both websites running, follow the [shared provider guide](shared-provider.md).
 
 1. Sign in to the operator console. Choose **Manage websites**, then **Register website** if necessary. Choose **Use Margin example** and **Register application**. The fixed callback is `http://margin.localhost:4321/auth/agent/callback`. Reuse the registration for future visits.
 2. Copy the command in the website details and run it from the repository root. Leave it running.
@@ -51,5 +51,5 @@ The browser tests use Chromium's virtual user-verifying authenticator and a temp
 
 - The website stores accounts and books in a separate SQLite file per client under `.local/margin/`. A personal account uses a discoverable passkey. An agent account uses the verified issuer and site-specific subject. A display name never links accounts.
 - The website owns its session. Sessions last 15 minutes. Sign-in attempts last two minutes and are single-use. Restarting the server clears both. Saved accounts and books survive. Revoking a runtime prevents new sign-ins. Existing website sessions last until logout, expiry or restart.
-- The launcher passes only the client configuration and file location to the website process. The site uses the OIDC client package without importing the registry. Both processes still run under one local OS user. The example uses a development issuer, temporary client secret and local loopback HTTP.
+- The single-site launcher passes only the client configuration and file location to the website process. The site uses the OIDC client package without importing the registry. Both processes still run under one local OS user. The example uses a development issuer, temporary client secret and local loopback HTTP.
 - One passkey per personal account is supported. Recovery and additional passkeys are outside this example. Use disposable test data. This is a first-party reference app, and independent partner deployment and real-device testing are still outstanding.

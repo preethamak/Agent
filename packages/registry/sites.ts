@@ -1,3 +1,4 @@
+import { verifyBinding, websiteJwk } from "@agent/identity/site-key";
 import type { PoolClient } from "pg";
 import { Registry, RegistryError } from "@agent/registry";
 import { lookup } from "@agent/registry/operators";
@@ -8,22 +9,32 @@ import {
   type SiteDetails,
 } from "@agent/registry/site-details";
 
-export type Site = SiteDetails & { id: string; disabled: boolean };
+export type Site = SiteDetails & {
+  id: string;
+  disabled: boolean;
+  provisioned: boolean;
+};
 type Row = {
   id: string;
   name: string;
   callback: string;
   sector: string;
   disabled: boolean;
+  provisioned: boolean;
 };
 const fields =
-  "id, name, callback, sector, disabled_at IS NOT NULL AS disabled";
+  "id, name, callback, sector, disabled_at IS NOT NULL AS disabled,client_public_key IS NOT NULL AS provisioned";
 
 function hydrate(row: Row): Site {
   const parsed = validateSite(row);
   if (!parsed.ok || parsed.site.sector !== row.sector)
     throw new RegistryError("Site configuration is unavailable.");
-  return { ...parsed.site, id: row.id, disabled: row.disabled };
+  return {
+    ...parsed.site,
+    id: row.id,
+    disabled: row.disabled,
+    provisioned: row.provisioned,
+  };
 }
 
 export async function workspaceSites(db: PoolClient, workspace: string) {
@@ -34,7 +45,8 @@ export async function workspaceSites(db: PoolClient, workspace: string) {
   return rows.map(hydrate);
 }
 
-type Command =
+export type SiteCommand =
+  | { action: "provision"; id: string; proof: string }
   | { action: "list" }
   | { action: "register"; input: SiteInput }
   | { action: "disable"; id: string };
@@ -44,7 +56,7 @@ export class SiteStore {
   constructor(registry: Registry) {
     this.registry = registry;
   }
-  async manage(session: string, workspace: string, cmd: Command) {
+  async manage(session: string, workspace: string, cmd: SiteCommand) {
     return this.registry.transaction(async (db) => {
       const actor = await lookup(db, session, true);
       if (!actor || actor.workspace_id !== workspace || actor.role !== "owner")
@@ -64,6 +76,41 @@ export class SiteStore {
           throw new RegistryError(
             "That host is reserved. Choose another loopback address, even if the port differs.",
           );
+      } else if (cmd?.action === "provision" && validId(cmd.id)) {
+        const {
+          rows: [current],
+        } = await db.query<Row>(
+          `SELECT ${fields} FROM development_sites WHERE id=$1 AND workspace_id=$2 AND disabled_at IS NULL FOR UPDATE`,
+          [cmd.id, workspace],
+        );
+        if (!current || current.provisioned)
+          throw new RegistryError(
+            "Website unavailable or already connected. Refresh to check its status.",
+          );
+        const publicKey = verifyBinding(
+          cmd.id,
+          hydrate(current).callback,
+          cmd.proof,
+        );
+        if (!publicKey)
+          throw new RegistryError(
+            "Use the setup code generated for this website and its exact callback.",
+          );
+        try {
+          await db.query(
+            "UPDATE development_sites SET client_public_key=$1,bound_by=$2,bound_at=clock_timestamp() WHERE id=$3",
+            [publicKey, actor.id, cmd.id],
+          );
+        } catch (error) {
+          if (
+            (error as { constraint?: string }).constraint ===
+            "development_client_keys"
+          )
+            throw new RegistryError(
+              "This public key is already registered. Use a separate key for each website.",
+            );
+          throw error;
+        }
       } else if (cmd?.action === "disable" && validId(cmd.id)) {
         const result = await db.query(
           `UPDATE development_sites SET disabled_at=clock_timestamp(),disabled_by=$1
@@ -82,6 +129,18 @@ export class SiteStore {
       } else if (cmd?.action !== "list")
         throw new RegistryError("Unknown website action.");
       return workspaceSites(db, workspace);
+    });
+  }
+  // Freeze the issuer client list at startup. Live checks still apply at login and exchange.
+  async provisionedClients() {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query<Row & { client_public_key: string }>(
+        `SELECT ${fields},client_public_key FROM development_sites WHERE disabled_at IS NULL AND client_public_key IS NOT NULL ORDER BY id`,
+      );
+      return rows.map((row) => ({
+        site: hydrate(row),
+        key: websiteJwk(row.client_public_key),
+      }));
     });
   }
   // For the local issuer process. Never return the operator or workspace.

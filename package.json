@@ -27,6 +27,9 @@
     "site:visit": "node scripts/site-visit.mjs",
     "runtime:pair": "node scripts/pair-runtime.mjs",
     "margin": "node scripts/margin.mjs",
-    "margin:visit": "node scripts/margin-visit.mjs"
+    "margin:visit": "node scripts/margin-visit.mjs",
+    "client:setup": "node scripts/client-setup.mjs",
+    "issuer:dev": "node scripts/issuer-dev.mjs",
+    "site:serve": "node scripts/site-serve.mjs"
   }
 }

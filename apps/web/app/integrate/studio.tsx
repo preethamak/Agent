@@ -69,6 +69,9 @@ export default function Studio({
               ? {
                   client_id: registered.id,
                   issuer: "http://127.0.0.1:4310",
+                  token_endpoint_auth_method: registered.provisioned
+                    ? "private_key_jwt"
+                    : "client_secret_post",
                   environment: registered.environment,
                 }
               : {}),

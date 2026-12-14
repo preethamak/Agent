@@ -17,6 +17,7 @@ export async function createJournal({
     issuer,
     id: client.client_id,
     secret: client.client_secret,
+    privateKey: client.privateKey,
     callback,
     testOnly: true,
   });

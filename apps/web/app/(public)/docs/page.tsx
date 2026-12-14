@@ -14,6 +14,7 @@ export default function Guide() {
         <a href="#start">Get started</a>
         <a href="#website">Connect a website</a>
         <a href="#runtime">Pair an agent</a>
+        <a href="#shared">Shared provider</a>
         <a href="#examples">Run the examples</a>
         <a href="#access">Manage access</a>
       </nav>
@@ -106,13 +107,50 @@ export default function Guide() {
             pairing details private.
           </p>
         </section>
+        <section id="shared">
+          <h2>Run two websites together</h2>
+          <p>
+            Register both sites, then select both when pairing the runtime. Stop
+            any single-site demo. Keep all ports private.
+          </p>
+          <ol>
+            <li>
+              In <strong>Manage websites</strong>, open{" "}
+              <strong>Use a shared provider</strong> for each site. Run its
+              setup command in the project root.
+            </li>
+            <li>
+              Paste only the public code from your own terminal. Choose{" "}
+              <strong>Connect website</strong>. The key stays on the website
+              server. This permanently replaces the single-site launcher for
+              that registration.
+            </li>
+            <li>
+              Start the provider once. Run each website in a separate terminal
+              using its own client ID. Restart the provider after adding another
+              website.
+            </li>
+          </ol>
+          <pre>
+            <code>npm run issuer:dev</code>
+          </pre>
+          <pre>
+            <code>{"npm run site:serve -- <client-id>"}</code>
+          </pre>
+          <p>
+            Use the visit commands below while both sites are running. You can
+            restart the provider between visits. Finish any sign-ins in progress
+            first.
+          </p>
+        </section>
         <section id="examples">
           <h2>Run the examples</h2>
           <p>
-            Use the client ID from the website and the installation ID from
-            pairing. Replace both placeholders. Start the app in one terminal,
-            then run the visit in another. Each visit uses a fresh browser
-            inside your development environment.
+            For the shared provider, skip the startup commands and run only the
+            visits. For a single-site demo, use the client ID from the website
+            and the installation ID from pairing. Replace both placeholders.
+            Start the app in one terminal, then run the visit in another. Each
+            visit uses a fresh browser inside your development environment.
           </p>
           <h3>Margin · Reading list</h3>
           <pre>
@@ -131,8 +169,8 @@ export default function Guide() {
           </p>
           <h3>Fieldnotes · Journal</h3>
           <p>
-            Stop Margin first. Register Fieldnotes separately and include it in
-            a pairing before visiting.
+            For single-site demos, stop Margin first. Register Fieldnotes
+            separately and include it in a pairing before visiting.
           </p>
           <pre>
             <code>{"npm run site:demo -- <client-id>"}</code>

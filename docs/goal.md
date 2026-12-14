@@ -50,10 +50,22 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Chromium exercised a virtual passkey with the provider offline, a paired runtime in a fresh browser, a repeat CLI visit and a revoked installation. The personal account remained usable after revocation.
 - This is a local reference website built in this repository. A third party still needs to integrate independently. Real passkey devices and additional browsers need separate validation.
 
+## Public preview · 14 December 2026
+
+- The private Codespace hosts the public-facing homepage, an interactive sign-in simulation, the developer guide, button studio and operator console. The playground uses example data. Only the local website flows exercise real authentication.
+
+## Shared provider · 14 December 2026
+
+- A clean install and production check passed 25 Node tests and 31 Chromium tests, TypeScript and formatting. The PostgreSQL restart check preserved the registry IDs and all 141 test subject mappings present in the local database.
+- Stage 3 now has [separate local provisioning](shared-provider.md). The workspace owner binds each website's public key once. A single issuer serves two independently launched website processes. Both single-site demos remain available for unconnected registrations.
+- The shared-provider Chromium test completed eight fresh sign-ins and saved actions across two websites, two installations and two visits each. The direct client and CLI are separate enrollments of one Node implementation. Each website retained its account and record history and received a distinct subject.
+- Restarting the issuer left both websites running. A human created a separate Margin account with a virtual passkey while the issuer was down and returned after a restart of both websites. Disabling Fieldnotes removed its active callback while a further Margin sign-in and save succeeded.
+- The issuer keeps local signing material on disk. In-progress sign-ins and grants remain in memory. All three processes run as one local OS user. External domain control, a second implementation and independent adoption are still open.
+
 ## Next checkpoint · independent pilot
 
-1. Decouple client provisioning from demo startup. Verify domain control before accepting external callbacks. Use durable issuer storage and managed signing keys for deployment.
+1. Persist protocol state with expiry, atomic code consumption and revocation tests. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
-3. Repeat the workflow with a second runtime through MCP. Retain the invite-only, returning-account and account isolation tests.
+3. Repeat the workflow with an independent Python runtime through MCP. Retain the invite-only, returning-account and account isolation tests.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

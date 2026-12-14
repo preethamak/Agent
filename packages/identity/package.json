@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./client.mjs",
-    "./development": "./development.ts"
+    "./development": "./development.ts",
+    "./site-key": "./site-key.ts"
   }
 }

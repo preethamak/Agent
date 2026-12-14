@@ -8,9 +8,9 @@ Any integrated website should accept an enrolled agent through our identity prov
 
 | Area | Responsibility | Current limit |
 | --- | --- | --- |
-| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at / and register sites at /websites and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
+| apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at /console and register sites at /websites and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
 | packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Owners can grant access to Board, Notes and registered development websites. |
-| apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | Test fixture with temporary signing keys, in-memory grants and seeded installation public keys. |
+| apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | The shared issuer persists a development signing key. Single-site demos use temporary keys. Protocol grants remain in memory. |
 | packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, fixed issuer, registered callbacks and loopback transport. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
 | tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The CLI and direct connector use Node. Independent implementations and external partners remain untested. |
@@ -21,13 +21,21 @@ Never enable the fixture for public traffic. Test servers bind to loopback with 
 
 The [website guide](websites.md) covers the runnable setup. PostgreSQL stores the exact callback, host sector, workspace and the owners responsible for registration and retirement. The development environment is implicit in the development_sites table. A host remains reserved after retirement. Read and mutation requests recheck workspace ownership. A runtime receives a list of allowed client IDs at enrollment. A new client needs a separate explicit grant. The original Board and Notes aliases remain reserved for the test harness.
 
-The launch script resolves an active registration once, constructs the local issuer and starts a separate relying HTTP server with the same temporary client secret. The connector resolves a registered ID at its fixed issuer and checks the browser origin, exact redirect, scope and signed interaction context. The provider checks the site during confirmation and installation lookup, including at code exchange. The identity client verifies the signed ID token. Fieldnotes stores its local accounts and membership decisions in SQLite and rechecks membership on protected requests. A restarted demo can recover a journal using the durable pairwise subject despite process-local issuer state.
+The single-site launch script resolves an active registration once, constructs the local issuer and starts a separate relying HTTP server with the same temporary client secret. The connector resolves a registered ID at its fixed issuer and checks the browser origin, exact redirect, scope and signed interaction context. The provider checks the site during confirmation and installation lookup, including at code exchange. The identity client verifies the signed ID token. Fieldnotes stores its local accounts and membership decisions in SQLite and rechecks membership on protected requests. A restarted demo can recover a journal using the durable pairwise subject despite process-local issuer state.
 
-Fieldnotes and the issuer use separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
+In single-site mode, Fieldnotes and the issuer use separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
+
+### Shared development issuer
+
+The [two-site setup](shared-provider.md) separates registration from process startup. A website generates its own P-256 key. It signs a versioned setup message containing the registered client ID, exact callback and public key. The authenticated workspace owner approves this public proof. This verifies key possession only. External callbacks remain disabled.
+
+PostgreSQL binds the public key and records who approved it and when. A registration accepts one key and the key remains reserved after disablement. No reset or key rotation is provided. The legacy demo's temporary secret cannot be used once the website is connected. The issuer loads public client information at boot and rechecks site status and method at lookup, confirmation and code exchange.
+
+Each connected website uses the OpenID client library with `private_key_jwt` and ES256. Only the issuer reads the development RSA signing key. Both example websites use their usual local account stores. The private files are under `.local` and all processes run as the same OS user. File permissions alone cannot isolate the processes from one another. Deployment requires separate service identities, managed keys, verified domains, HTTPS and durable protocol storage.
 
 ## A site with two sign-in options
 
-[Margin](margin.md) runs as a separate process on the fixed development origin `http://margin.localhost:4321`. The launcher passes only its OIDC client configuration and the path to its own database through local IPC. The registry and the runtime do not participate in personal authentication. The website imports the identity client without loading the registry. The launcher and child still share the same OS user.
+[Margin](margin.md) runs as a separate process on the fixed development origin `http://margin.localhost:4321`. In single-site mode the launcher passes only its OIDC client configuration and the path to its own database through local IPC. The registry and the runtime do not participate in personal authentication. The website imports the identity client without loading the registry. The launcher and child still share the same OS user.
 
 Margin looks up a human by a verified discoverable WebAuthn credential, and an agent by the verified OIDC issuer and pairwise subject. SQLite enforces separate account shapes. The website scopes reads and writes to the local account ID and allows one signed-in identity at a time per browser. New sign-ins require an explicit sign-out to change identity. Provider discovery happens only when starting agent sign-in. A provider outage leaves the personal path available.
 
@@ -42,7 +50,7 @@ Margin looks up a human by a verified discoverable WebAuthn credential, and an a
 
 ## Operator ownership
 
-The console at / uses passkeys for people. The test issuer authenticates agent installations separately. Neither operator sessions nor passkey responses are shared with relying websites. Workspace owner and editor permissions apply only to this console.
+The console at /console uses passkeys for people. The test issuer authenticates agent installations separately. Neither operator sessions nor passkey responses are shared with relying websites. Workspace owner and editor permissions apply only to this console.
 
 ### Registration and return
 

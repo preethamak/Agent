@@ -1,3 +1,4 @@
+export const developmentIssuer = "http://127.0.0.1:4310";
 // Keep each development site on a separate loopback host. The issuer and
 // original examples already occupy .1, .2 and .3. No DNS or network probes.
 export const exampleCallback = "http://127.0.0.4:4313/callback";

@@ -1,4 +1,4 @@
-import { developmentCallback } from "./development.ts";
+import { developmentCallback, developmentIssuer } from "./development.ts";
 import * as oidc from "openid-client";
 
 // Loopback HTTP is permitted only for the isolated test issuer.
@@ -6,6 +6,7 @@ export async function connect({
   issuer,
   id,
   secret,
+  privateKey,
   callback,
   testOnly = false,
 }) {
@@ -17,7 +18,7 @@ export async function connect({
     throw new Error("HTTPS required");
   if (
     testOnly &&
-    (issuer !== "http://127.0.0.1:4310" ||
+    (issuer !== developmentIssuer ||
       (!(
         /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) &&
         developmentCallback(callback)
@@ -28,11 +29,18 @@ export async function connect({
         ].includes(callback)))
   )
     throw new Error("Unknown test location");
+  if (Boolean(secret) === Boolean(privateKey))
+    throw new Error("Choose one client authentication method");
   const config = await oidc.discovery(
     url,
     id,
-    secret,
-    oidc.ClientSecretPost(secret),
+    privateKey
+      ? {
+          token_endpoint_auth_method: "private_key_jwt",
+          token_endpoint_auth_signing_alg: "ES256",
+        }
+      : secret,
+    privateKey ? oidc.PrivateKeyJwt(privateKey) : oidc.ClientSecretPost(secret),
     { execute: testOnly ? [oidc.allowInsecureRequests] : [] },
   );
   oidc.enableNonRepudiationChecks(config);

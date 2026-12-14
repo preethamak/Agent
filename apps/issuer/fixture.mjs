@@ -1,16 +1,22 @@
 import { SiteStore } from "@agent/registry/sites";
 import { validId } from "@agent/registry/proof";
-// Local integration issuer. There is deliberately no public listener or reusable key.
+import { developmentIssuer as issuer } from "@agent/identity/development";
 import Provider from "oidc-provider";
-import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  generateKeyPairSync,
+  randomBytes,
+  verify,
+} from "node:crypto";
 import { createServer } from "node:http";
 
-export const issuer = "http://127.0.0.1:4310";
+export { issuer };
 
 // One local run gets one server-side secret. The console only exports public metadata.
 export async function developmentClient(registry, id) {
   const site = await new SiteStore(registry).active(id);
-  if (!site) throw new Error("Website unavailable.");
+  if (!site || site.provisioned) throw new Error("Website unavailable.");
   return {
     client_id: id,
     client_secret: randomBytes(32).toString("hex"),
@@ -47,10 +53,26 @@ function waitingPage(redirect, payload) {
 </body></html>`;
 }
 
-export function createTestIssuer(clients, registry) {
-  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+export function createTestIssuer(
+  clients,
+  registry,
+  privateKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey,
+) {
+  const kid = createHash("sha256")
+    .update(createPublicKey(privateKey).export({ type: "spki", format: "der" }))
+    .digest("base64url");
 
   const sites = new SiteStore(registry);
+  async function activeClient(app) {
+    if (!app) return false;
+    if (!validId(app.client_id)) return true; // Fixed integration fixtures.
+    const site = await sites.active(app.client_id);
+    return (
+      site?.callback === app.redirect_uris[0] &&
+      site.provisioned ===
+        (app.token_endpoint_auth_method === "private_key_jwt")
+    );
+  }
   const sectors = new Map(
     clients.map((c) => [
       c.client_id,
@@ -68,7 +90,7 @@ export function createTestIssuer(clients, registry) {
           ...privateKey.export({ format: "jwk" }),
           use: "sig",
           alg: "RS256",
-          kid: "test-only",
+          kid,
         },
       ],
     },
@@ -93,6 +115,12 @@ export function createTestIssuer(clients, registry) {
       // Check again when the site exchanges its code, even if the browser
       // interaction completed before the owner rotated or revoked a key.
       if (source || ctx.oidc.route === "token") {
+        if (
+          !(await activeClient(
+            clients.find((c) => c.client_id === ctx.oidc.client.clientId),
+          ))
+        )
+          return undefined;
         const installation = grantInstallations.get(source?.grantId);
         if (!installation) return undefined;
         const current = await registry.installation(
@@ -120,13 +148,12 @@ export function createTestIssuer(clients, registry) {
       const app = clients.find((c) => c.client_id === id);
       if (!app || !validId(id)) return refuse();
       try {
-        const site = await sites.active(id);
-        if (!site || site.callback !== app.redirect_uris[0]) return refuse();
+        if (!(await activeClient(app))) return refuse();
         res.writeHead(200, {
           "Cache-Control": "no-store",
           "Content-Type": "application/json",
         });
-        return res.end(JSON.stringify({ id, callback: site.callback }));
+        return res.end(JSON.stringify({ id, callback: app.redirect_uris[0] }));
       } catch {
         return refuse();
       }
@@ -145,11 +172,7 @@ export function createTestIssuer(clients, registry) {
         app.redirect_uris[0] !== params.redirect_uri
       )
         return refuse();
-      if (
-        validId(app.client_id) &&
-        (await sites.active(app.client_id))?.callback !== params.redirect_uri
-      )
-        return refuse();
+      if (!(await activeClient(app))) return refuse();
       if (req.method === "GET") {
         const challenge = {
           issuer,

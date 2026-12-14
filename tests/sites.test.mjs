@@ -11,6 +11,8 @@ import { Registry, RegistryError } from "@agent/registry";
 import { Operators } from "@agent/registry/operators";
 import { SiteStore } from "@agent/registry/sites";
 import { EnrollmentStore } from "@agent/registry/enrollment";
+import { bindingBytes } from "@agent/identity/site-key";
+import { developmentClient } from "../apps/issuer/fixture.mjs";
 import { proofBytes } from "@agent/registry/proof";
 
 const db = new Registry(resolve(".local/registry/socket"), "agent_test");
@@ -119,4 +121,54 @@ test("Disabling a site stops access and its pending rotation without revoking ot
   assert.equal(await db.installation(row.installation, site.id), null);
   assert.ok(await db.installation(row.installation, "board"));
   assert.deepEqual((await a.pair(rotate)).pending.sites, ["board"]);
+});
+
+test("Only the owner can bind a website once, with a distinct key for its exact callback", async (t) => {
+  const a = await owner(t),
+    b = await owner(t);
+  const [one] = await a.manage(register(85)),
+    [two] = await b.manage(register(86));
+  const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const key = pair.publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64url");
+  function proof(site) {
+    const signature = sign(
+      "sha256",
+      bindingBytes(site.id, site.callback, key),
+      { key: pair.privateKey, dsaEncoding: "ieee-p1363" },
+    ).toString("base64url");
+    return "site-v1." + key + "." + signature;
+  }
+  const cmd = { action: "provision", id: one.id, proof: proof(one) };
+  await assert.rejects(b.manage(cmd), RegistryError);
+  await assert.rejects(a.manage({ ...cmd, proof: proof(two) }), RegistryError);
+  await assert.rejects(
+    a.manage({ ...cmd, proof: proof({ ...one, callback: two.callback }) }),
+    RegistryError,
+  );
+  await assert.rejects(a.manage({ ...cmd, proof: "invalid" }), RegistryError);
+  assert.equal((await sites.active(one.id)).provisioned, false);
+  const results = await Promise.allSettled([a.manage(cmd), a.manage(cmd)]);
+  assert.equal(results.filter((x) => x.status === "fulfilled").length, 1);
+  assert.ok(
+    results.find((x) => x.status === "rejected").reason instanceof
+      RegistryError,
+  );
+  const connected = (await sites.provisionedClients()).find(
+    (c) => c.site.id === one.id,
+  );
+  assert.equal(connected.key.alg, "ES256");
+  assert.equal("d" in connected.key, false);
+  assert.equal(connected.site.provisioned, true);
+  await assert.rejects(developmentClient(db, one.id), /unavailable/);
+  await a.manage({ action: "disable", id: one.id });
+  assert.ok(
+    !(await sites.provisionedClients()).some((c) => c.site.id === one.id),
+  );
+  await assert.rejects(a.manage(cmd), RegistryError);
+  await assert.rejects(
+    b.manage({ ...cmd, id: two.id, proof: proof(two) }),
+    /already registered/,
+  );
 });
