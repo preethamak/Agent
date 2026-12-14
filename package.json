@@ -30,6 +30,8 @@
     "python:setup": "bash scripts/setup-python.sh",
     "test:python": "cd packages/python-runtime && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/python -m unittest -v",
     "check:all": "npm run check && npm run format:check && npm run test:python && npm run test:portability",
+    "host:setup": "npm ci --prefix tests/codex-host --ignore-scripts --no-audit --no-fund",
+    "test:host:smoke": "node --test tests/codex-host/host.test.mjs",
     "test:portability": "AGENT_SECOND_RUNTIME=python playwright test tests/provider.spec.mjs",
     "runtime:pair": "node scripts/pair-runtime.mjs",
     "margin": "node scripts/margin.mjs",
