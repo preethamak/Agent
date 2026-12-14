@@ -1,7 +1,7 @@
 // Two isolated, loopback-only relying parties. No application state is shared.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
-import { connect } from "../packages/identity/client.mjs";
+import { connect } from "@agent/identity";
 export async function siteFixture(issuer, app) {
   let beforeExchange;
   const callback = app.redirect_uris[0];

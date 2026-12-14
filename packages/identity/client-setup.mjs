@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { createPublicKey, sign } from "node:crypto";
 import { bindingBytes } from "@agent/identity/site-key";
 import { websiteConfig } from "./development-files.mjs";

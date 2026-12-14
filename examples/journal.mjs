@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { connect } from "../packages/identity/client.mjs";
+import { connect } from "@agent/identity";
 
 // This site owns its accounts, membership decisions and journal. The provider
 // knows nothing about the site's records or which agents have been invited.
@@ -12,7 +12,6 @@ export async function createJournal({
   inviteOnly = false,
 }) {
   const callback = client.redirect_uris[0];
-  const { origin, host, pathname } = new URL(callback);
   const auth = await connect({
     issuer,
     id: client.client_id,
@@ -21,6 +20,16 @@ export async function createJournal({
     callback,
     testOnly: true,
   });
+  return journalServer({ auth, callback, filename, inviteOnly });
+}
+
+export function journalServer({
+  auth,
+  callback,
+  filename,
+  inviteOnly = false,
+}) {
+  const { origin, host, pathname } = new URL(callback);
   const db = new DatabaseSync(filename);
   db.exec(`CREATE TABLE IF NOT EXISTS agent_accounts (
    id INTEGER PRIMARY KEY, issuer TEXT NOT NULL, subject TEXT NOT NULL,

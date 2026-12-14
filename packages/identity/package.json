@@ -1,13 +1,14 @@
 {
   "name": "@agent/identity",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "dependencies": {
     "openid-client": "6.9.1"
   },
   "exports": {
-    ".": "./client.mjs",
+    ".": "./client.ts",
+    "./local": "./local.ts",
     "./development": "./development.ts",
     "./site-key": "./site-key.ts"
   }

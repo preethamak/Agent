@@ -8,7 +8,11 @@ import {
 import { Registry } from "@agent/registry";
 import { SiteStore } from "@agent/registry/sites";
 import { createTestIssuer, issuer } from "../apps/issuer/fixture.mjs";
-import { testing, home, localFile } from "./development-files.mjs";
+import {
+  testing,
+  home,
+  localFile,
+} from "../packages/identity/development-files.mjs";
 import { listenLocal } from "./listen-local.mjs";
 
 const db = new Registry(

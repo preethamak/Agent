@@ -4,7 +4,10 @@ import {
   developmentIssuer as issuer,
   marginCallback,
 } from "@agent/identity/development";
-import { websiteConfig, home } from "./development-files.mjs";
+import {
+  websiteConfig,
+  home,
+} from "../packages/identity/development-files.mjs";
 import { listenLocal } from "./listen-local.mjs";
 
 // The site process reads its own configuration and never opens the registry.

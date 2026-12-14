@@ -38,7 +38,9 @@
     "runtime:pair": "node scripts/pair-runtime.mjs",
     "margin": "node scripts/margin.mjs",
     "margin:visit": "node scripts/margin-visit.mjs",
-    "client:setup": "node scripts/client-setup.mjs",
+    "test:sdk": "npm run sdk:pack && AGENT_TEST_SDK=1 npm run test:portability",
+    "sdk:pack": "node scripts/pack-sdk.mjs",
+    "client:setup": "node packages/identity/client-setup.mjs",
     "issuer:dev": "node scripts/issuer-dev.mjs",
     "site:serve": "node scripts/site-serve.mjs"
   }

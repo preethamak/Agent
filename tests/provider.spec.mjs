@@ -14,19 +14,27 @@ import { pairForWebsite, pairReaderInstallation } from "./pair-website.mjs";
 import { pairPython, visitPython } from "./python-client.mjs";
 import { visitWithCodex, checkIdentityOnly } from "./codex-host/visit.mjs";
 import { restartExample } from "./restart-example.mjs";
+import { installWebsite } from "./installed-sdk.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const journalCallback = "http://127.0.0.97:4397/callback";
 
-async function setup(home, id, callback) {
+async function runSetup(
+  home,
+  id,
+  callback,
+  program = "packages/identity/client-setup.mjs",
+) {
   const { stdout } = await promisify(execFile)(
     process.execPath,
-    ["scripts/client-setup.mjs", id, callback],
+    [program, id, callback],
     { env: { ...process.env, AGENT_TEST_DB: "1", AGENT_TEST_HOME: home } },
   );
   return stdout.trim();
 }
-async function connectSite(page, home, id, callback) {
+async function connectSite(page, home, id, callback, program) {
+  const setup = (root, client, target) =>
+    runSetup(root, client, target, program);
   const disclosure = page.getByText("Use a shared provider", { exact: true });
   await disclosure.focus();
   await page.keyboard.press("Enter");
@@ -194,7 +202,13 @@ test("One agent returns through two installations on two websites across issuer 
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
   const startIssuer = () =>
     restartExample("scripts/issuer-dev.mjs", null, home);
-  const startSite = (id) => restartExample("scripts/site-serve.mjs", id, home);
+  const packed = process.env.AGENT_TEST_SDK === "1";
+  const journalHome = packed ? join(home, "consumer") : home;
+  let consumer;
+  const startSite = (id) =>
+    id === journal && consumer
+      ? restartExample(consumer.launcher, id, journalHome)
+      : restartExample("scripts/site-serve.mjs", id, home);
   const clientId = () =>
     page
       .locator(".ws-line")
@@ -203,6 +217,11 @@ test("One agent returns through two installations on two websites across issuer 
       .innerText({ timeout: 6000 });
   let margin, journal, issuer, reading, notes, personal;
   try {
+    if (packed) {
+      consumer =
+        await test.step("Install and type-check the SDK outside the workspace", () =>
+          installWebsite(journalHome));
+    }
     await createOperator(page);
     await page.goto("/websites");
     await button(page, "Use Margin example").click();
@@ -216,7 +235,13 @@ test("One agent returns through two installations on two websites across issuer 
     await page.getByLabel("Callback URL").fill(journalCallback);
     await button(page, "Register application").click();
     journal = await clientId();
-    await connectSite(page, home, journal, journalCallback);
+    await connectSite(
+      page,
+      journalHome,
+      journal,
+      journalCallback,
+      consumer?.setup,
+    );
     await page.reload();
     await expect(
       page.getByText("npm run issuer:dev", { exact: true }),
@@ -277,7 +302,7 @@ test("One agent returns through two installations on two websites across issuer 
     });
     expect(restarts).toBe(2);
     const readerAccount = account(home, "margin", margin),
-      writerAccount = account(home, "journals", journal);
+      writerAccount = account(journalHome, "journals", journal);
     expect(readerAccount.subject !== writerAccount.subject).toBe(true);
     await issuer.stop();
     // A human account remains available while only the provider is down.
@@ -343,7 +368,7 @@ test("One agent returns through two installations on two websites across issuer 
       ["margin", margin, readerAccount],
       ["journals", journal, writerAccount],
     ]) {
-      const current = account(home, folder, id);
+      const current = account(id === journal ? journalHome : home, folder, id);
       expect(
         current.id === previous.id && current.subject === previous.subject,
       ).toBe(true);
