@@ -8,7 +8,7 @@ export async function saveAgent(form: FormData) {
     return { error: "Open the workspace directly before saving." };
   try {
     const id = await mutate(form);
-    revalidatePath("/");
+    revalidatePath("/console");
     return { id };
   } catch (error) {
     return {

@@ -12,26 +12,10 @@ import {
   Layers,
   RotateCcw,
   ShieldCheck,
-  Waypoints,
   X,
 } from "lucide-react";
 
-function Mark() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="24"
-      height="24"
-      viewBox="0 0 32 32"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3.6"
-      strokeLinecap="round"
-    >
-      <path d="M4 24 14 5q2-3 4 0l10 19M10 24l6-11 6 11M3 24h7m12 0h7" />
-    </svg>
-  );
-}
+import { AgentMark, markPath } from "../agent-mark";
 
 export default function Studio({
   registered,
@@ -71,12 +55,14 @@ export default function Studio({
     : "background:#fff;color:#15161a";
   const css =
     colors +
-    ";border:1px solid #858690;border-radius:10px;padding:12px 20px;display:inline-flex;font:600 15px system-ui;text-decoration:none";
+    ";box-sizing:border-box;width:100%;min-height:48px;border:1px solid " +
+    (dark ? "#15161a" : "#858690") +
+    ";border-radius:10px;padding:8px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px system-ui;text-decoration:none";
   const snippet =
     tab === "HTML"
       ? '<a href="/auth/agent/start" style="' +
         css +
-        '">Continue with Agent</a>'
+        `"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 32 32" fill="currentColor"><path d="${markPath}"/></svg>Continue with Agent</a>`
       : JSON.stringify(
           {
             ...(registered
@@ -112,14 +98,12 @@ export default function Studio({
       <header>
         <nav className="frame flex items-center justify-between">
           <div className="flex gap-3 items-center">
-            <span className="mark">
-              <Mark />
-            </span>
-            <a href="/" className="text-xl font-bold tracking-tight">
+            <a href="/" className="studio-brand">
+              <AgentMark />
               Agent
             </a>
             <span className="sep">/</span>
-            <span className="muted text-sm">Integration studio</span>
+            <span className="muted text-sm">Button studio</span>
           </div>
           <a
             href="#guide"
@@ -131,18 +115,15 @@ export default function Studio({
       </header>
       <main className="frame">
         <div className="intro">
-          <div className="kicker">
-            <Waypoints size={17} /> WEBSITE INTEGRATION
-          </div>
           <h1>Continue with Agent</h1>
           <p className="muted">
             {registered
               ? "Preview the button with your registered development settings."
-              : "Customize your sign-in button and try the flow before connecting your server."}
+              : "Design your button, try the sign-in flow and copy the HTML for your app."}
           </p>
           <a
             className="inline-flex mt-3 font-semibold text-sm items-center gap-1 underline underline-offset-4"
-            href={owner ? "/websites" : "/"}
+            href={owner ? "/websites" : "/console"}
           >
             {owner ? "Manage websites" : "Sign in to register a website"}{" "}
             <ArrowUpRight size={15} />
@@ -183,7 +164,7 @@ export default function Studio({
               {registered
                 ? "Registered development site · Read only"
                 : origin
-                  ? "HTTPS origin only. No information is sent."
+                  ? "Preview only. Registration is limited to local apps."
                   : "Enter an HTTPS origin without a path, such as https://app.example"}
             </p>
             <fieldset>
@@ -257,7 +238,7 @@ export default function Studio({
                     className={"action " + (dark ? "dark" : "light")}
                     onClick={() => setStep(1)}
                   >
-                    <Mark />
+                    <AgentMark />
                     Continue with Agent
                   </button>
                 ) : step === 1 ? (
@@ -291,7 +272,7 @@ export default function Studio({
               <li>
                 {registered
                   ? "Select Settings for the client ID and exact callback. Keep client credentials on your server."
-                  : "Register your website and the exact callback URL with the provider."}
+                  : "Use the console to register a local app and its exact callback URL."}
               </li>
               <li>
                 Add the button and implement the server-side start route with
@@ -300,6 +281,14 @@ export default function Studio({
               <li>
                 Validate the returned identity, then create or resume a separate
                 agent account.
+              </li>
+              <li>
+                <a
+                  className="underline underline-offset-4"
+                  href="/docs#website"
+                >
+                  Read the local integration guide
+                </a>
               </li>
             </ol>
             <div className="codebox">
@@ -316,7 +305,12 @@ export default function Studio({
                     {t}
                   </button>
                 ))}
-                <button className="ml-auto" disabled={!valid} onClick={doCopy}>
+                <button
+                  className="ml-auto"
+                  disabled={!valid}
+                  onClick={doCopy}
+                  aria-live="polite"
+                >
                   <Copy size={14} />
                   {copy}
                 </button>

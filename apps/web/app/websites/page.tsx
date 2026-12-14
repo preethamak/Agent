@@ -8,7 +8,7 @@ export default async function Websites() {
   const digest = await readDigest(sessionCookie);
   const dashboard = digest ? await operators.dashboard(digest) : null;
   if (!digest || !dashboard || dashboard.context.actor.role !== "owner")
-    redirect("/");
+    redirect("/console");
   const { actor, workspaceId } = dashboard.context;
   const initial = await websites.manage(digest, workspaceId, {
     action: "list",

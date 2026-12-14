@@ -13,7 +13,7 @@ export default async function IntegrationPage({
   const dashboard = session ? await operators.dashboard(session) : null;
   const owner = dashboard?.context.actor.role === "owner";
   if (!client) return <Studio owner={owner} />;
-  if (!session || !dashboard || !owner) redirect("/");
+  if (!session || !dashboard || !owner) redirect("/console");
   const sites = await websites.manage(session, dashboard.context.workspaceId, {
     action: "list",
   });

@@ -19,12 +19,12 @@ After the build, start the application on loopback.
 npm run start -w @agent/web -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open private port 3000 in a separate browser tab. For editing use `npm run dev` instead. Stop the preview before rebuilding. Use synthetic data only. Visit /integrate for the separate button simulation.
+Open private port 3000 in a separate browser tab. For editing use `npm run dev` instead. Stop the preview before rebuilding. Use synthetic data only. Open `/` for the public website. The `/playground` simulation keeps example changes in memory until reset or reload. Visit `/integrate` to customize and export the button or `/docs` for the developer guide.
 
 ### Sign in as an operator
 
 - In Codespaces the WebAuthn origin is the HTTPS URL for the private port 3000 derived from the Codespace environment. For local development use http://localhost:3000. A separate HTTPS deployment must set OPERATOR_ORIGIN to its canonical origin. Passkeys are scoped to the host. Replacing a Codespace changes that host.
-- Choose **Create operator account**, enter a display name and create a passkey on a device you control. In the original development browser, select the transfer option to retain your existing agents. Do this before clearing its old cookies. The console currently supports one passkey per operator and has no recovery process.
+- Open `/console` or choose **Open console**. Choose **Create operator account**, enter a display name and create a passkey on a device you control. In the original development browser, select the transfer option to retain your existing agents. Do this before clearing its old cookies. The console currently supports one passkey per operator and has no recovery process.
 - Select **Team** to find your operator ID. The owner can add a second operator as an editor using that exact ID. After joining, refresh and select the shared workspace under **Team**. Removing an editor ends their active sessions for that workspace. Their personal workspace stays intact.
 - Sign out and return with the same passkey. Clearing cookies ends access from that browser until the next sign-in. No personal credentials are needed for automated tests.
 

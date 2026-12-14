@@ -127,7 +127,7 @@ export function SiteManager({
     <div className="ws-page">
       <header>
         <nav>
-          <a href="/">
+          <a href="/console">
             <ArrowLeft /> Agents
           </a>
           <span>{owner}’s workspace</span>
@@ -311,7 +311,7 @@ export function SiteManager({
                       <a href={"/integrate?client=" + site.id}>
                         Open integration studio <ArrowUpRight />
                       </a>
-                      <a href="/">
+                      <a href="/console">
                         Pair a runtime <ArrowUpRight />
                       </a>
                     </div>

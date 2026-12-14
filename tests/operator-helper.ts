@@ -18,7 +18,7 @@ export async function addTestPasskey(page: Page) {
 }
 export async function createOperator(page: Page, displayName = "Avery") {
   await addTestPasskey(page);
-  await page.goto("http://localhost:3210/");
+  await page.goto("http://localhost:3210/console");
   await page.getByRole("button", { name: "Create operator account" }).click();
   await page.getByLabel("Display name").fill(displayName);
   await page.getByRole("button", { name: "Create passkey" }).click();

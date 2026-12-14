@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import type { ConsoleContext, Member } from "@agent/registry/operators";
-import { Fingerprint, Users, LogOut, X, Layers2 } from "lucide-react";
+import { AgentMark } from "./agent-mark";
+import { Users, LogOut, X, Layers2 } from "lucide-react";
 import { changeTeam, signOut } from "./operator-actions";
 
 export function WorkspaceBar({ context }: { context: ConsoleContext }) {
@@ -29,7 +30,7 @@ export function WorkspaceBar({ context }: { context: ConsoleContext }) {
           return;
         }
       }
-      if (action !== "exit") window.location.replace("/");
+      if (action !== "exit") window.location.replace("/console");
     } catch {
       if (action === "exit") setExitError(true);
       else setError("Refresh to check the current workspace and try again.");
@@ -41,10 +42,14 @@ export function WorkspaceBar({ context }: { context: ConsoleContext }) {
     <header>
       <div className="wrap topbar">
         <div className="brand">
-          <span className="brand-mark">
-            <Fingerprint size={21} />
-          </span>
-          Agent
+          <a
+            href="/"
+            className="flex items-center gap-2"
+            aria-label="Agent home"
+          >
+            <AgentMark />
+            Agent
+          </a>
           <span className="divide">/</span>
           <span className="project">
             <Layers2 size={15} />
@@ -79,7 +84,7 @@ export function WorkspaceBar({ context }: { context: ConsoleContext }) {
         </div>
       </div>
       <nav className="wrap">
-        <a href="/" aria-current="page">
+        <a href="/console" aria-current="page">
           Agents
         </a>
         <a href="/integrate">Integration studio</a>

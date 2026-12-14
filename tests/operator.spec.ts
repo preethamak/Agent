@@ -96,7 +96,7 @@ test("Sign-in, account creation and team settings are accessible on mobile", asy
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/");
+  await page.goto("/console");
   await accessible(page);
   await button(page, "Create operator account").click();
   await expect(page.getByLabel("Display name")).toBeFocused();

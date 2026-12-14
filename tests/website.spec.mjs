@@ -55,6 +55,7 @@ async function visit(browser, site, runtime, id, expected) {
     const revisions = page.locator('[data-agent-session="active"]');
     await expect(revisions).toHaveText("Saved revisions: " + expected);
     await page.getByRole("button", { name: "Save revision" }).click();
+    await expect(revisions).toHaveText("Saved revisions: " + (expected + 1));
     await page.reload();
     await expect(revisions).toHaveText("Saved revisions: " + (expected + 1));
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -78,7 +79,7 @@ test("Anonymous visitors can preview but must sign in to register", async ({
   await page.goto("/integrate");
   await expect(
     page.getByRole("link", { name: "Sign in to register a website" }),
-  ).toHaveAttribute("href", "/");
+  ).toHaveAttribute("href", "/console");
 });
 test("Register, approve membership, recover the journal after restart and disable the website", async ({
   page,

@@ -108,7 +108,7 @@ test("Duplicate names and stale forms show actionable errors", async ({
   );
   await page.keyboard.press("Escape");
   const second = await context.newPage();
-  await second.goto("/");
+  await second.goto("/console");
   await second.getByRole("button", { name: "Rename Atlas" }).click();
   await page.getByRole("button", { name: "Suspend Atlas" }).click();
   await page
@@ -147,7 +147,7 @@ if (process.env.CODESPACES === "true") {
     await createOperator(page);
     // Model a same-origin browser POST as received by Next behind Codespaces.
     let forwarded = false;
-    await page.route("http://localhost:3210/", async (route) => {
+    await page.route("http://localhost:3210/console", async (route) => {
       const request = route.request();
       if (request.method() !== "POST") return route.continue();
       forwarded = true;

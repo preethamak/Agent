@@ -20,9 +20,11 @@ try {
     const count = page.locator('[data-agent-session="active"]');
     const before = Number((await count.innerText()).split(": ")[1]);
     await page.getByRole("button", { name: "Save revision" }).click();
+    // Wait for the POST redirect before independently verifying persistence.
+    const updated = "Saved revisions: " + (before + 1);
+    await page.getByText(updated, { exact: true }).waitFor();
     await page.reload();
-    if ((await count.innerText()) !== "Saved revisions: " + (before + 1))
-      throw new Error();
+    if ((await count.innerText()) !== updated) throw new Error();
     console.log(`Journal saved. Revisions ${before} → ${before + 1}`);
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.getByRole("link", { name: "Continue with Agent" }).waitFor();

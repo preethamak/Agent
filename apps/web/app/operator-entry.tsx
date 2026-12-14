@@ -1,4 +1,5 @@
 "use client";
+import { AgentMark } from "./agent-mark";
 import { useState } from "react";
 import {
   Fingerprint,
@@ -75,12 +76,10 @@ export function OperatorEntry({
   return (
     <div className="operator-entry">
       <header>
-        <div className="op-lockup">
-          <span>
-            <Fingerprint size={21} />
-          </span>
+        <a className="op-lockup" href="/" aria-label="Agent home">
+          <AgentMark />
           Agent
-        </div>
+        </a>
         <a href="/integrate">
           <Code2 size={16} />
           Integration studio

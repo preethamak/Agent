@@ -1,8 +1,8 @@
-import { operators } from "./registry.server";
-import { readDigest, sessionCookie } from "./request.server";
-import RegistryView from "./registry-view";
-import { OperatorEntry } from "./operator-entry";
-import "./operator.css";
+import { operators } from "../registry.server";
+import { readDigest, sessionCookie } from "../request.server";
+import RegistryView from "../registry-view";
+import { OperatorEntry } from "../operator-entry";
+import "../operator.css";
 
 export default async function AgentsPage() {
   const session = await readDigest(sessionCookie);

@@ -1,0 +1,200 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true });
+async function layout(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+    page.url(),
+  ).toBeLessThanOrEqual(0);
+}
+async function accessible(page: Page) {
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    page.url(),
+  ).toEqual([]);
+}
+
+for (const width of [320, 375, 768, 1024, 1440]) {
+  test("Public pages at " + width + "px", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const home = await page.goto("/");
+    expect(home?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+      "Give AI agents their own login.",
+    );
+    await layout(page);
+    await accessible(page);
+    await button(page, "Show Atlas website IDs").click();
+    await expect(button(page, "Show Atlas identity")).toBeVisible();
+    const ids = await page.locator(".back code").allTextContents();
+    expect(new Set(ids).size).toBe(2);
+    for (const question of await page.locator("summary").all()) {
+      await question.click();
+      await expect(question.locator("..")).toHaveAttribute("open", "");
+    }
+    await layout(page);
+    await accessible(page);
+    await link(page, "Try a sign-in").click();
+    await expect(page).toHaveURL(/\/playground$/);
+    await layout(page);
+    await accessible(page);
+    for (const [index, name] of ["Margin", "Fieldnotes"].entries()) {
+      await button(page, name).click();
+      await button(page, "Continue with Agent").click();
+      await expect(page.locator("aside code")).toHaveText(ids[index]!);
+      await layout(page);
+      await button(page, "Allow preview").click();
+      if (name === "Margin") {
+        await button(page, "Save book").click();
+        await expect(page.getByText("Saved to your list")).toBeVisible();
+      } else {
+        await expect(
+          page.getByRole("heading", { name: "Invitation required" }),
+        ).toBeVisible();
+        await expect(button(page, "Save book")).toHaveCount(0);
+      }
+      await layout(page);
+    }
+    await link(page, "Run a real sign-in locally").click();
+    await expect(page.locator("#examples h2")).toBeInViewport();
+    await layout(page);
+    await accessible(page);
+    expect(errors).toEqual([]);
+  });
+}
+test("The playground cancels, switches sites, reopens a list and resets without authentication", async ({
+  page,
+  context,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (
+      r.method() !== "GET" ||
+      /^\/(api|auth)\//.test(new URL(r.url()).pathname)
+    )
+      calls.push(r.method());
+  });
+  await page.goto("/playground");
+  const cookies = await context.cookies();
+  const press = async (name: string) => button(page, name).press("Enter");
+  await press("Continue with Agent");
+  await press("Cancel");
+  await expect(button(page, "Continue with Agent")).toBeFocused();
+  await expect(page.locator("aside code")).toHaveCount(0);
+  await press("Continue with Agent");
+  await press("Fieldnotes");
+  await expect(button(page, "Allow preview")).toHaveCount(0);
+  await expect(page.locator("aside code")).toHaveCount(0);
+  await press("Margin");
+  const visit = async () => {
+    await press("Continue with Agent");
+    await press("Allow preview");
+  };
+  await visit();
+  await press("Save book");
+  await press("Sign out");
+  await expect(page.getByText("Saved to your list")).toHaveCount(0);
+  await press("Fieldnotes");
+  await visit();
+  await expect(page.getByText("Saved to your list")).toHaveCount(0);
+  await press("Return to sign-in");
+  await press("Margin");
+  await visit();
+  await expect(page.getByText("Saved to your list")).toBeVisible();
+  await press("Reset");
+  await visit();
+  await expect(button(page, "Save book")).toBeVisible();
+  expect(calls).toEqual([]);
+  expect(await context.cookies()).toEqual(cookies);
+});
+
+test("Homepage keyboard navigation and role-specific setup prompts", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(link(page, "Skip to content")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#content$/);
+  await page.keyboard.press("Tab");
+  await expect(link(page, "Add to your app")).toBeFocused();
+  for (const [role, expected] of [
+    ["For my agent", "docs/runtime.md"],
+    ["For my app", "docs/websites.md"],
+  ] as const) {
+    await button(page, role).click();
+    await button(page, "Copy prompt").click();
+    await expect(button(page, "Copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+      expected,
+    );
+  }
+});
+
+test("Public navigation reaches the console, studio and setup guides", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await link(page, "Open console").click();
+  await expect(page).toHaveURL(/\/console$/);
+  await expect(button(page, "Sign in with passkey")).toBeVisible();
+  await link(page, "Agent home").click();
+  await link(page, "Add to your app").click();
+  await expect(page.getByLabel("Application name")).toBeVisible();
+  await link(page, "Setup guide").click();
+  await expect(
+    page.getByRole("heading", { name: "Setup guide" }),
+  ).toBeInViewport();
+  await link(page, "Read the local integration guide").click();
+  await expect(page.locator("#website h2")).toBeInViewport();
+  await link(page, "Pair an agent").first().click();
+  await expect(page.locator("#runtime h2")).toBeInViewport();
+  await link(page, "Manage websites").click();
+  await expect(page).toHaveURL(/\/console$/);
+});
+
+test("Exported HTML matches both branded button previews", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.goto("/integrate");
+  const example = await context.newPage();
+  await page.bringToFront();
+  for (const theme of ["Dark", "Light"]) {
+    await button(page, theme).click();
+    const start = button(page, "Continue with Agent");
+    const mark = await start.locator("path").getAttribute("d");
+    await button(page, "Copy code").click();
+    await expect(button(page, "Copied")).toBeVisible();
+    const html = await page.evaluate(() => navigator.clipboard.readText());
+    await example.setContent(html);
+    const entry = link(example, "Continue with Agent");
+    await expect(entry).toHaveAttribute("href", "/auth/agent/start");
+    await expect(entry.locator("path")).toHaveAttribute("d", mark!);
+    for (const property of ["color", "background-color", "border-radius"]) {
+      await expect(entry).toHaveCSS(
+        property,
+        await start.evaluate(
+          (el, key) => getComputedStyle(el).getPropertyValue(key),
+          property,
+        ),
+      );
+    }
+  }
+});

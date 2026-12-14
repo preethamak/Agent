@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { openRuntime, pairRuntime } from "../packages/runtime/local.mjs";
 export async function pairForWebsite(page, directory, siteLabel) {
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/console");
   await button("Create agent").click();
   await page.getByLabel("Agent name").fill("Reader");
   const dialog = page.getByRole("dialog");
