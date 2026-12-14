@@ -1,5 +1,5 @@
 // Test-only host. No model turn, user profile, global configuration or API key.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -10,33 +10,40 @@ const server = "agent_local";
 const python = resolve(import.meta.dirname, "../../packages/python-runtime");
 const codex = join(import.meta.dirname, "node_modules/.bin/codex");
 
+export function snippet(...args) {
+  return execFileSync(
+    process.execPath,
+    [resolve(import.meta.dirname, "../../scripts/codex-config.mjs"), ...args],
+    { encoding: "utf8", env: {}, stdio: ["ignore", "pipe", "pipe"] },
+  ).trim();
+}
+
 function config(installation) {
-  const args = installation
-    ? ["server.py", "--examples"]
-    : ["test_runtime.py", "--paused"];
-  const env = installation
-    ? {
-        AGENT_TEST_DB: "1",
-        AGENT_TEST_HOME: installation.home,
-        AGENT_INSTALLATION: installation.id,
-        PLAYWRIGHT_BROWSERS_PATH:
-          process.env.PLAYWRIGHT_BROWSERS_PATH ||
-          join(homedir(), ".cache/ms-playwright"),
-      }
-    : {};
-  return [
+  const base = [
+    "features.remote_plugin = false",
+    "plugins._default.enabled = false",
     "analytics.enabled = false",
     "check_for_update_on_startup = false",
-    "[mcp_servers." + server + "]",
-    "command = " + JSON.stringify(join(python, ".venv/bin/python")),
-    "cwd = " + JSON.stringify(python),
-    "args = " + JSON.stringify(args),
-    "startup_timeout_sec = 15",
-    "tool_timeout_sec = 35",
+  ];
+  if (!installation) {
+    return [
+      ...base,
+      "[mcp_servers." + server + "]",
+      "command = " + JSON.stringify(join(python, ".venv/bin/python")),
+      "args = " + JSON.stringify([join(python, "test_runtime.py"), "--paused"]),
+    ].join("\n");
+  }
+  const browsers =
+    process.env.PLAYWRIGHT_BROWSERS_PATH ||
+    join(homedir(), ".cache/ms-playwright");
+  return [
+    ...base,
+    installation.examples ? snippet("--examples") : snippet(),
+    // Redirect storage to the test installation without touching the user's files.
     "[mcp_servers." + server + ".env]",
-    ...Object.entries(env).map(
-      ([key, value]) => key + " = " + JSON.stringify(value),
-    ),
+    'AGENT_TEST_DB = "1"',
+    "AGENT_TEST_HOME = " + JSON.stringify(installation.home),
+    "PLAYWRIGHT_BROWSERS_PATH = " + JSON.stringify(browsers),
   ].join("\n");
 }
 
@@ -83,7 +90,7 @@ export function toolOutput(result) {
     isError ||
     !structuredContent ||
     content?.length !== 1 ||
-    content[0].type !== "text"
+    content[0]?.type !== "text"
   )
     throw new Error("MCP result unavailable");
   let text;
@@ -108,8 +115,11 @@ export async function withHost(installation, run) {
       stdio: ["pipe", "pipe", "ignore"],
       env: {
         PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":"),
+        // The isolated host should not fetch plugin repositories on startup.
+        GIT_ALLOW_PROTOCOL: "",
         HOME: home,
         CODEX_HOME: home,
+        ...(installation && { AGENT_INSTALLATION: installation.id }),
       },
     });
     const closed = new Promise((resolve) => child.once("close", resolve));
@@ -170,6 +180,11 @@ export async function withHost(installation, run) {
       }
     }
   } finally {
-    await rm(home, { recursive: true, force: true });
+    await rm(home, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 150,
+    });
   }
 }

@@ -25,6 +25,7 @@
     "test:db": "node --test tests/*.test.mjs",
     "site:demo": "node scripts/site-demo.mjs",
     "site:visit": "node scripts/site-visit.mjs",
+    "python:codex": "node scripts/codex-config.mjs",
     "python:pair": "packages/python-runtime/.venv/bin/python packages/python-runtime/enrollment.py",
     "python:visit": "packages/python-runtime/.venv/bin/python packages/python-runtime/visit.py",
     "python:setup": "bash scripts/setup-python.sh",

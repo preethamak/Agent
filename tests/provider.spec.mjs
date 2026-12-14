@@ -12,7 +12,7 @@ import { registeredCallback } from "../packages/runtime/local.mjs";
 import { createOperator, addTestPasskey } from "./operator-helper.ts";
 import { pairForWebsite, pairReaderInstallation } from "./pair-website.mjs";
 import { pairPython, visitPython } from "./python-client.mjs";
-import { visitWithCodex } from "./codex-host/visit.mjs";
+import { visitWithCodex, checkIdentityOnly } from "./codex-host/visit.mjs";
 import { restartExample } from "./restart-example.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -180,17 +180,15 @@ test("One agent returns through two installations on two websites across issuer 
     throw new Error("Invalid runtime or MCP host selection");
   const python = runtimeName === "python";
   const visitSecond = host === "codex" ? visitWithCodex : visitPython;
-  test
-    .info()
-    .annotations.push({
-      type: "second installation",
-      description:
-        host === "codex"
-          ? "Python through Codex app-server"
-          : python
-            ? "Python SDK"
-            : "Node CLI",
-    });
+  test.info().annotations.push({
+    type: "second installation",
+    description:
+      host === "codex"
+        ? "Python through Codex app-server"
+        : python
+          ? "Python SDK"
+          : "Node CLI",
+  });
   test.setTimeout(python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
@@ -387,6 +385,8 @@ test("One agent returns through two installations on two websites across issuer 
     ).toBeVisible();
     expect(await registeredCallback(journal)).toBeNull();
     expect(await registeredCallback(margin)).toBe(marginCallback);
+    if (host === "codex")
+      await checkIdentityOnly(secondHome, second.installation, journal, margin);
     if (python)
       await visitSecond(secondHome, second.installation, "margin", margin, 4);
     else await visit(browser, second.runtime, margin, reading.origin, 4);

@@ -27,7 +27,7 @@ export async function visitWithCodex(home, id, kind, site, before) {
   await test.step(
     "Codex · " + kind + " · " + before + " → " + (before + 1),
     async () => {
-      await withHost({ home, id }, async (inventory, call) => {
+      await withHost({ home, id, examples: true }, async (inventory, call) => {
         verify(inventory, tools, "tool discovery");
         const status = async (tool, expected, args) =>
           verify(
@@ -38,8 +38,8 @@ export async function visitWithCodex(home, id, kind, site, before) {
         await status("agent_status", "idle");
         await status(task, "unavailable");
         await status("agent_sign_in", "unsupported", { site: "unsupported" });
+        await status("agent_sign_in", "signed_in", { site });
         try {
-          await status("agent_sign_in", "signed_in", { site });
           await status("agent_status", "signed_in");
           await status("agent_sign_in", "busy", { site });
           await status(other, "unavailable");
@@ -56,4 +56,36 @@ export async function visitWithCodex(home, id, kind, site, before) {
       });
     },
   );
+}
+
+export async function checkIdentityOnly(home, id, disabled, active) {
+  await test.step("Codex · default tools and website disablement", async () => {
+    await withHost({ home, id }, async (inventory, call) => {
+      verify(
+        inventory,
+        ["agent_sign_in", "agent_sign_out", "agent_status"],
+        "identity-only discovery",
+      );
+      verify(
+        await call("agent_sign_in", { site: disabled }),
+        { status: "unavailable" },
+        "disabled website",
+      );
+      verify(
+        await call("agent_status"),
+        { status: "idle" },
+        "failed visit cleanup",
+      );
+      verify(
+        await call("agent_sign_in", { site: active }),
+        { status: "signed_in" },
+        "active website",
+      );
+      verify(
+        await call("agent_sign_out"),
+        { status: "signed_out" },
+        "active website logout",
+      );
+    });
+  });
 }

@@ -1,7 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
-import { withHost, toolOutput } from "./host.mjs";
+import { withHost, toolOutput, snippet } from "./host.mjs";
+
+test("The printed host settings only opt into reference actions on request", () => {
+  const text = snippet();
+  assert.match(text, /^\[mcp_servers\.agent_local\]/);
+  assert.match(text, /^env_vars = \["AGENT_INSTALLATION"\]$/m);
+  assert.doesNotMatch(
+    text,
+    /--examples|AGENT_TEST|installation\.json|PRIVATE KEY/,
+  );
+  const actions = snippet("--examples");
+  assert.notEqual(actions, text);
+  assert.equal(actions.replace(',"--examples"', ""), text);
+  for (const args of [["--other"], ["--examples", "--examples"]])
+    assert.throws(() => snippet(...args), { status: 2 });
+});
 
 test("A fresh Codex host discovers just the three identity tools without examples", async () => {
   // The paused server has no identity. This checks host transport only.
