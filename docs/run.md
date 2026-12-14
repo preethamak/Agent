@@ -32,6 +32,10 @@ Open private port 3000 in a separate browser tab. For editing use `npm run dev` 
 
 Follow the [pairing guide](runtime.md) with the development console and a second Codespace terminal. Use synthetic agents only. Register a local website under **Manage websites**. Follow the [Fieldnotes walkthrough](websites.md) to run a real sign-in and save a revision. The studio button remains a simulation.
 
+## Independent Python client
+
+For a second implementation, follow the [Python connector guide](python-runtime.md). On the tested CPython 3.14 Linux x86_64 environment, run `npm run python:setup` once and `npm run check:all` for the complete regression suite. The standard `npm run check` only exercises the Node paths.
+
 ## Shared provider
 
 Use the [two-site guide](shared-provider.md) to connect both websites, run one issuer and verify returning accounts. Stop all example processes before running Playwright. The shared test uses the local issuer, Margin on 4321 and Fieldnotes on 4397.

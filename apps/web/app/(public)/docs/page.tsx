@@ -14,6 +14,7 @@ export default function Guide() {
         <a href="#start">Get started</a>
         <a href="#website">Connect a website</a>
         <a href="#runtime">Pair an agent</a>
+        <a href="#python">Python and MCP</a>
         <a href="#shared">Shared provider</a>
         <a href="#examples">Run the examples</a>
         <a href="#access">Manage access</a>
@@ -105,6 +106,56 @@ export default function Guide() {
             websites and all eight fingerprint groups with your terminal.
             Approve only if they match. Otherwise cancel the request. Keep
             pairing details private.
+          </p>
+        </section>
+        <section id="python">
+          <h2>Python and MCP</h2>
+          <p>
+            To let a second runtime return to the same website accounts, pair it
+            with the existing agent. Each installation creates its own key and
+            needs separate approval.
+          </p>
+          <p>
+            Use Python 3.14 in the Linux x86_64 Codespace. From the project
+            root, install the pinned packages and Chromium before creating a
+            pairing request.
+          </p>
+          <pre>
+            <code>npm run python:setup</code>
+          </pre>
+          <p>
+            Open the agent’s runtime settings, select your registered websites
+            and create a new request. Choose{" "}
+            <strong>Pair Python over MCP</strong> and run the Python command.
+          </p>
+          <pre>
+            <code>npm run python:pair</code>
+          </pre>
+          <p>
+            Enter the request ID in the terminal and compare all eight
+            fingerprint groups in the console. Approve only if the groups match.
+            Replace the placeholders below with the installation ID printed by
+            Python and the two client IDs from <strong>Manage websites</strong>{" "}
+            in the console.
+          </p>
+          <pre>
+            <code>
+              {"export AGENT_INSTALLATION='<python-installation-id>'"}
+            </code>
+          </pre>
+          <pre>
+            <code>{"npm run python:visit -- margin '<margin-client-id>'"}</code>
+          </pre>
+          <pre>
+            <code>
+              {"npm run python:visit -- journal '<fieldnotes-client-id>'"}
+            </code>
+          </pre>
+          <p>
+            Each visit launches a local MCP server, signs in, saves a change in
+            the same tab and confirms sign-out. See{" "}
+            <code>docs/python-runtime.md</code> for the stdio configuration and
+            supported tools.
           </p>
         </section>
         <section id="shared">

@@ -157,7 +157,13 @@ if __name__ == "__main__":
             if sys.stdin.isatty()
             else sys.stdin.readline()
         )
-        print(json.dumps(pair(code.strip())))
+        result = pair(code.strip())
+        if sys.stdin.isatty():
+            print("Waiting for approval. Check all eight groups in the console.")
+            print("Fingerprint", result["fingerprint"])
+            print("Installation", result["installation"])
+        else:
+            print(json.dumps(result))
     except (OSError, ValueError, TypeError, KeyError, EOFError):
         sys.exit(
             "Pairing failed. Check the active request, selected websites and private directory."

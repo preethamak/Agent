@@ -23,6 +23,20 @@ export async function pairReaderInstallation(
   await page.getByLabel("Runtime name").fill(label);
   for (const label of [siteLabel].flat()) await page.getByLabel(label).check();
   await button("Create pairing request").click();
+  if (externalPair) {
+    const choice = dialog.getByText("Pair Python over MCP", { exact: true });
+    await choice.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      dialog.getByLabel("Python pairing command", { exact: true }),
+    ).toHaveText("npm run python:pair");
+    await expect(
+      dialog.getByRole("button", { name: "Copy Python pairing command" }),
+    ).toBeVisible();
+    expect(
+      await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+  }
   const request = await dialog
     .locator('code[aria-label="request ID"]')
     .innerText();

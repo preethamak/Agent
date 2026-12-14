@@ -13,9 +13,13 @@ Any integrated website should accept an enrolled agent through our identity prov
 | apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | The shared issuer uses encrypted, expiring PostgreSQL records and local development keys. Single-site demos use temporary keys and memory. |
 | packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, fixed issuer, registered callbacks and loopback transport. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
-| tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The CLI and direct connector use Node. Independent implementations and external partners remain untested. |
+| tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The default browser suite covers Node. The portability run pairs Python over stdio MCP separately. External partners remain untested. |
 
 Never enable the fixture for public traffic. Test servers bind to loopback with separate origins and reject unexpected hosts. The HTTP exception is restricted to fixture addresses. Only the separate console handles operator access. Runtime key proof is separate from identity administration. See the [pairing protocol](runtime.md). The original test signs a short-lived interaction using a process-local installation key. The owner enrollment test launches the CLI in a separate process and reopens an installation from its temporary private directory. The model never supplies a signing payload. Keep test signing and redirects out of application logs. The displayed Next.js button is a design preview separate from the executable protocol tests.
+
+### Independent runtime
+
+The [Python runtime](python-runtime.md) pairs through the loopback enrollment API with its own Ed25519 key. The process receives an installation ID at launch. The available identities and sites cannot be changed by a tool call. The connector creates one isolated Chromium context and retains it for an in-process website adapter. The optional reference actions verify saved work in that same tab. Stdio callers do not receive reusable browser state. Each caller needs its own process.
 
 ## Local client registration
 

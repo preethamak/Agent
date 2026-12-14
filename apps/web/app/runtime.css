@@ -90,6 +90,25 @@
   line-height: 1.5;
   margin: 4px 0;
 }
+.rt-panel .rt-python {
+  margin: 12px 0;
+  border-block: 1px solid #dedee5;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.rt-panel .rt-python summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #5142b5;
+  padding-block: 4px;
+}
+.rt-panel .rt-python summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.rt-panel .rt-python p {
+  margin-block: 10px;
+}
 .rt-panel h4,
 .rt-panel legend,
 .rt-panel .rt-text {

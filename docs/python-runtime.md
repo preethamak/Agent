@@ -1,0 +1,68 @@
+# Continue with Agent from Python
+
+This local connector is a second implementation of the enrollment and sign-in protocol. It generates an independent Ed25519 key, drives its own Chromium context and can keep that tab open for a website task over MCP. It supports the registered loopback websites in this repository. The operator approves the installation separately in the web console.
+
+## Install and test
+
+Use the project root in the private Linux x86_64 Codespace. The wheel hashes target CPython 3.14. Start with the [Node and PostgreSQL setup](run.md). The Python setup command installs an isolated environment, checks hashes and installs the Chromium build used by Playwright.
+
+```sh
+npm run python:setup
+npm run check:all
+```
+
+Stop the preview, issuer and local example processes before a full build and test run. To repeat just the cross-runtime run after building and initializing the database, use `npm run test:portability`. For Python lint, formatting, local policy tests and a stdio cancellation check, use `npm run test:python`.
+
+## Pair a new installation
+
+1. Start the [shared provider and websites](shared-provider.md). Open the operator console at `/console` and select the same agent that already visits these websites.
+2. Open its runtime settings and start a new pairing request. Choose Margin and Fieldnotes. Python requires registered websites. The original board and notes fixtures only support the Node examples.
+3. Expand **Pair Python over MCP**. Run the following command and paste the request ID at the private prompt. Do not pass the request ID as a command-line argument.
+
+```sh
+npm run python:pair
+```
+
+4. In the console select **Check for proof**. Verify the agent, website list, intended installation and all eight fingerprint groups. Approve only a match. Pairing alone leaves the request pending.
+5. Use the installation ID shown by the Python terminal and each client ID from **Manage websites**. Replace the placeholders below before running the commands.
+
+```sh
+export AGENT_INSTALLATION='<python-installation-id>'
+npm run python:visit -- margin '<margin-client-id>'
+npm run python:visit -- journal '<fieldnotes-client-id>'
+```
+
+Each visit starts a local stdio server, checks the tool list, opens a clean browser and signs in. The website action uses that same tab. The client confirms a saved change after reload and verifies sign-out. Repeat to check that the count increases. An invitation requirement is a website decision and does not give the agent access.
+
+## Stdio host configuration
+
+Use one MCP process per trusted local caller and installation. Configure the host with absolute paths. Launch the Python interpreter directly to keep stdout reserved for protocol messages.
+
+```json
+{
+  "mcpServers": {
+    "agent-local": {
+      "command": "/workspaces/Agent/packages/python-runtime/.venv/bin/python",
+      "args": ["/workspaces/Agent/packages/python-runtime/server.py"],
+      "env": { "AGENT_INSTALLATION": "<python-installation-id>" }
+    }
+  }
+}
+```
+
+The local client exercises Python MCP SDK 2.3.0 over stdio and checks protocol version `2026-07-28`. Host configuration formats vary. The test client launches the SDK directly. Other desktop hosts and remote transports have not been validated.
+
+| Tool | Input | Result |
+| --- | --- | --- |
+| `agent_status` | None | Local task state. Idle does not establish that the provider still permits the installation. |
+| `agent_sign_in` | `site` containing an approved client ID | A local status such as `signed_in`, `pending`, `denied`, `unsupported`, `unavailable`, `browser_unavailable`, `expired` or `busy`. |
+| `agent_sign_out` | None | `signed_out` after confirmed website logout, `closed` for local cleanup only, `idle` if no context exists, or `busy` during another operation. |
+
+To enable the reference tasks, append `--examples` to the argument list. This adds `margin_add_book` and `fieldnotes_save_revision`. The example module only operates in the connector's active tab on the expected website. Neither action accepts a URL or arbitrary browser commands. Inspect, save and sign out before starting another task. A new process gets a new browser.
+
+## Boundaries
+
+- The owner controls enrollment and revocation outside MCP. The client identifier selects a registered site from the installation's own list. The issuer supplies the exact callback. No signing input, key file, operator login or callback comes from an MCP tool caller.
+- The Python installation file contains private key material under the ignored local installation directory. Keep the entire directory private. Use a new enrollment when changing installations. Never copy the Node identity file.
+- Issuer, websites and runtime share a development OS account. This is a local reference setup. External domains, managed keys, remote browser handoff and independent partner deployments are still pending.
+- A cancelled call closes its local browser context. Cancellation does not undo a change already saved by a website. If a save is unconfirmed, inspect the website before retrying.

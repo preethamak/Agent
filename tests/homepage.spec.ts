@@ -164,6 +164,15 @@ test("Public navigation reaches the console, studio and setup guides", async ({
   await expect(page.locator("#website h2")).toBeInViewport();
   await link(page, "Pair an agent").first().click();
   await expect(page.locator("#runtime h2")).toBeInViewport();
+  await link(page, "Python and MCP").click();
+  await expect(page.locator("#python h2")).toBeInViewport();
+  await expect(page.locator("#python pre code")).toHaveText([
+    "npm run python:setup",
+    "npm run python:pair",
+    "export AGENT_INSTALLATION='<python-installation-id>'",
+    "npm run python:visit -- margin '<margin-client-id>'",
+    "npm run python:visit -- journal '<fieldnotes-client-id>'",
+  ]);
   await link(page, "Manage websites").click();
   await expect(page).toHaveURL(/\/console$/);
 });

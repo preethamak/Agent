@@ -68,10 +68,18 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Restart tests now interrupt the normal browser sign-in while awaiting proof and again before code exchange. Both visits finish with a verified save. Revoking a runtime during a third restart blocks its outstanding sign-in. The second installation can still save a book.
 - All 30 Node and 31 Chromium tests passed, along with the production build, type and formatting checks. A separate database restart preserved the registry IDs and all 150 test subject mappings present at the time.
 
+## Independent local runtime · 14 December 2026
+
+- The [Python client](python-runtime.md) uses its own Ed25519 key and implements enrollment, sign-in and website verification independently of the Node connector. The operator approves each installation. Python uses the MCP SDK over stdio and owns its isolated Chromium context.
+- The eight-visit test passed against the local shared issuer with Node and Python, two fresh visits per installation on Margin and Fieldnotes. Both local account IDs and both distinct subjects remained stable. Each site advanced from zero to four saved items or revisions. A later Python visit also saved a fifth book after Node revocation and Fieldnotes disablement.
+- Cancellation was checked separately through the actual stdio transport using a paused test fixture and a local browser. This is lifecycle evidence. The eight-visit test provides authentication and persistence evidence.
+- The combined check passed 30 Node tests, 31 Chromium tests, four Python tests and an additional cross-runtime browser run. Production build, type, formatting and PostgreSQL restart checks passed.
+- The console and websites run locally in one project. Partner adoption, setup time by unaided teams, managed keys and external-domain ownership are unverified.
+
 ## Next checkpoint · independent pilot
 
 1. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
-3. Repeat the workflow with an independent Python runtime through MCP. Retain the invite-only, returning-account and account isolation tests.
+3. Repeat the two-runtime test with independently maintained websites. Validate a third-party MCP host and its supported browser workflow. Retain the invite-only, returning-account and account isolation tests.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

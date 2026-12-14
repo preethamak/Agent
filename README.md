@@ -4,6 +4,7 @@ Continue with Agent is a runtime-independent sign-in provider project. Each webs
 
 This branch includes a PostgreSQL agent registry, a Next.js operator console with passkeys and workspace teams, a local runtime connector and a button preview. A separate Chromium test performs a real OIDC exchange with two local websites. The shared development issuer persists its signing key locally and stores encrypted, short-lived protocol records in PostgreSQL. Keep the preview private and use synthetic data.
 
+- [Pair Python over MCP and verify a return visit](docs/python-runtime.md)
 - [Run two local websites against one issuer](docs/shared-provider.md)
 - [Goal and milestones](docs/goal.md)
 - [Run and test the project](docs/run.md)
