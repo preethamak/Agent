@@ -11,6 +11,7 @@ import { marginCallback } from "@agent/identity/development";
 import { registeredCallback } from "../packages/runtime/local.mjs";
 import { createOperator, addTestPasskey } from "./operator-helper.ts";
 import { pairForWebsite, pairReaderInstallation } from "./pair-website.mjs";
+import { pairPython, visitPython } from "./python-client.mjs";
 import { restartExample } from "./restart-example.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -169,7 +170,8 @@ test("One agent returns through two installations on two websites across issuer 
   browser,
   request,
 }) => {
-  test.setTimeout(120000);
+  const python = process.env.AGENT_SECOND_RUNTIME === "python";
+  test.setTimeout(python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
   const startIssuer = () =>
@@ -208,7 +210,8 @@ test("One agent returns through two installations on two websites across issuer 
       page,
       secondHome,
       scopes,
-      "Office",
+      python ? "Python MCP" : "Office",
+      python ? pairPython : undefined,
     );
     expect(installation !== second.installation).toBe(true);
     issuer = await startIssuer();
@@ -286,20 +289,37 @@ test("One agent returns through two installations on two websites across issuer 
           human.getByText("Personal", { exact: true }),
         ).toBeVisible();
       }
-      await cliVisit(
-        secondHome,
-        "margin:visit",
-        margin,
-        second.installation,
-        `Reading list saved. Books ${before} → ${before + 1}. Signed out.`,
-      );
-      await cliVisit(
-        secondHome,
-        "site:visit",
-        journal,
-        second.installation,
-        `Journal saved. Revisions ${before} → ${before + 1}`,
-      );
+      if (python) {
+        await visitPython(
+          secondHome,
+          second.installation,
+          "margin",
+          margin,
+          before,
+        );
+        await visitPython(
+          secondHome,
+          second.installation,
+          "journal",
+          journal,
+          before,
+        );
+      } else {
+        await cliVisit(
+          secondHome,
+          "margin:visit",
+          margin,
+          second.installation,
+          `Reading list saved. Books ${before} → ${before + 1}. Signed out.`,
+        );
+        await cliVisit(
+          secondHome,
+          "site:visit",
+          journal,
+          second.installation,
+          `Journal saved. Revisions ${before} → ${before + 1}`,
+        );
+      }
     }
     for (const [folder, id, previous] of [
       ["margin", margin, readerAccount],
@@ -347,7 +367,9 @@ test("One agent returns through two installations on two websites across issuer 
     ).toBeVisible();
     expect(await registeredCallback(journal)).toBeNull();
     expect(await registeredCallback(margin)).toBe(marginCallback);
-    await visit(browser, second.runtime, margin, reading.origin, 4);
+    if (python)
+      await visitPython(secondHome, second.installation, "margin", margin, 4);
+    else await visit(browser, second.runtime, margin, reading.origin, 4);
     await human.reload();
     await expect(human.getByRole("listitem")).toHaveCount(0);
   } finally {

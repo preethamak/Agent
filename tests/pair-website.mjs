@@ -15,6 +15,7 @@ export async function pairReaderInstallation(
   directory,
   siteLabel,
   label,
+  externalPair,
 ) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
@@ -25,7 +26,9 @@ export async function pairReaderInstallation(
   const request = await dialog
     .locator('code[aria-label="request ID"]')
     .innerText();
-  const paired = await pairRuntime(request, { test: true, directory });
+  const paired = externalPair
+    ? await externalPair(directory, request)
+    : await pairRuntime(request, { test: true, directory });
   await button("Check for proof").click();
   await expect(page.getByTestId("key-fingerprint")).toHaveText(
     paired.fingerprint,
@@ -34,6 +37,7 @@ export async function pairReaderInstallation(
   await button("Approve runtime").click();
   await expect(page.getByText("Runtime paired.")).toBeVisible();
   await button("Close runtime settings").click();
+  if (externalPair) return { installation: paired.installation };
   return {
     runtime: await openRuntime(paired.installation, directory),
     installation: paired.installation,
