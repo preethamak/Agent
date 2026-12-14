@@ -138,9 +138,10 @@ export default function Guide() {
             <code>{"npm run site:serve -- <client-id>"}</code>
           </pre>
           <p>
-            Use the visit commands below while both sites are running. You can
-            restart the provider between visits. Finish any sign-ins in progress
-            first.
+            Use the visit commands below while both sites are running. A brief
+            provider restart keeps pending approvals and grants until they
+            expire. If a request fails during downtime, start a new sign-in from
+            the site.
           </p>
         </section>
         <section id="examples">

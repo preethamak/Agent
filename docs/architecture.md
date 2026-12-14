@@ -10,7 +10,7 @@ Any integrated website should accept an enrolled agent through our identity prov
 | --- | --- | --- |
 | apps/web | Next.js App Router, TypeScript, Tailwind. Manage agent identities at /console and register sites at /websites and configure a button at /integrate. | An operator session and active membership control workspace access. The studio simulates the button. |
 | packages/registry | PostgreSQL workspaces, agents, installation public keys, subjects and lifecycle events. | Owners can grant access to Board, Notes and registered development websites. |
-| apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | The shared issuer persists a development signing key. Single-site demos use temporary keys. Protocol grants remain in memory. |
+| apps/issuer | oidc-provider serves discovery, public keys, interactions, authorization and exchange on a fixed loopback interface. | The shared issuer uses encrypted, expiring PostgreSQL records and local development keys. Single-site demos use temporary keys and memory. |
 | packages/runtime | Node connector for CLI pairing and same-tab sign-in to the local issuer. | Local filesystem key storage, fixed issuer, registered callbacks and loopback transport. |
 | packages/identity | Website-side server client using openid-client. Start code flow with S256, state and nonce. Validate the response and require the signed agent claim. | A private workspace package. The host must store and consume transactions atomically. |
 | tests | Chromium launches the built website and drives two distinct test origins. Check accounts, revisions, installation disablement and a second agent. | The CLI and direct connector use Node. Independent implementations and external partners remain untested. |
@@ -39,11 +39,21 @@ Each connected website uses the OpenID client library with `private_key_jwt` and
 
 Margin looks up a human by a verified discoverable WebAuthn credential, and an agent by the verified OIDC issuer and pairwise subject. SQLite enforces separate account shapes. The website scopes reads and writes to the local account ID and allows one signed-in identity at a time per browser. New sign-ins require an explicit sign-out to change identity. Provider discovery happens only when starting agent sign-in. A provider outage leaves the personal path available.
 
+### Shared issuer persistence
+
+The PostgreSQL adapter in `apps/issuer/protocol-store.mjs` stores encrypted short-lived protocol records. The issuer also saves the pending agent challenge and the installation associated with each grant. The single-site launchers use the in-memory adapter and deliberately lose this state at shutdown.
+
+- The shared provider creates a separate random 32-byte local storage key. HKDF derives separate values for record encryption, lookup digests and cookie signing. AES-256-GCM binds each payload to its keyed identifier. Indexed metadata includes the model, expiry, consumption time and opaque record relationships. This protects payloads in a database-only copy. The same development OS account can access the database and key files.
+- PostgreSQL rejects expired reads and consumption immediately. Startup and a periodic task each remove up to 500 expired rows. Shared processes run on one clock with no extra token clock tolerance. Deleting a grant cascades to its installation binding and associated credentials.
+- The provider checks for a live, unconsumed row in the same update that consumes a code or challenge. Separate workers cannot both succeed. The installation is checked again at exchange, including after a restart.
+- A brief restart can preserve an unexpired browser interaction or code. This does not retry a request interrupted in flight. Keep the website process and browser alive. Their local sessions and transaction state still live in memory.
+- Production key custody, rotation, multi-host coordination, retention and recovery drills remain open. No issuer or callback port has been made public.
+
 ## Trust and lifecycle
 
 - Give each owner a workspace. Require membership and a scoped role for administrative reads and writes. Store stable agent IDs and one revocable credential record per installation. Associate an agent only after operator-confirmed pairing.
 - For production, isolate the issuer from both web and relying-party processes. Use trusted HTTPS endpoints, registered exact redirects and a managed signing service with rotation. Bind proof to the current browser, issuer, client, scope, expiry and intended installation. Independently review the proof design before deployment.
-- The identity registry is durable. The issuer still holds protocol transactions in memory. Add a durable OIDC adapter, expiry cleanup, atomic one-time consumption and revocation checks at proof, issuance and exchange. Cancel pending grants on suspension. Require a reviewed consent policy for new clients.
+- The shared issuer checks installation status at approval and exchange. Revocation blocks completion even when a previously approved grant survives a restart. Site sessions and stored records remain subject to their separate lifetimes. Require a reviewed consent policy for new clients.
 - Persist a unique (agent, sector) subject mapping. A website stores an agent-only unique (issuer, subject) account separately from human logins. No implicit linking by name or email. Use one sector per unrelated site. The fixture uses one client per sector. PostgreSQL assigns a random UUID once per mapping.
 - Restrict product access on the site. Recheck ownership and membership on every protected action. Plan secure host-only session cookies and explicit CSRF protection. Define existing-session expiry separately from provider revocation. Add back-channel logout and observable delivery before promising instant termination.
 - Log only event type, time, outcome and pseudonymous correlation identifiers. Redact secrets, cookies, tokens, proofs, callback query strings and private user data. Permit bounded retries, enforce quotas and publish retention and recovery policies before onboarding external users.

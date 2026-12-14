@@ -62,9 +62,15 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - Restarting the issuer left both websites running. A human created a separate Margin account with a virtual passkey while the issuer was down and returned after a restart of both websites. Disabling Fieldnotes removed its active callback while a further Margin sign-in and save succeeded.
 - The issuer keeps local signing material on disk. In-progress sign-ins and grants remain in memory. All three processes run as one local OS user. External domain control, a second implementation and independent adoption are still open.
 
+## Persistent approvals · 14 December 2026
+
+- The shared issuer saves encrypted, expiring protocol records in PostgreSQL. Concurrent workers can consume a live authorization code only once. Removing a grant also removes its installation binding and credentials. The single-site demos remain ephemeral.
+- Restart tests now interrupt the normal browser sign-in while awaiting proof and again before code exchange. Both visits finish with a verified save. Revoking a runtime during a third restart blocks its outstanding sign-in. The second installation can still save a book.
+- All 30 Node and 31 Chromium tests passed, along with the production build, type and formatting checks. A separate database restart preserved the registry IDs and all 150 test subject mappings present at the time.
+
 ## Next checkpoint · independent pilot
 
-1. Persist protocol state with expiry, atomic code consumption and revocation tests. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
+1. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
 3. Repeat the workflow with an independent Python runtime through MCP. Retain the invite-only, returning-account and account isolation tests.
 

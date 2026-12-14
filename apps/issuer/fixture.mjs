@@ -53,10 +53,35 @@ function waitingPage(redirect, payload) {
 </body></html>`;
 }
 
+// One-off examples keep their ephemeral signing keys and approvals together.
+function exampleApprovals() {
+  const pending = new Map();
+  const bindings = new Map();
+  return {
+    remember(uid, entry) {
+      pending.set(uid, entry);
+      setTimeout(() => {
+        if (pending.get(uid) === entry) pending.delete(uid);
+      }, 60000).unref();
+    },
+    take(uid) {
+      const entry = pending.get(uid);
+      pending.delete(uid);
+      return entry;
+    },
+    bind(grant, installation) {
+      bindings.set(grant, installation);
+      setTimeout(() => bindings.delete(grant), 300000).unref();
+    },
+    installation: (grant) => bindings.get(grant),
+  };
+}
+
 export function createTestIssuer(
   clients,
   registry,
   privateKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey,
+  storage,
 ) {
   const kid = createHash("sha256")
     .update(createPublicKey(privateKey).export({ type: "spki", format: "der" }))
@@ -79,9 +104,7 @@ export function createTestIssuer(
       validId(c.client_id) ? new URL(c.redirect_uris[0]).hostname : c.client_id,
     ]),
   );
-  const pending = new Map();
-  // The fixture's grants and their installation bindings share a process lifetime.
-  const grantInstallations = new Map();
+  const approvals = storage ?? exampleApprovals();
   const op = new Provider(issuer, {
     clients,
     jwks: {
@@ -94,7 +117,8 @@ export function createTestIssuer(
         },
       ],
     },
-    cookies: { keys: [randomBytes(32).toString("hex")] },
+    ...(storage ? { adapter: storage.adapter, clockTolerance: 0 } : {}),
+    cookies: { keys: [storage?.cookieKey ?? randomBytes(32).toString("hex")] },
     features: { devInteractions: { enabled: false } },
     interactions: { url: (_ctx, interaction) => "/confirm/" + interaction.uid },
     ttl: {
@@ -121,7 +145,7 @@ export function createTestIssuer(
           ))
         )
           return undefined;
-        const installation = grantInstallations.get(source?.grantId);
+        const installation = await approvals.installation(source?.grantId);
         if (!installation) return undefined;
         const current = await registry.installation(
           installation,
@@ -186,11 +210,7 @@ export function createTestIssuer(
         const payload = Buffer.from(JSON.stringify(challenge)).toString(
           "base64url",
         );
-        const entry = { payload, expires: challenge.expires };
-        pending.set(uid, entry);
-        setTimeout(() => {
-          if (pending.get(uid) === entry) pending.delete(uid);
-        }, 60000).unref();
+        await approvals.remember(uid, { payload, expires: challenge.expires });
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader(
           "Content-Security-Policy",
@@ -198,10 +218,9 @@ export function createTestIssuer(
         );
         return res.end(waitingPage(params.redirect_uri, payload));
       }
-      const item = pending.get(uid);
-      if (req.method !== "POST" || !item || item.expires <= Date.now())
-        return refuse();
-      pending.delete(uid);
+      if (req.method !== "POST") return refuse();
+      const item = await approvals.take(uid);
+      if (!item || item.expires <= Date.now()) return refuse();
       let body = "";
       for await (const part of req) {
         body += part;
@@ -226,8 +245,7 @@ export function createTestIssuer(
       });
       grant.addOIDCScope("openid");
       const grantId = await grant.save();
-      grantInstallations.set(grantId, installation);
-      setTimeout(() => grantInstallations.delete(grantId), 300000).unref();
+      await approvals.bind(grantId, installation);
       await op.interactionFinished(
         req,
         res,

@@ -25,7 +25,9 @@ npm run site:serve -- <margin-client-id>
 npm run site:serve -- <fieldnotes-client-id>
 ```
 
-The local issuer loads connected websites on startup. Restart it after adding a website. Disabling one immediately blocks new agent sign-ins, even if the issuer is already running. Website sessions expire according to each site's policy. Restarting the issuer discards pending sign-ins and in-memory grants. Its development signing key stays on disk, so the websites can remain online.
+The local issuer loads connected websites on startup. Restart it after adding a website. Disabling one immediately blocks new agent sign-ins, even if the issuer is already running. Website sessions expire according to each site's policy. The shared issuer persists pending approvals, browser interactions and grants in PostgreSQL. A restart does not extend their lifetimes. The browser and website must remain open, and both the development signing key and the separate storage key must stay available. If a network request fails while the provider is down, start a fresh sign-in.
+
+The local provider keeps its signing and storage keys in the private issuer directory under `.local`. Never paste, export or commit those files. Losing the storage key invalidates outstanding transactions. Loss of the signing key also requires restarting websites that cached verification keys. The single-site demos still use ephemeral keys and state.
 
 ## Verify an account on both sites
 

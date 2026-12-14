@@ -86,10 +86,11 @@ async function connectSite(page, home, id, callback) {
   ).toBe(true);
 }
 
-async function visit(browser, runtime, id, origin, previous) {
+async function visit(browser, runtime, id, origin, previous, prepare) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
+    await prepare?.(page);
     await page.goto(origin);
     expect(await runtime.signIn(page, id)).toBe("signed_in");
     if (origin === new URL(marginCallback).origin) {
@@ -214,8 +215,46 @@ test("One agent returns through two installations on two websites across issuer 
     const keys = await publicKeys(request, issuer.origin);
     reading = await startSite(margin);
     notes = await startSite(journal);
-    await visit(browser, runtime, margin, reading.origin, 0);
-    await visit(browser, runtime, journal, notes.origin, 0);
+    let restarts = 0;
+    async function restart() {
+      await issuer.stop();
+      issuer = await startIssuer();
+      restarts++;
+    }
+    // A browser route fires on the initial navigation in a redirect chain.
+    // Hold the issuer's completed response until the replacement server is ready.
+    async function pauseOnReturn(tab, origin, pause) {
+      await tab.route(
+        (url) => url.origin === origin,
+        async (route) => {
+          const response = await route.fetch({ maxRedirects: 0 });
+          expect([302, 303]).toContain(response.status());
+          await pause();
+          await route.fulfill({ response });
+        },
+        { times: 1 },
+      );
+    }
+
+    // Let the real browser reach the confirmation page, then pause immediately
+    // before the connector sends its proof. Keep the normal Playwright transport.
+    await visit(browser, runtime, margin, reading.origin, 0, async (tab) => {
+      const client = tab.context().request;
+      const post = client.post.bind(client);
+      client.post = async (...args) => {
+        client.post = post;
+        await expect(
+          tab.getByRole("heading", { name: "Waiting for your agent" }),
+        ).toBeVisible();
+        await restart();
+        return post(...args);
+      };
+    });
+    expect(restarts).toBe(1);
+    await visit(browser, runtime, journal, notes.origin, 0, async (tab) => {
+      await pauseOnReturn(tab, issuer.origin, restart);
+    });
+    expect(restarts).toBe(2);
     const readerAccount = account(home, "margin", margin),
       writerAccount = account(home, "journals", journal);
     expect(readerAccount.subject !== writerAccount.subject).toBe(true);
@@ -271,6 +310,34 @@ test("One agent returns through two installations on two websites across issuer 
         current.id === previous.id && current.subject === previous.subject,
       ).toBe(true);
     }
+    // A persisted grant must not keep a revoked installation alive. Stop the
+    // issuer after approval, revoke through the console, then allow the website
+    // to complete its normal exchange with the replacement issuer.
+    const pending = await browser.newContext();
+    try {
+      const blocked = await pending.newPage();
+      await blocked.goto(reading.origin);
+      let revoked = false;
+      await pauseOnReturn(blocked, issuer.origin, async () => {
+        await issuer.stop();
+        await page.goto("/console");
+        await page.getByRole("button", { name: /runtime.*Reader/i }).click();
+        await button(page, "Revoke Notebook").click();
+        await button(page, "Confirm revocation").click();
+        await expect(page.getByText("Runtime revoked.")).toBeVisible();
+        revoked = true;
+        issuer = await startIssuer();
+      });
+      await expect(runtime.signIn(blocked, margin)).rejects.toThrow(
+        "Site sign-in failed",
+      );
+      expect(revoked).toBe(true);
+      expect((await blocked.goto(reading.origin + "/workspace")).status()).toBe(
+        403,
+      );
+    } finally {
+      await pending.close();
+    }
     await page.goto("/websites");
     await page.getByRole("button", { name: /Fieldnotes/ }).click();
     await button(page, "Disable website").click();
@@ -280,7 +347,7 @@ test("One agent returns through two installations on two websites across issuer 
     ).toBeVisible();
     expect(await registeredCallback(journal)).toBeNull();
     expect(await registeredCallback(margin)).toBe(marginCallback);
-    await visit(browser, runtime, margin, reading.origin, 4);
+    await visit(browser, second.runtime, margin, reading.origin, 4);
     await human.reload();
     await expect(human.getByRole("listitem")).toHaveCount(0);
   } finally {
