@@ -11,10 +11,12 @@ from time import time
 from urllib.parse import parse_qs, urlsplit
 
 import requests
+from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.requests_client import OAuth2Session
 from authlib.oauth2.rfc7523 import PrivateKeyJWT
 from authlib.oidc.core import CodeIDToken
 from joserfc import jwt
+from joserfc.errors import JoseError
 from joserfc.jwk import ECKey, KeySet
 
 ISSUER = "http://127.0.0.1:4310"
@@ -87,7 +89,7 @@ class AgentClient:
             _require(self._key.curve_name == "P-256" and self._key.is_private)
             self.client_id = client_id
             self.callback = callback
-        except Exception:
+        except (OSError, ValueError, TypeError, KeyError, JoseError, SignInError):
             raise SignInError("Check the local website registration") from None
 
     def _session(self):
@@ -124,13 +126,23 @@ class AgentClient:
         """Pass the transaction removed from the server's browser-bound store."""
         try:
             return self._exchange(current, transaction)
-        except Exception:
+        except (
+            AuthlibBaseError,
+            JoseError,
+            requests.RequestException,
+            KeyError,
+            TypeError,
+            ValueError,
+        ):
             # Library errors can contain a response body or a callback query.
             raise SignInError("Agent sign-in unavailable") from None
 
     def _exchange(self, current, tx):
-        _require(isinstance(tx, Transaction) and tx.expires > time() * 1000)
-        _require(tx.state and tx.nonce and tx.verifier)
+        _require(isinstance(current, str) and isinstance(tx, Transaction))
+        _require(type(tx.expires) is int and tx.expires > time() * 1000)
+        _require(
+            all(isinstance(v, str) and v for v in (tx.state, tx.nonce, tx.verifier))
+        )
         path, _, query = current.partition("?")
         _require(path == self.callback and "#" not in current)
         params = parse_qs(

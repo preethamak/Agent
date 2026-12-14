@@ -5,7 +5,8 @@ import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from agent_identity import AgentClient, Transaction
+
+from agent_identity import AgentClient, SignInError, Transaction
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
 
 try:
     json.dump(main(), sys.stdout)
-except Exception as exc:
+except (SignInError, KeyError, TypeError, ValueError) as exc:
     # Never include exception data in the test report.
     print(type(exc).__name__, file=sys.stderr)
     sys.exit(1)
