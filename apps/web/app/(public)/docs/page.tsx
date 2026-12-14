@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { HostSetup } from "./host-setup";
 import "./guide.css";
 
 export const metadata = {
@@ -15,6 +16,7 @@ export default function Guide() {
         <a href="#website">Connect a website</a>
         <a href="#runtime">Pair an agent</a>
         <a href="#python">Python and MCP</a>
+        <a href="#codex">Connect Codex</a>
         <a href="#shared">Shared provider</a>
         <a href="#examples">Run the examples</a>
         <a href="#access">Manage access</a>
@@ -158,6 +160,39 @@ export default function Guide() {
             supported tools.
           </p>
         </section>
+        <section id="codex">
+          <h2>Connect Codex</h2>
+          <p>
+            After <a href="#python">pairing Python</a>, run Codex in the same
+            private Codespace as the connector. The connector opens its own
+            Chromium tab for each visit. Your personal browser stays separate.
+          </p>
+          <HostSetup />
+          <ol>
+            <li>
+              Run the command to print a configuration for this checkout. Review
+              it and add the <code>agent_local</code> block once to the{" "}
+              <code>config.toml</code> of a dedicated Codex profile.
+            </li>
+            <li>
+              Start the <a href="#shared">shared provider and websites</a>.
+              Launch Codex from the shell where you exported{" "}
+              <code>AGENT_INSTALLATION</code>. Keep private keys out of chat and
+              configuration files.
+            </li>
+            <li>
+              Call <code>agent_status</code> and expect <code>idle</code>. Call{" "}
+              <code>agent_sign_in</code> with the website client ID as{" "}
+              <code>site</code>. Wait for <code>signed_in</code> before
+              requesting any demo action.
+            </li>
+            <li>
+              Call <code>agent_sign_out</code> in the same session. Only{" "}
+              <code>signed_out</code> confirms website logout.{" "}
+              <code>closed</code> means the local browser closed.
+            </li>
+          </ol>
+        </section>
         <section id="shared">
           <h2>Run two websites together</h2>
           <p>
@@ -186,7 +221,7 @@ export default function Guide() {
             <code>npm run issuer:dev</code>
           </pre>
           <pre>
-            <code>{"npm run site:serve -- <client-id>"}</code>
+            <code>{"npm run site:serve -- '<client-id>'"}</code>
           </pre>
           <p>
             Use the visit commands below while both sites are running. A brief
@@ -206,11 +241,11 @@ export default function Guide() {
           </p>
           <h3>Margin · Reading list</h3>
           <pre>
-            <code>{"npm run margin -- <client-id>"}</code>
+            <code>{"npm run margin -- '<client-id>'"}</code>
           </pre>
           <pre>
             <code>
-              {"npm run margin:visit -- <client-id> <installation-id>"}
+              {"npm run margin:visit -- '<client-id>' '<installation-id>'"}
             </code>
           </pre>
           <p>
@@ -225,10 +260,12 @@ export default function Guide() {
             separately and include it in a pairing before visiting.
           </p>
           <pre>
-            <code>{"npm run site:demo -- <client-id>"}</code>
+            <code>{"npm run site:demo -- '<client-id>'"}</code>
           </pre>
           <pre>
-            <code>{"npm run site:visit -- <client-id> <installation-id>"}</code>
+            <code>
+              {"npm run site:visit -- '<client-id>' '<installation-id>'"}
+            </code>
           </pre>
           <p>
             Each authorized visit saves a revision. A pending invitation means

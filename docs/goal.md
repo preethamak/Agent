@@ -76,10 +76,18 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - The combined check passed 30 Node tests, 31 Chromium tests, four Python tests and an additional cross-runtime browser run. Production build, type, formatting and PostgreSQL restart checks passed.
 - The console and websites run locally in one project. Partner adoption, setup time by unaided teams, managed keys and external-domain ownership are unverified.
 
+## Local Codex host · 14 December 2026
+
+- The [host check](python-runtime.md#reproduce-the-host-check) runs the pinned Codex app server with the same configuration generator available in the public guide. A synthetic operator pairs Python separately from Node. The connector owns the browser for each fresh visit. No model turn is involved.
+- Across eight visits, the two sites retained one agent account each with distinct subjects. Margin and Fieldnotes reached four saved books and four revisions. A separate human passkey account kept its empty reading list.
+- The default configuration exposes three identity tools. In the test, disabled Fieldnotes returned unavailable, the browser returned to idle and Margin still accepted the installation. The two optional actions refuse the wrong site and cannot run after sign-out. A final Margin visit saved a fifth book after revoking Node.
+- The full run passed 30 Node tests, 33 Chromium tests, four Python tests, three host checks and two additional two-site browser runs (direct Python and Codex). The build, type checks and formatting passed. The database restart retained all 164 test subject mappings present during this run.
+- This verifies the app-server tool path locally. A desktop UI, remote browser handoff, model decisions and independent integrations remain untested. The base suite stays independent of the optional host installation.
+
 ## Next checkpoint · independent pilot
 
 1. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
-3. Repeat the two-runtime test with independently maintained websites. Validate a third-party MCP host and its supported browser workflow. Retain the invite-only, returning-account and account isolation tests.
+3. Repeat the two-runtime test with independently maintained websites. Measure unaided completion separately from scripted host calls. Retain the invite-only, returning-account and account isolation tests.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.

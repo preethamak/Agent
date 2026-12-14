@@ -34,6 +34,36 @@ npm run python:visit -- journal '<fieldnotes-client-id>'
 
 Each visit starts a local stdio server, checks the tool list, opens a clean browser and signs in. The website action uses that same tab. The client confirms a saved change after reload and verifies sign-out. Repeat to check that the count increases. An invitation requirement is a website decision and does not give the agent access.
 
+## Connect Codex
+
+Use a dedicated local Codex profile in the same Linux environment as the paired Python connector. Run `npm run python:setup` first. From the project root, print a [Codex MCP configuration](https://developers.openai.com/codex/mcp/) with absolute paths for this checkout.
+
+```sh
+npm run --silent python:codex
+```
+
+Review the single `[mcp_servers.agent_local]` block and add it once to that profile's `config.toml`. The generator only prints settings. It never loads an installation or edits the profile. Regenerate after moving the checkout. Start the host from the shell with the approved `AGENT_INSTALLATION` exported. This selector is passed to the Python process. Keep keys, pairing requests and operator login details out of host settings and prompts.
+
+By default only the three identity tools are enabled. To exercise the two local product actions, generate the block with `npm run --silent python:codex -- --examples` instead. Restart the host after changing the profile or installation. Keep one caller and installation per server process.
+
+1. Run the shared provider and the two registered websites. In the same host session, verify `agent_status` reports `idle`.
+2. Call `agent_sign_in` with the approved client ID in `site`. Continue only after `signed_in`. A pending invitation belongs to the website. If the site is unavailable, check the registration and running processes.
+3. In example mode, call the matching website action once. Confirm `verified` and that `after` is one more than `before`. A different website's action must be unavailable. The connector owns the Chromium tab. A separate browser tool cannot take it over.
+4. Call `agent_sign_out` and require `signed_out`, then `idle` from the status tool. If the host exits first, treat site logout as unconfirmed.
+
+### Reproduce the host check
+
+After the standard setup and `npm run check:all`, stop any running demo processes. The optional host package is installed separately from the application.
+
+```sh
+npm run host:setup
+npm run test:host
+```
+
+The smoke test checks discovery with an unenrolled fixture. The authenticated test runs the generated settings with isolated test storage, a synthetic operator and a second installation approved through the console. It drives the [Codex app server](https://developers.openai.com/codex/app-server/) from the locked CLI 0.177.4 over stdio. Each visit gets a temporary home and ephemeral thread. The test requests tool discovery and calls directly. It never starts a model turn or loads an existing Codex profile.
+
+The same agent saves four books and four revisions across eight fresh visits. Node handles the first two visits per site and Codex drives the Python connector for the remaining two. The test also disables Fieldnotes, verifies the default configuration refuses it and confirms Margin still works after Node revocation. The final example visit adds a fifth book. This checks connector-owned Chromium only. It does not establish autonomous model performance, remote browser support or independent partner adoption.
+
 ## Stdio host configuration
 
 Use one MCP process per trusted local caller and installation. Configure the host with absolute paths. Launch the Python interpreter directly to keep stdout reserved for protocol messages.
@@ -50,7 +80,7 @@ Use one MCP process per trusted local caller and installation. Configure the hos
 }
 ```
 
-The local client exercises Python MCP SDK 2.3.0 over stdio and checks protocol version `2026-07-28`. Host configuration formats vary. The test client launches the SDK directly. Other desktop hosts and remote transports have not been validated.
+The local client exercises Python MCP SDK 2.3.0 over stdio and checks protocol version `2026-07-28`. Host configuration formats vary. The optional host check above exercises a separate client. The SDK protocol assertion applies only to the direct Python client. Desktop UI and remote transports remain unverified.
 
 | Tool | Input | Result |
 | --- | --- | --- |

@@ -34,7 +34,7 @@ Follow the [pairing guide](runtime.md) with the development console and a second
 
 ## Independent Python client
 
-For a second implementation, follow the [Python connector guide](python-runtime.md). On the tested CPython 3.14 Linux x86_64 environment, run `npm run python:setup` once and `npm run check:all` for the complete regression suite. The standard `npm run check` only exercises the Node paths.
+For a second implementation, follow the [Python connector guide](python-runtime.md). On the tested CPython 3.14 Linux x86_64 environment, run `npm run python:setup` once and `npm run check:all` for the complete regression suite. The standard `npm run check` only exercises the Node paths. For the optional [Codex host check](python-runtime.md#reproduce-the-host-check), run `npm run host:setup` once and `npm run test:host` after `npm run check:all`. Keep the same database and build available.
 
 ## Shared provider
 

@@ -91,6 +91,74 @@
       monospace;
     overflow-wrap: anywhere;
   }
+  & .host-setup {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: white;
+    padding: clamp(14px, 3vw, 24px);
+    & label {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      width: fit-content;
+      min-height: 36px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    & input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand);
+    }
+    & p {
+      margin: 4px 0 18px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--quiet);
+    }
+  }
+  & .host-command {
+    background: #22222b;
+    color: #f1efff;
+    border-radius: 9px;
+    font-size: 14px;
+    & > div,
+    & div > span,
+    & button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    & > div {
+      padding: 4px 10px 4px 16px;
+      justify-content: space-between;
+      border-bottom: 1px solid #43434c;
+      color: #d3cfea;
+    }
+    & button {
+      padding: 9px;
+      border-radius: 5px;
+      font-weight: 550;
+      color: white;
+    }
+    & button:hover {
+      background: #393844;
+    }
+    & button:focus-visible {
+      outline-color: #cabaff;
+      outline-offset: 0;
+    }
+    & pre {
+      margin: 0;
+      padding: 16px;
+    }
+    & > span {
+      display: block;
+      padding: 0 16px 16px;
+      color: #f4daa8;
+    }
+  }
   & p code,
   & li code {
     color: #3b344f;

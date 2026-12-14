@@ -71,6 +71,12 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     await link(page, "Run a real sign-in locally").click();
     await expect(page.locator("#examples h2")).toBeInViewport();
     await layout(page);
+    const examples = page.getByRole("checkbox", {
+      name: "Include demo actions",
+    });
+    await expect(examples).not.toBeChecked();
+    await examples.check();
+    await layout(page);
     await accessible(page);
     expect(errors).toEqual([]);
   });
@@ -144,6 +150,57 @@ test("Homepage keyboard navigation and role-specific setup prompts", async ({
       expected,
     );
   }
+});
+
+test("Codex setup copies only the selected command using the keyboard", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/docs");
+  await link(page, "Connect Codex").click();
+  await expect(page.locator("#codex h2")).toBeInViewport();
+  const toggle = page.getByRole("checkbox", { name: "Include demo actions" });
+  const copy = button(page, "Copy setup command");
+  const base = "npm run --silent python:codex";
+  for (const [examples, text] of [
+    [false, base],
+    [true, base + " -- --examples"],
+  ] as const) {
+    await toggle.focus();
+    if (examples) await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked({ checked: examples });
+    await expect(page.locator("#tools-summary")).toContainText(
+      examples ? "Five tools" : "Three tools",
+    );
+    await expect(page.locator("#codex pre code")).toHaveText(text);
+    await expect(copy).toHaveText("Copy");
+    await page.keyboard.press("Tab");
+    await expect(copy).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(copy).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      text,
+    );
+  }
+});
+
+test("Blocked clipboard leaves a selectable setup command", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await page.goto("/docs#codex");
+  await button(page, "Copy setup command").click();
+  await expect(page.locator("#codex [role=status]")).toHaveText(
+    "Select the command above and copy it manually.",
+  );
+  await expect(page.locator("#codex pre code")).toHaveText(
+    "npm run --silent python:codex",
+  );
+  await page.getByRole("checkbox", { name: "Include demo actions" }).check();
+  await expect(page.locator("#codex [role=status]")).toHaveCount(0);
 });
 
 test("Public navigation reaches the console, studio and setup guides", async ({
