@@ -12,6 +12,7 @@ import { registeredCallback } from "../packages/runtime/local.mjs";
 import { createOperator, addTestPasskey } from "./operator-helper.ts";
 import { pairForWebsite, pairReaderInstallation } from "./pair-website.mjs";
 import { pairPython, visitPython } from "./python-client.mjs";
+import { visitWithCodex } from "./codex-host/visit.mjs";
 import { restartExample } from "./restart-example.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -170,7 +171,26 @@ test("One agent returns through two installations on two websites across issuer 
   browser,
   request,
 }) => {
-  const python = process.env.AGENT_SECOND_RUNTIME === "python";
+  const runtimeName = process.env.AGENT_SECOND_RUNTIME ?? "node";
+  const host = process.env.AGENT_MCP_HOST;
+  if (
+    !["python", "node"].includes(runtimeName) ||
+    (host !== undefined && (host !== "codex" || runtimeName !== "python"))
+  )
+    throw new Error("Invalid runtime or MCP host selection");
+  const python = runtimeName === "python";
+  const visitSecond = host === "codex" ? visitWithCodex : visitPython;
+  test
+    .info()
+    .annotations.push({
+      type: "second installation",
+      description:
+        host === "codex"
+          ? "Python through Codex app-server"
+          : python
+            ? "Python SDK"
+            : "Node CLI",
+    });
   test.setTimeout(python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
@@ -290,14 +310,14 @@ test("One agent returns through two installations on two websites across issuer 
         ).toBeVisible();
       }
       if (python) {
-        await visitPython(
+        await visitSecond(
           secondHome,
           second.installation,
           "margin",
           margin,
           before,
         );
-        await visitPython(
+        await visitSecond(
           secondHome,
           second.installation,
           "journal",
@@ -368,7 +388,7 @@ test("One agent returns through two installations on two websites across issuer 
     expect(await registeredCallback(journal)).toBeNull();
     expect(await registeredCallback(margin)).toBe(marginCallback);
     if (python)
-      await visitPython(secondHome, second.installation, "margin", margin, 4);
+      await visitSecond(secondHome, second.installation, "margin", margin, 4);
     else await visit(browser, second.runtime, margin, reading.origin, 4);
     await human.reload();
     await expect(human.getByRole("listitem")).toHaveCount(0);
