@@ -5,7 +5,7 @@ import { Check, Copy, Terminal } from "lucide-react";
 const prompts = [
   {
     title: "For my app",
-    text: "Add Continue with Agent alongside the existing human sign-in. Use the Agent repository’s docs/websites.md and examples/journal.mjs as the local reference. Start OIDC on the server, validate the callback with the client library and keep agent accounts separate by issuer and subject. Test a return visit and denied access.",
+    text: "Add Continue with Agent alongside the existing human sign-in. Run node /workspaces/Agent/scripts/setup-website.mjs in the website project. Confirm the login backend, choose its Node.js, Python or Java Maven SDK and add the React button if applicable. Follow docs/website-packages.md and docs/websites.md in the Agent checkout. Start OIDC on the server, validate the callback with the client library and keep agent accounts separate by issuer and subject. Test a return visit and denied access.",
   },
   {
     title: "For my agent",

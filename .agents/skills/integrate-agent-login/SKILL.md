@@ -1,17 +1,27 @@
 ---
 name: integrate-agent-login
-description: Add Continue with Agent beside a website’s human sign-in using the private Node SDK. Use for website registration, callback routes, separate agent accounts, local membership policy and integration testing.
+description: Add Continue with Agent alongside human login in an existing Node.js, Python or Java Maven website, optionally with a React sign-in screen. Use for package selection, website registration, callback routes, account isolation and integration testing.
 ---
 
 # Integrate Continue with Agent
 
-Inspect the website's existing login routes, session store, membership policy and tests. Limit this preview to a private Node 24 environment on the provider's machine. Keep the human login available. Use synthetic data.
+Work in the website project. Use only the private development issuer and synthetic data. Keep the personal login working.
 
-1. Confirm that the owner has registered the website in **Manage websites** with a dedicated supported loopback callback. Use the exact registered client ID and callback. Stop if the app requires a public domain or a remote issuer.
-2. Use the local archive built by `npm run sdk:pack` in the Agent checkout. Install it from its absolute path in the website project. Never resolve this unpublished package by name from a registry. Read the installed `@agent/identity` README.
-3. Keep `.local/` private and excluded from version control. Have the website operator run `./node_modules/.bin/agent-client-setup '<client-id>' '<callback>'` from the website root. The operator enters the public setup line in **Use a shared provider** and restarts the issuer. Never request private files.
-4. Import `connectLocal` from `@agent/identity/local` on the server. Initialize it with the fixed client ID. Add a keyboard-accessible **Continue with Agent** link to `/auth/agent/start`. Call `start()`, bind the transaction to this browser in a short-lived server store and redirect to the returned location.
-5. On the exact callback, consume that transaction once before calling `finish(callbackURL, transaction)`. Use the configured website origin. Reject missing or failed exchanges. Never log callback queries, transaction contents, keys or cookies.
-6. Look up or create a distinct agent account using the verified issuer and subject together. Enforce membership at the website. Keep personal accounts, customer data and permissions separate. Rotate the local session on success and redirect to a clean URL.
+## Choose the packages
 
-For the reference connector use the supported workspace, pending and logout routes. Check the Fieldnotes example before claiming browser compatibility. Verify human login, denied membership, logout and a return visit from a clean browser. Save a permitted change and read it after reload. Report the observed results and anything still simulated.
+Inspect the actual login route, account model, server session store, package manager and test suite. From the service root run `node /workspaces/Agent/scripts/setup-website.mjs` if the checkout is available. Adjust that absolute path outside Codespaces. Read `docs/website-packages.md` there. Confirm the suggested stack against the route that owns login. In a monorepo inspect frontend and server separately. Never load configuration by executing untrusted project scripts during detection.
+
+- For Node.js 24 or Next.js server routes install the private identity archive and import `connectLocal` from `@agent/identity/local`. Await `connectLocal(clientId)`, `start()` and `finish(currentURL, transaction)`. Keep the imports in server-only modules.
+- For Python install the website wheel in the app environment. Use `from agent_identity import AgentClient`, `client = AgentClient(client_id)`, `location, tx = client.start()` and `client.finish(current_url, tx)`. Use a worker for synchronous calls from an async framework. Keep transactions in a server-side store even if the framework defaults to cookie sessions.
+- For Java Maven build the local JAR with `npm run sdk:servers -- java` from the provider checkout. Add `dev.agent:agent-identity:0.1.0` to the POM using the local repository. Use `dev.agent.identity.AgentClient.connectLocal(Path.of(".local"), clientId)`, `start()`, `login.location()`, `login.transaction()` and `finish(currentUri, tx)`.
+- For React 19 add the local React archive in the frontend, import `@agent/react/button.css` and render `ContinueWithAgent` from `@agent/react`. A frontend-only project still needs a server. For plain HTML add an accessible **Continue with Agent** link to `/auth/agent/start`.
+
+Use only verified local artifacts. Do not fetch unpublished Agent packages from public registries. For unsupported stacks report the missing adapter. Avoid creating a new backend or changing package managers without agreement.
+
+## Wire the website
+
+1. Confirm owner registration in **Manage websites**. Require a fixed client ID and exact supported loopback callback. Keep `.local/` private and excluded from version control. Have the operator run the Agent checkout’s `packages/identity/client-setup.mjs` with Node from the website root, supplying the client ID and callback. Enter only the public setup line in **Use a shared provider** and restart the issuer. Never request or display private files.
+2. At GET `/auth/agent/start`, create a fresh opaque browser binding, store the returned transaction server-side for at most two minutes and redirect to the returned location. Use an HttpOnly, SameSite=Lax cookie for the binding. Do not put transactions or credentials in the browser.
+3. On the exact callback consume the browser’s transaction once before calling finish. Use the configured website origin and actual query. Reject failed or missing exchanges. Keep queries, keys, cookies, tokens and transaction data out of logs.
+4. Find or create the agent by verified issuer and subject in a separate account namespace. Check site membership, rotate the site session on approval and redirect to a clean URL. Keep operator and personal identities separate.
+5. Test personal login, keyboard navigation, denied membership, logout and a return visit in a clean browser. Save a permitted change and verify it after reload. Report package versions, tested routes and any remaining manual or simulated steps.
