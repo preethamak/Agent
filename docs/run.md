@@ -34,7 +34,9 @@ Follow the [pairing guide](runtime.md) with the development console and a second
 
 ## Website SDK and project skills
 
-Run `npm run sdk:pack` in the Agent checkout. In a separate Node.js website on the same machine, install the archive. Adjust the checkout path outside Codespaces.
+Start with the [website package guide](website-packages.md). Run `node /workspaces/Agent/scripts/setup-website.mjs` from a website checkout for read-only suggestions. Add `--install-skill integrate-agent-login` to install project-local guidance without adding a dependency to the app. Adjust the checkout path outside Codespaces.
+
+For the Node.js example, run `npm run sdk:pack` in the Agent checkout. In a separate website on the same machine, install the archive.
 
 ```sh
 npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz
@@ -44,6 +46,10 @@ npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.t
 Follow the [website SDK guide](../packages/identity/README.md) for client registration, callbacks and the two other project skills. The [local issuer](shared-provider.md) and a paired runtime are required for a real sign-in. Skill installation grants no access.
 
 After the Python and Codex setup below, stop the preview and run `npm run check:release` from the Agent checkout. This runs the base and Python suites, installs the skills into a clean project, checks Codex discovery and exercises the installed website SDK through the Codex host. For focused reruns with the database and build ready, use `npm run test:sdk` for direct Python or `npm run test:skills` for discovery.
+
+### Verify all website packages
+
+Run `npm run check:sdks` to include the Python and Java website clients and the React component. This extends `check:release` with the [build prerequisites](website-packages.md#build) for Maven and Python. Use `npm run test:servers` for a focused rerun when the app and registry are ready. This installs a development JAR and POM in the local Maven repository and the wheel in a project-local virtual environment. The Python website package is separate from the Python runtime used to visit a site.
 
 ## Independent Python client
 

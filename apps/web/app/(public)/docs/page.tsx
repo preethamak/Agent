@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { HostSetup, SkillSetup } from "./host-setup";
+import { HostSetup, SkillSetup, PackageSetup } from "./host-setup";
 import "./guide.css";
 
 export const metadata = {
@@ -48,38 +48,30 @@ export default function Guide() {
         <section id="sdk">
           <h2>SDK and skills</h2>
           <p>
-            Use the Node.js SDK on your website’s server. The package includes
-            TypeScript declarations and three optional workflows for a coding
-            assistant.
+            Choose the server that handles sign-in. If your app uses React, add
+            the button package too. These local builds use the same machine as
+            the provider. Adjust the checkout path outside Codespaces.
           </p>
+          <PackageSetup />
+          <h3>Set up with a coding agent</h3>
           <p>
-            In the Agent checkout, use Node 24.15 or later in the 24.x series to
-            build the private package.
-          </p>
-          <pre>
-            <code>npm run sdk:pack</code>
-          </pre>
-          <p>
-            In your website project, install the archive from the same machine.
-            Adjust the checkout path if needed.
+            Run this from your project to see which packages fit. It reads the
+            top-level manifests and leaves your files unchanged.
           </p>
           <pre>
-            <code>
-              npm install --ignore-scripts
-              /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz
-            </code>
+            <code>node /workspaces/Agent/scripts/setup-website.mjs</code>
           </pre>
           <p>
-            Install a skill in the project where you want to use it. The Agent
-            checkout already includes all three.
+            Choose a skill to install in that project. The Agent checkout
+            already includes all three.
           </p>
           <SkillSetup />
           <p>
             Review the new <code>SKILL.md</code> in your project’s{" "}
             <code>.agents/skills</code> directory. The installer leaves existing
-            files alone. A skill provides instructions. Website access still
+            files alone. A skill provides instructions. Signing in through MCP
             requires <a href="#runtime">owner approval</a> and a{" "}
-            <a href="#codex">connected host</a> for MCP.
+            <a href="#codex">connected host</a>.
           </p>
         </section>
         <section id="website">

@@ -119,6 +119,9 @@
     }
   }
   & .skill-choice {
+    & fieldset {
+      min-inline-size: 0;
+    }
     & legend {
       font-weight: 600;
     }
@@ -163,6 +166,35 @@
     @media (forced-colors: active) {
       & label:has(:checked) {
         border: 2px solid Highlight;
+      }
+    }
+  }
+  & .package-setup {
+    & fieldset > div {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    & label {
+      width: 100%;
+    }
+    & .package-commands {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    & summary {
+      cursor: pointer;
+      padding: 8px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--brand);
+    }
+    & details p {
+      margin: 14px 0 0;
+    }
+    @media (max-width: 560px) {
+      & fieldset > div {
+        grid-template-columns: 1fr 1fr;
       }
     }
   }

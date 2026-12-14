@@ -152,6 +152,63 @@ test("Homepage keyboard navigation and role-specific setup prompts", async ({
   }
 });
 
+for (const width of [360, 1280]) {
+  test(
+    "SDK installation commands and examples at " + width + "px",
+    async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/docs#sdk");
+      const group = page.getByRole("group", { name: "Choose a package" });
+      const pack = page.locator(".package-setup");
+      for (const [name, build, install, example] of [
+        [
+          "Node.js",
+          "sdk:pack",
+          "agent-identity-0.1.0.tgz",
+          "connectLocal(clientId)",
+        ],
+        [
+          "Python",
+          "sdk:servers -- python",
+          "agent_identity-0.1.0-py3-none-any.whl",
+          "AgentClient(client_id)",
+        ],
+        [
+          "Java",
+          "sdk:servers -- java",
+          "<artifactId>agent-identity</artifactId>",
+          "AgentClient.connectLocal",
+        ],
+        ["React", "sdk:pack", "agent-react-0.1.0.tgz", "<ContinueWithAgent />"],
+      ] as const) {
+        const choice = group.getByRole("radio", { name, exact: true });
+        if (name === "Node.js") await choice.focus();
+        else await page.keyboard.press("ArrowRight");
+        await expect(choice).toBeChecked();
+        await expect(choice).toBeFocused();
+        await button(page, "Copy build command").click();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+          "npm run " + build,
+        );
+        await button(page, "Copy installation").click();
+        const copied = await page.evaluate(() =>
+          navigator.clipboard.readText(),
+        );
+        expect(copied).toContain(install);
+        await expect(pack.locator(".host-command code").nth(1)).toHaveText(
+          copied,
+        );
+        await pack.locator("summary").click();
+        await expect(pack.locator("details code").first()).toContainText(
+          example,
+        );
+        await layout(page);
+        await choice.focus();
+      }
+    },
+  );
+}
 test("Developers can copy each project skill from the SDK guide", async ({
   page,
   context,
@@ -178,8 +235,12 @@ test("Developers can copy each project skill from the SDK guide", async ({
     else await page.keyboard.press("ArrowRight");
     await expect(choice).toBeFocused();
     await expect(choice).toBeChecked();
-    const command = "./node_modules/.bin/agent-skills " + name;
-    await expect(page.locator("#sdk .host-command code")).toHaveText(command);
+    const command =
+      "node /workspaces/Agent/scripts/setup-website.mjs --install-skill " +
+      name;
+    await expect(
+      page.locator("#sdk .skill-choice:not(.package-setup) .host-command code"),
+    ).toHaveText(command);
     await expect(copy).toHaveText("Copy");
     await page.keyboard.press("Tab");
     await expect(copy).toBeFocused();

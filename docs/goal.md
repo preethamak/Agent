@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Integration and runtime verification.** The development provider, two example sites, the Node.js website package, two runtimes and three skills can be exercised locally. Domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · Integration and runtime verification.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. Domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -92,6 +92,14 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - The project installer supports `integrate-agent-login`, `pair-agent-runtime` and `sign-in-as-agent`. Codex discovered the three enabled skills in a fresh project. Duplicate and symlinked destinations were refused. This checks discovery only. Model selection and execution remain unmeasured.
 - `npm run check:release` passed the build, type checks, formatting, 30 Node tests, 34 Chromium tests, four Python tests, one skill installation and discovery test, three host checks and both extra two-site browser runs. The final run used the packaged SDK with Codex. All 171 test subject mappings survived the separate database restart check.
 - Both sites remain examples maintained here. An isolated package installation is evidence of portability only. The SDK is available as a local archive, and Python is a runtime connector.
+
+## Website packages and setup · 14 December 2026
+
+- Installed the Python wheel and Java JAR in separate consumers. Both completed the two-site browser test using the original Fieldnotes HTTP server and database. For each server package, one agent completed eight fresh visits across two sites and two runtimes. The browser returned to the same site-local records. Personal passkey sign-in continued working in Margin. A separate Maven project compiled offline using the guide's dependency block.
+- Fieldnotes rendered the React link from the installed archive. The isolated component test verified both themes and keyboard focus at 320px without JavaScript or site-specific styles. Button Studio exports HTML, React and settings.
+- The setup command reads project manifests. It suggests the website package and optionally installs a skill without changing app dependencies. Eight tests cover common stacks, ambiguity, linked manifests, an unsupported build system and existing skill files. Codex discovered all three project skills after installation.
+- The combined run passed 38 Node tests, 36 Chromium tests, four Python runtime tests, three package checks, one Codex skill discovery test, three host checks and four additional two-site browser runs. All 178 test subject mappings present at the database restart survived. The final Python lint and transaction changes were verified separately with a rebuilt wheel, both client contract checks and a fresh two-site Python run.
+- These are local development artifacts. The native website packages share the Node registration command during setup. No registry publication, managed keys, autonomous model-driven integration, framework-specific middleware or external partner trial is claimed.
 
 ## Next checkpoint · independent pilot
 
