@@ -20,7 +20,7 @@
     "test": "playwright test",
     "typecheck": "tsc -p apps/web --noEmit",
     "check": "npm run db:up && npm run test:db && npm run build && npm run typecheck && npm test",
-    "format:check": "prettier --check apps/web/app apps/web/next.config.ts apps/web/postcss.config.mjs apps/issuer/fixture.mjs packages/identity apps/margin packages/registry/*.ts tests playwright.config.ts scripts/*.mjs examples/*.mjs packages/runtime/*.mjs",
+    "format:check": "prettier --check apps/web/app apps/web/next.config.ts apps/web/postcss.config.mjs apps/issuer/*.mjs packages/identity apps/margin packages/registry/*.ts tests playwright.config.ts scripts/*.mjs examples/*.mjs packages/runtime/*.mjs",
     "db:up": "bash scripts/database.sh",
     "test:db": "node --test tests/*.test.mjs",
     "site:demo": "node scripts/site-demo.mjs",
