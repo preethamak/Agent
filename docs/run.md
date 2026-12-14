@@ -32,9 +32,22 @@ Open private port 3000 in a separate browser tab. For editing use `npm run dev` 
 
 Follow the [pairing guide](runtime.md) with the development console and a second Codespace terminal. Use synthetic agents only. Register a local website under **Manage websites**. Follow the [Fieldnotes walkthrough](websites.md) to run a real sign-in and save a revision. The studio button remains a simulation.
 
+## Website SDK and project skills
+
+Run `npm run sdk:pack` in the Agent checkout. In a separate Node.js website on the same machine, install the archive. Adjust the checkout path outside Codespaces.
+
+```sh
+npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz
+./node_modules/.bin/agent-skills integrate-agent-login
+```
+
+Follow the [website SDK guide](../packages/identity/README.md) for client registration, callbacks and the two other project skills. The [local issuer](shared-provider.md) and a paired runtime are required for a real sign-in. Skill installation grants no access.
+
+After the Python and Codex setup below, stop the preview and run `npm run check:release` from the Agent checkout. This runs the base and Python suites, installs the skills into a clean project, checks Codex discovery and exercises the installed website SDK through the Codex host. For focused reruns with the database and build ready, use `npm run test:sdk` for direct Python or `npm run test:skills` for discovery.
+
 ## Independent Python client
 
-For a second implementation, follow the [Python connector guide](python-runtime.md). On the tested CPython 3.14 Linux x86_64 environment, run `npm run python:setup` once and `npm run check:all` for the complete regression suite. The standard `npm run check` only exercises the Node paths. For the optional [Codex host check](python-runtime.md#reproduce-the-host-check), run `npm run host:setup` once and `npm run test:host` after `npm run check:all`. Keep the same database and build available.
+For a second implementation, follow the [Python connector guide](python-runtime.md). On the tested CPython 3.14 Linux x86_64 environment, run `npm run python:setup` once and `npm run check:all` for the base and direct Python suites. The standard `npm run check` only exercises the Node paths. For the optional [Codex host check](python-runtime.md#reproduce-the-host-check), run `npm run host:setup` once and `npm run test:host` after `npm run check:all`. Keep the same database and build available.
 
 ## Shared provider
 

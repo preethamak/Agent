@@ -38,6 +38,7 @@
     "runtime:pair": "node scripts/pair-runtime.mjs",
     "margin": "node scripts/margin.mjs",
     "margin:visit": "node scripts/margin-visit.mjs",
+    "check:release": "npm run check:all && npm run test:skills && AGENT_TEST_SDK=1 npm run test:host",
     "test:skills": "npm run sdk:pack && node --test tests/codex-host/skills.test.mjs",
     "test:sdk": "npm run sdk:pack && AGENT_TEST_SDK=1 npm run test:portability",
     "sdk:pack": "node scripts/pack-sdk.mjs",

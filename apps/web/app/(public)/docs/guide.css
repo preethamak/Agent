@@ -118,6 +118,54 @@
       color: var(--quiet);
     }
   }
+  & .skill-choice {
+    & legend {
+      font-weight: 600;
+    }
+    & fieldset > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: #f3f2f6;
+      border-radius: 10px;
+      margin: 12px 0 14px;
+    }
+    & label {
+      position: relative;
+      flex: 1 1 138px;
+      justify-content: center;
+      min-height: 40px;
+      font-size: 14px;
+      color: var(--quiet);
+      font-weight: 550;
+    }
+    & label:has(:checked) {
+      border-radius: 7px;
+      background: white;
+      box-shadow: 0 1px 4px #2520381f;
+      color: var(--brand);
+      font-weight: 650;
+    }
+    & label:has(:focus-visible) {
+      outline: 3px solid var(--brand);
+      outline-offset: 1px;
+      border-radius: 7px;
+    }
+    & input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    @media (forced-colors: active) {
+      & label:has(:checked) {
+        border: 2px solid Highlight;
+      }
+    }
+  }
   & .host-command {
     background: #22222b;
     color: #f1efff;

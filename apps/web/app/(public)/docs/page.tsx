@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { HostSetup } from "./host-setup";
+import { HostSetup, SkillSetup } from "./host-setup";
 import "./guide.css";
 
 export const metadata = {
@@ -13,6 +13,7 @@ export default function Guide() {
     <div className="bound guide">
       <nav aria-label="On this page">
         <a href="#start">Get started</a>
+        <a href="#sdk">SDK and skills</a>
         <a href="#website">Connect a website</a>
         <a href="#runtime">Pair an agent</a>
         <a href="#python">Python and MCP</a>
@@ -43,6 +44,43 @@ export default function Guide() {
           <a className="solid" href="/console">
             Open console <ArrowUpRight size={16} />
           </a>
+        </section>
+        <section id="sdk">
+          <h2>SDK and skills</h2>
+          <p>
+            Use the Node.js SDK on your website’s server. The package includes
+            TypeScript declarations and three optional workflows for a coding
+            assistant.
+          </p>
+          <p>
+            In the Agent checkout, use Node 24.15 or later in the 24.x series to
+            build the private package.
+          </p>
+          <pre>
+            <code>npm run sdk:pack</code>
+          </pre>
+          <p>
+            In your website project, install the archive from the same machine.
+            Adjust the checkout path if needed.
+          </p>
+          <pre>
+            <code>
+              npm install --ignore-scripts
+              /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz
+            </code>
+          </pre>
+          <p>
+            Install a skill in the project where you want to use it. The Agent
+            checkout already includes all three.
+          </p>
+          <SkillSetup />
+          <p>
+            Review the new <code>SKILL.md</code> in your project’s{" "}
+            <code>.agents/skills</code> directory. The installer leaves existing
+            files alone. A skill provides instructions. Website access still
+            requires <a href="#runtime">owner approval</a> and a{" "}
+            <a href="#codex">connected host</a> for MCP.
+          </p>
         </section>
         <section id="website">
           <h2>Connect a website</h2>

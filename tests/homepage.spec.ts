@@ -152,6 +152,46 @@ test("Homepage keyboard navigation and role-specific setup prompts", async ({
   }
 });
 
+test("Developers can copy each project skill from the SDK guide", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/docs");
+  await link(page, "SDK and skills").click();
+  await expect(page.locator("#sdk h2")).toBeInViewport();
+  await expect(page.locator("#sdk pre code").nth(0)).toHaveText(
+    "npm run sdk:pack",
+  );
+  await expect(page.locator("#sdk pre code").nth(1)).toHaveText(
+    "npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz",
+  );
+  const choices = page.getByRole("group", { name: "Choose a workflow" });
+  const copy = button(page, "Copy skill command");
+  for (const [role, name] of [
+    ["Build a website", "integrate-agent-login"],
+    ["Pair a runtime", "pair-agent-runtime"],
+    ["Sign in", "sign-in-as-agent"],
+  ] as const) {
+    const choice = choices.getByRole("radio", { name: role, exact: true });
+    if (role === "Build a website") await choice.focus();
+    else await page.keyboard.press("ArrowRight");
+    await expect(choice).toBeFocused();
+    await expect(choice).toBeChecked();
+    const command = "./node_modules/.bin/agent-skills " + name;
+    await expect(page.locator("#sdk .host-command code")).toHaveText(command);
+    await expect(copy).toHaveText("Copy");
+    await page.keyboard.press("Tab");
+    await expect(copy).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(copy).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      command,
+    );
+    await page.keyboard.press("Shift+Tab");
+  }
+});
+
 test("Codex setup copies only the selected command using the keyboard", async ({
   page,
   context,
