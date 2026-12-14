@@ -169,7 +169,14 @@ export async function withHost(installation, run) {
           }),
         );
       };
-      return await run(tools, call);
+      const skills = async (cwd) => {
+        const response = await request("skills/list", {
+          cwds: [cwd],
+          forceReload: true,
+        });
+        return response.data.find((item) => item.cwd === cwd);
+      };
+      return await run(tools, call, skills);
     } finally {
       child.stdin.end();
       const stop = setTimeout(() => child.kill(), 3000);

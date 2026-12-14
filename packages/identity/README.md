@@ -2,6 +2,18 @@
 
 Use this server-side ESM package in a private development project on Node 24.15 or later in the 24.x series. It includes TypeScript declarations. Install from the local archive. It is unpublished.
 
+## Add a project skill
+
+Run one command inside the receiving project. The installer creates a project-local `.agents/skills` entry. It will not replace an existing skill. Review the instructions before using them.
+
+```sh
+./node_modules/.bin/agent-skills integrate-agent-login
+./node_modules/.bin/agent-skills pair-agent-runtime
+./node_modules/.bin/agent-skills sign-in-as-agent
+```
+
+Use the first for the website builder. The second guides the operator in the provider checkout. The third needs an already connected MCP host. Installing instructions does not register a website, approve an installation or give tools any permissions.
+
 ## Connect a website
 
 Use a synthetic registration with an exact supported loopback callback in the Agent console. From the website root, exclude `.local/` from version control and backups shared with other people. Keep the directory private. Run the installed CLI with the registered values.

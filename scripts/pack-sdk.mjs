@@ -28,13 +28,28 @@ try {
         path.replace(/\.ts$/, ".js"),
       ]),
     ),
-    bin: { "agent-client-setup": "./client-setup.mjs" },
+    bin: {
+      "agent-client-setup": "./client-setup.mjs",
+      "agent-skills": "./install-skill.mjs",
+    },
   };
   await writeFile(
     join(stage, "package.json"),
     JSON.stringify(manifest, null, 2) + "\n",
   );
   await copyFile(join(source, "README.md"), join(stage, "README.md"));
+  for (const name of [
+    "integrate-agent-login",
+    "pair-agent-runtime",
+    "sign-in-as-agent",
+  ]) {
+    const target = join(stage, "skills", name);
+    await mkdir(target, { recursive: true });
+    await copyFile(
+      join(root, ".agents/skills", name, "SKILL.md"),
+      join(target, "SKILL.md"),
+    );
+  }
   execFileSync(
     "npm",
     ["pack", "--ignore-scripts", "--pack-destination", destination],

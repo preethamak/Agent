@@ -1,0 +1,16 @@
+---
+name: pair-agent-runtime
+description: Guide a workspace owner through approving a new Node or Python installation of an existing Agent identity. Use for enrollment, choosing approved websites, Codex MCP setup or replacing an installation.
+---
+
+# Pair a runtime
+
+Use the private Agent checkout, its console and a trusted terminal. Treat the website client ID, agent, installation and human operator as separate identities.
+
+1. Confirm the intended agent, local runtime and websites. Reuse the existing agent to preserve website accounts. Choose only the websites needed for this task. For Python, use registered websites and run `npm run python:setup` before requesting a pairing.
+2. Instruct the owner to sign in to the console, select **Pair runtime** and create a request. For replacement use **Rotate key**. Never take over the owner's passkey, approve a request for them or use an MCP call for enrollment.
+3. Have the owner run `npm run python:pair` or `npm run runtime:pair` in a private terminal and enter the request ID at its prompt. Keep codes, fingerprints, proofs and key material out of chat and shell arguments.
+4. Pause for the owner to choose **Check for proof**, compare the agent, installation, website list and all eight fingerprint groups against that terminal, then approve a match. Treat missing proof as pending. Cancel any mismatch. Start fresh after expiry.
+5. For Python over Codex, print settings with `npm run --silent python:codex` in the Agent checkout. Only add `-- --examples` for approved local demo actions. Have the owner review the block and use a dedicated profile. The host receives the approved installation selector through `AGENT_INSTALLATION`. Keep one installation per process.
+
+Confirm the console shows the correct active installation. A successful proof or an idle connector alone does not establish approval. Report enrollment separately from a verified website visit. Revoking one installation blocks its new logins. Existing site sessions have their own lifetime.

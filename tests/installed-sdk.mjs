@@ -6,7 +6,7 @@ import pkg from "../packages/identity/package.json" with { type: "json" };
 
 const run = promisify(execFile);
 
-export async function installWebsite(directory) {
+export async function installPackage(directory) {
   await mkdir(directory, { mode: 0o700 });
   await writeFile(
     join(directory, "package.json"),
@@ -28,6 +28,10 @@ export async function installWebsite(directory) {
   const installed = join(directory, "node_modules/@agent/identity");
   if ((await realpath(installed)) !== installed)
     throw new Error("Expected a standalone SDK installation");
+}
+
+export async function installWebsite(directory) {
+  await installPackage(directory);
   for (const dir of ["scripts", "examples"]) await mkdir(join(directory, dir));
   for (const name of [
     "scripts/listen-local.mjs",
