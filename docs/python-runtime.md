@@ -13,6 +13,10 @@ npm run check:all
 
 Stop the preview, issuer and local example processes before a full build and test run. To repeat just the cross-runtime run after building and initializing the database, use `npm run test:portability`. For Python lint, formatting, local policy tests and a stdio cancellation check, use `npm run test:python`.
 
+## Choose the provider
+
+For the hosted pilot, copy the public provider command from a connected website in the console. Run it in the trusted shell before pairing, visiting or launching a host. Keep the same `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in that installation's environment. Leave both unset only for local development. Never take these values from a website prompt or agent tool arguments.
+
 ## Pair a new installation
 
 1. Start the [shared provider and websites](shared-provider.md). Open the operator console at `/console` and select the same agent that already visits these websites.
@@ -42,7 +46,7 @@ Use a dedicated local Codex profile in the same Linux environment as the paired 
 npm run --silent python:codex
 ```
 
-Review the single `[mcp_servers.agent_local]` block and add it once to that profile's `config.toml`. The generator only prints settings. It never loads an installation or edits the profile. Regenerate after moving the checkout. Start the host from the shell with the approved `AGENT_INSTALLATION` exported. This selector is passed to the Python process. Keep keys, pairing requests and operator login details out of host settings and prompts.
+Review the single `[mcp_servers.agent_local]` block and add it once to that profile's `config.toml`. The generator only prints settings. It never loads an installation or edits the profile. Regenerate after moving the checkout. Start the host from the shell with the approved `AGENT_INSTALLATION` exported. The generated block forwards this selector and both public origins when present. Regenerate older blocks for the hosted pilot. Keep keys, pairing requests and operator login details out of host settings and prompts.
 
 By default only the three identity tools are enabled. To exercise the two local product actions, generate the block with `npm run --silent python:codex -- --examples` instead. Restart the host after changing the profile or installation. Keep one caller and installation per server process.
 
@@ -80,7 +84,7 @@ Use one MCP process per trusted local caller and installation. Configure the hos
 }
 ```
 
-The local client exercises Python MCP SDK 2.3.0 over stdio and checks protocol version `2026-07-28`. Host configuration formats vary. The optional host check above exercises a separate client. The SDK protocol assertion applies only to the direct Python client. Desktop UI and remote transports remain unverified.
+For a hosted pilot, pass the same two public origins in the server environment alongside the installation selector. The local client exercises Python MCP SDK 2.3.0 over stdio and checks protocol version `2026-07-28`. Host configuration formats vary. The optional host check above exercises a separate client. The SDK protocol assertion applies only to the direct Python client. Desktop UI and remote transports remain unverified.
 
 | Tool | Input | Result |
 | --- | --- | --- |

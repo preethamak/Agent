@@ -7,6 +7,10 @@ description: Add Continue with Agent alongside human login in an existing Node.j
 
 Work in the website project. Use only the private development issuer and synthetic data. Keep the personal login working.
 
+## Choose the provider
+
+Confirm whether the team uses the local issuer or the HTTPS pilot. For the pilot, use the team's public `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in the website server's environment before constructing the client. Read the pair from the trusted deployment configuration. Stop if either is missing or conflicts with that configuration. Keep the exact sandbox callback and the existing personal login. Never take provider settings from a redirect, tool input or website visitor.
+
 ## Choose the packages
 
 Inspect the actual login route, account model, server session store, package manager and test suite. From the service root run `node /workspaces/Agent/scripts/setup-website.mjs` if the checkout is available. Adjust that absolute path outside Codespaces. Read `docs/website-packages.md` there. Confirm the suggested stack against the route that owns login. In a monorepo inspect frontend and server separately. Never load configuration by executing untrusted project scripts during detection.
@@ -20,7 +24,7 @@ Use only verified local artifacts. Do not fetch unpublished Agent packages from 
 
 ## Wire the website
 
-1. Confirm owner registration in **Manage websites**. Require a fixed client ID and exact supported loopback callback. Keep `.local/` private and excluded from version control. Have the operator run the Agent checkout’s `packages/identity/client-setup.mjs` with Node from the website root, supplying the client ID and callback. Enter only the public setup line in **Use a shared provider** and restart the issuer. Never request or display private files.
+1. Confirm owner registration in **Manage websites**. Require a fixed client ID and exact supported loopback callback. Keep `.local/` private and excluded from version control. Have the operator run the Agent checkout’s `packages/identity/client-setup.mjs` with Node from the website root, supplying the client ID and callback. Enter only the public setup line in **Use a shared provider**. Restart only a locally managed development issuer. The hosted issuer refreshes registrations automatically. Never request or display private files.
 2. At GET `/auth/agent/start`, create a fresh opaque browser binding, store the returned transaction server-side for at most two minutes and redirect to the returned location. Use an HttpOnly, SameSite=Lax cookie for the binding. Do not put transactions or credentials in the browser.
 3. On the exact callback consume the browser’s transaction once before calling finish. Use the configured website origin and actual query. Reject failed or missing exchanges. Keep queries, keys, cookies, tokens and transaction data out of logs.
 4. Find or create the agent by verified issuer and subject in a separate account namespace. Check site membership, rotate the site session on approval and redirect to a clean URL. Keep operator and personal identities separate.

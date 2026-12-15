@@ -2,7 +2,7 @@
 
 The operator console runs on one Worker and the OpenID Connect issuer on a separate Worker. Both use the same PostgreSQL registry over Hyperdrive. The operator signs in with a passkey. A paired agent signs in to a registered sandbox with its own installation key. A site decides whether the resulting agent account may save work. No tunnel or running Codespace is required for the hosted provider.
 
-**Scope.** The hosted path exercises the Node runtime and Node website SDK with registered loopback websites. Run the website, its browser and the agent on the same computer. The two websites retain their own SQLite data. The Python and Java consumers and the Python MCP runtime have their own local release tests. Public website callbacks and self-service external domain enrollment remain closed. Use synthetic data in a small, restricted pilot.
+**Scope.** The hosted path supports Node and Python MCP installations with registered loopback websites using the Node, Python or Java website SDK. Run the website, its browser and the agent on the same computer. The two websites retain their own SQLite data. The HTTPS tests exercise the installed website packages and a Codex app-server host over stdio. Public website callbacks and self-service external domain enrollment remain closed. Use synthetic data in a small, restricted pilot.
 
 ## Rehearse without an account
 
@@ -12,10 +12,12 @@ Use Node 24, npm, PostgreSQL 16 client and server tools, Chromium for Playwright
 npm ci
 npm run check:sdks
 npm run test:workers
+npm run test:pilot
 npm run check:pilot
 ```
 
 - `test:workers` builds both bundles, checks their configurations and sizes, and runs the browser suite with a disposable PostgreSQL cluster. The shared provider test runs on both Workers. Single-site fixtures keep their isolated issuers. Another run uses HTTPS, two Worker origins and a fresh database. Only that run trusts its one-day test certificate. No system trust store changes.
+- `test:pilot` packages all SDKs and the React button, checks host configuration and skill installation, then runs four independent HTTPS cases. Margin uses Node. Fieldnotes uses the installed Node package, Python wheel and Java JAR in turn, then the installed Node package through Codex with the Python MCP server. The second runtime must return to each saved record. The extra trust roots are private to the tests and deleted on exit. Use the [website package prerequisites](website-packages.md) and [Python setup](python-runtime.md) first.
 - `check:pilot` builds with reserved example domains and a dummy Hyperdrive ID when no pilot variables are set. It runs the Cloudflare CLI in prebuilt dry-run mode in each app. No deployment takes place. These outputs are disposable. Rebuild from the intended configuration before any deployment.
 - Inspect both CLI upload totals. Cloudflare currently counts [uncompressed Worker code](https://developers.cloudflare.com/workers/platform/limits/#worker-size). The test excludes separate assets and source maps. Local timing does not establish edge CPU consumption.
 

@@ -24,6 +24,33 @@ async function accessible(page: Page) {
   ).toEqual([]);
 }
 
+for (const width of [320, 1280]) {
+  test(
+    "Separate hosted and local setup at " + width + "px",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 840 });
+      await page.goto("/docs#shared");
+      const shared = page.locator("#shared");
+      const headings = shared.getByRole("heading", { level: 3 });
+      await expect(headings).toHaveText([
+        "Hosted pilot",
+        "Local development",
+        "Start each website",
+      ]);
+      const hosted = shared.locator("h3 + p").first();
+      await expect(hosted).toContainText("AGENT_PILOT_ORIGIN");
+      await expect(hosted).toContainText("AGENT_PILOT_ISSUER");
+      await expect(hosted).not.toContainText("issuer:dev");
+      await expect(shared.locator("pre code")).toHaveText([
+        "npm run issuer:dev",
+        "npm run site:serve -- '<client-id>'",
+      ]);
+      await layout(page);
+      await accessible(page);
+    },
+  );
+}
+
 for (const width of [320, 375, 768, 1024, 1440]) {
   test("Public pages at " + width + "px", async ({ page }) => {
     const errors: string[] = [];

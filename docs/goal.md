@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Private Cloudflare pilot.** The [two-Worker rehearsal](cloudflare.md) covers the console, shared issuer and Node sandbox flow over HTTPS. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · Private Cloudflare pilot.** The [two-Worker rehearsal](cloudflare.md) covers the console, shared issuer, installed website SDKs and two runtimes over HTTPS. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -114,6 +114,21 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - A two-site Chromium test exercised the real SDK against a simulated KMS transport. A signing outage prevented a new agent session. Public key discovery and an existing personal session remained usable. After recovery, the successor signed new identities and both runtimes returned to the same website records across retirement and restart.
 - The build, type check and 36 Chromium tests passed. After a formatting correction the remaining checks passed, including 48 Node tests, four Python runtime tests, skill discovery, three host tests, three package checks and five additional two-site runs. The final isolated restore matched all test tables and sequences, including 196 subject mappings.
 - This evidence covers local software behavior only. No AWS role, production credentials, live KMS service, external callback, public deployment or partner trial was used.
+
+## HTTPS portability evidence
+
+Run `npm run test:pilot` from the provider checkout after [setting up the pilot environment](cloudflare.md). Each case uses separate HTTPS console and issuer Workers in workerd, a new PostgreSQL cluster and two registered local sandbox websites. Margin uses Node in all cases.
+
+| Fieldnotes backend | Second installation | Evidence |
+| --- | --- | --- |
+| Installed Node package and React | Python MCP SDK over stdio | Passed |
+| Installed Python wheel | Python MCP SDK over stdio | Passed |
+| Installed Java JAR | Python MCP SDK over stdio | Passed |
+| Installed Node package and React | Codex app-server using Python MCP | Passed |
+
+Each case starts with one agent and a Node installation. Two visits to each website from each installation verify eight fresh-browser tasks. The same website account and subject must survive a runtime change. The test also checks a separate human account, issuer restarts, signing key changes, rejection after installation revocation and continued access to the other site after one site is disabled.
+
+These are automated integration results on the project's sandbox websites. Codex calls are scripted. Independent builder adoption, unaided agent completion and Cloudflare Free capacity remain open.
 
 ## Next checkpoint · independent pilot
 

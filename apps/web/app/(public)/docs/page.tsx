@@ -205,10 +205,10 @@ export default function Guide() {
               <code>config.toml</code> of a dedicated Codex profile.
             </li>
             <li>
-              Start the <a href="#shared">shared provider and websites</a>.
-              Launch Codex from the shell where you exported{" "}
-              <code>AGENT_INSTALLATION</code>. Keep private keys out of chat and
-              configuration files.
+              Follow the <a href="#shared">shared provider setup</a>. Launch
+              Codex from the shell where you set <code>AGENT_INSTALLATION</code>{" "}
+              and, for a hosted pilot, both provider origins. Keep private keys
+              out of chat and configuration files.
             </li>
             <li>
               Call <code>agent_status</code> and expect <code>idle</code>. Call{" "}
@@ -226,8 +226,9 @@ export default function Guide() {
         <section id="shared">
           <h2>Run two websites together</h2>
           <p>
-            Register both sites, then select both when pairing the runtime. Stop
-            any single-site demo. Keep all ports private.
+            Register both sites and select both when pairing the runtime. Stop
+            any single-site demo. Keep the sandbox websites on your own
+            computer.
           </p>
           <ol>
             <li>
@@ -242,14 +243,27 @@ export default function Guide() {
               that registration.
             </li>
             <li>
-              Start the provider once. Run each website in a separate terminal
-              using its own client ID. Restart the provider after adding another
-              website.
+              Open a terminal for each website and one for the agent. Each site
+              has its own client ID. Both share one issuer.
             </li>
           </ol>
+          <h3>Hosted pilot</h3>
+          <p>
+            Copy the provider configuration from the connected website in your
+            console. Run it in each terminal before starting a website or
+            pairing an agent. It sets <code>AGENT_PILOT_ORIGIN</code> for
+            enrollment and <code>AGENT_PILOT_ISSUER</code> for sign-in. The
+            hosted issuer picks up registrations automatically.
+          </p>
+          <h3>Local development</h3>
+          <p>
+            Leave both variables unset. Start one issuer in its own terminal.
+            Restart it after connecting another website.
+          </p>
           <pre>
             <code>npm run issuer:dev</code>
           </pre>
+          <h3>Start each website</h3>
           <pre>
             <code>{"npm run site:serve -- '<client-id>'"}</code>
           </pre>
@@ -310,8 +324,9 @@ export default function Guide() {
             existing sessions end.
           </p>
           <p>
-            This version uses development keys and a local issuer. External
-            domains and production credentials are outside the preview.
+            The pilot supports the Node, Python and Java website SDKs with
+            registered local callbacks. Use test accounts and synthetic data.
+            Public website callbacks are still closed.
           </p>
         </section>
       </article>

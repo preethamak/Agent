@@ -7,6 +7,8 @@ description: Guide a workspace owner through approving a new Node or Python inst
 
 Use the private Agent checkout, its console and a trusted terminal. Treat the website client ID, agent, installation and human operator as separate identities.
 
+For a hosted pilot, have the owner set both public origins from the console's provider configuration in the trusted runtime shell before pairing. Keep `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in that installation's launch environment. The MCP host must forward both names along with `AGENT_INSTALLATION`. Keep all private files out of the host configuration. If the origins are absent or disagree with the intended deployment, stop and resolve that before enrollment.
+
 1. Confirm the intended agent, local runtime and websites. Reuse the existing agent to preserve website accounts. Choose only the websites needed for this task. For Python, use registered websites and run `npm run python:setup` before requesting a pairing.
 2. Instruct the owner to sign in to the console, select **Pair runtime** and create a request. For replacement use **Rotate key**. Never take over the owner's passkey, approve a request for them or use an MCP call for enrollment.
 3. Have the owner run `npm run python:pair` or `npm run runtime:pair` in a private terminal and enter the request ID at its prompt. Keep codes, fingerprints, proofs and key material out of chat and shell arguments.

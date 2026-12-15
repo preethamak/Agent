@@ -22,7 +22,7 @@ Use a synthetic registration with an exact supported loopback callback in the Ag
 ./node_modules/.bin/agent-client-setup '<client-id>' '<callback>'
 ```
 
-Paste only the public setup line in the console under **Use a shared provider** and connect the website. Restart the local issuer after adding the client. Keep the website working directory and its private key available between runs. Use a separate installation to visit the site.
+Paste only the public setup line in the console under **Use a shared provider** and connect the website. For local development, restart the local issuer after adding the client. For the hosted pilot, set the console's two public origins (`AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER`) in the server environment before calling `connectLocal`. Hosted registrations take effect automatically. Keep the website working directory and its private key available between runs. Use a separate installation to visit the site.
 
 ```ts
 import { connectLocal } from "@agent/identity/local";
