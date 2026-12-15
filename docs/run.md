@@ -65,6 +65,10 @@ Playwright starts a separate production build server on port 3210. Chromium uses
 
 Run `npm run test:db` or select `npm test -- registry`, `npm test -- web` or `npm test -- identity` after a successful build.
 
+## Managed signing
+
+Run `npm run test:kms` after the build and Python setup. The release suite includes this separate two-site run with the AWS SDK and an offline signing simulator. It tests denial during a signing outage, a returning human account, rotation and the same saved work after recovery. See [managed signing](managed-signing.md) for the offline deployment plan check and the separate live rehearsal.
+
 ## Recovery checks
 
 After the browser tests finish, run `npm run test:restore` with the test registry idle. The combined `npm run check:sdks` command includes this step. It streams a logical backup of `agent_test` into a disposable PostgreSQL cluster with a private Unix socket and TCP disabled. It compares every public table and sequence position and removes the temporary cluster on exit. The test requires at least one subject mapping. It leaves `agent_dev` alone.

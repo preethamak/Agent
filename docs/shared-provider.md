@@ -29,6 +29,8 @@ The local issuer loads connected websites on startup. Restart it after adding a 
 
 ## Signing key rotation
 
+These timings describe the default `issuer:dev` mode. The optional [AWS KMS launcher](managed-signing.md) uses explicit UTC activation times and has its own offline rehearsal.
+
 The shared issuer publishes two public RSA keys at the JWKS URL in its discovery document. One signs ID tokens. The other is ready for the next rotation. Match the token's `kid` with the corresponding key through your OIDC library. Never rely on array position in website code.
 
 | When | What changes |

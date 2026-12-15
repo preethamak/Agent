@@ -9,6 +9,7 @@ This branch includes a PostgreSQL agent registry, a Next.js operator console wit
 - [Pair Python over MCP and verify a return visit](docs/python-runtime.md)
 - [Configure Codex and test agent sign-in](docs/python-runtime.md#connect-codex)
 - [Run two local websites against one issuer](docs/shared-provider.md)
+- [Rehearse AWS KMS signing and planned key changes](docs/managed-signing.md)
 - [Goal and milestones](docs/goal.md)
 - [Run and test the project](docs/run.md)
 - [Architecture and security boundaries](docs/architecture.md)

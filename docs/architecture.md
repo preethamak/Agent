@@ -41,7 +41,7 @@ The issuer gives the pinned OIDC library a public key and an asynchronous signin
 
 A PostgreSQL transaction lock serializes local schedule writes. The issuer saves each complete snapshot by atomic rename, constructs the new provider and swaps the request handler. Existing requests retain their old handler. Both handlers use the same database adapter, cookie keys and pairwise subject mappings. This supports one local issuer process. Multiple replicas will require coordinated publication, activation and retirement.
 
-Production needs an independently managed signer. Bind each key ID to a specific public key and immutable signing key version. Test delayed activation, rollback, signer outages and emergency retirement against the real service before enabling external integrations. The local schedule models planned rotation only.
+The optional [AWS KMS launcher](managed-signing.md) pins the region, key ARNs, public key fingerprints and activation times from trusted configuration. It verifies the signature returned for each digest locally. It keeps protocol storage separate from the default local mode. The local issuer origin, registry and websites are unchanged. The AWS transport has been exercised offline. Live key access, rollback and emergency retirement remain staging requirements.
 
 ## A site with two sign-in options
 

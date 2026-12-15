@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Issuer operations and recovery.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. Planned signing key rotation and isolated restore drills run locally. Managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · Issuer operations and recovery.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -108,9 +108,16 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - The final Node suite passed 42 tests after adding a cold issuer restore. The focused two-site test and formatting check passed again. The project database restart retained 185 test subject mappings. Two isolated PostgreSQL restores matched all test tables and sequence positions, with 185 mappings before the focused rerun and 187 afterward.
 - [Recovery checks](run.md#recovery-checks) cover issuer files and the test registry separately. Coordinated recovery with website data, managed signing, emergency key retirement and multiple issuer replicas still need validation.
 
+## Managed signing rehearsal · 15 December 2026
+
+- The optional AWS KMS adapter pins public key fingerprints and version ARNs, signs only digests and verifies returned signatures. A separate offline checker reports upcoming activation and retirement without printing plan values. The default issuer still uses local signing.
+- A two-site Chromium test exercised the real SDK against a simulated KMS transport. A signing outage prevented a new agent session. Public key discovery and an existing personal session remained usable. After recovery, the successor signed new identities and both runtimes returned to the same website records across retirement and restart.
+- The build, type check and 36 Chromium tests passed. After a formatting correction the remaining checks passed, including 48 Node tests, four Python runtime tests, skill discovery, three host tests, three package checks and five additional two-site runs. The final isolated restore matched all test tables and sequences, including 196 subject mappings.
+- This evidence covers local software behavior only. No AWS role, production credentials, live KMS service, external callback, public deployment or partner trial was used.
+
 ## Next checkpoint · independent pilot
 
-1. Connect the signing interface to a managed key service in an isolated staging environment. Test signer outages, key version changes, recovery and rollback. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
+1. Isolate staging and production configuration. Rehearse the managed signer against a real staging key service with monitoring, recovery and rollback checks. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
 3. Repeat the two-runtime test with independently maintained websites. Measure unaided completion separately from scripted host calls. Retain the invite-only, returning-account and account isolation tests.
 
