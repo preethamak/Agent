@@ -11,7 +11,9 @@ import { issuerHandler, issuer } from "../apps/issuer/fixture.mjs";
 import { testing, home } from "../packages/identity/development-files.mjs";
 import { listenLocal } from "./listen-local.mjs";
 
-export async function startIssuer(now = Date.now) {
+export async function startIssuer(now = Date.now, managed = null) {
+  if (managed !== null && typeof managed.snapshot !== "function")
+    throw new Error("Missing managed signing schedule");
   const db = new Registry(
     resolve(".local/registry/socket"),
     testing ? "agent_test" : "agent_dev",
@@ -27,7 +29,7 @@ export async function startIssuer(now = Date.now) {
       token_endpoint_auth_signing_alg: "ES256",
       jwks: { keys: [key] },
     }));
-    const directory = join(home, "issuer");
+    const directory = join(home, managed ? "issuer-kms" : "issuer");
     const secret = await issuerStorageKey(directory);
     const storage = protocolStore(db, secret);
     await storage.prune();
@@ -35,11 +37,13 @@ export async function startIssuer(now = Date.now) {
       pending,
       due = 0;
     async function update() {
-      const schedule = await db.transaction(async (client) => {
-        // Serialize startup and maintenance for the local issuer in this registry.
-        await client.query("SELECT pg_advisory_xact_lock(4310, 1)");
-        return loadSchedule(directory, secret, now());
-      });
+      const schedule = managed
+        ? managed.snapshot()
+        : await db.transaction(async (client) => {
+            // Serialize startup and maintenance for the local issuer in this registry.
+            await client.query("SELECT pg_advisory_xact_lock(4310, 1)");
+            return loadSchedule(directory, secret, now());
+          });
       // Swap only after the replacement is ready. Requests already in progress
       // retain their original handler, cookies and protocol storage.
       const replacement = issuerHandler(clients, db, schedule.keys, storage);
@@ -54,11 +58,25 @@ export async function startIssuer(now = Date.now) {
       return pending;
     }
     await refresh();
-    const server = createServer((req, res) => handler(req, res));
+    const server = createServer(async (req, res) => {
+      // A request may arrive between the scheduled activation and the
+      // next maintenance tick. Never issue under a superseded KMS key.
+      if (managed && now() >= due) {
+        try {
+          await refresh();
+        } catch {
+          res.writeHead(503, { "Cache-Control": "no-store" });
+          res.end("Sign-in unavailable");
+          return;
+        }
+      }
+      return handler(req, res);
+    });
     let cleanup;
     await listenLocal(server, issuer, async () => {
       clearInterval(cleanup);
       await pending?.catch(() => {});
+      managed?.close();
       await db.close();
     });
     cleanup = setInterval(() => {

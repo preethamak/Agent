@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@agent/registry": "*",
+    "@aws-sdk/client-kms": "3.1190.0",
     "oidc-provider": "9.16.1"
   }
 }

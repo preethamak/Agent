@@ -215,8 +215,27 @@ test("One agent returns through two installations on two websites across issuer 
   test.setTimeout(python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
-  let launcher = "tests/rotating-issuer.mjs";
-  const startIssuer = () => restartExample(launcher, null, home);
+  const managed = process.env.AGENT_TEST_KMS === "1";
+  test
+    .info()
+    .annotations.push({
+      type: "issuer signer",
+      description: managed ? "AWS SDK with simulated KMS" : "local RSA",
+    });
+  let retired = false;
+  const startIssuer = () => {
+    if (managed)
+      return restartExample(
+        "tests/kms-issuer.mjs",
+        retired ? "retired" : null,
+        home,
+      );
+    return restartExample(
+      retired ? "scripts/issuer-dev.mjs" : "tests/rotating-issuer.mjs",
+      null,
+      home,
+    );
+  };
   const packed = process.env.AGENT_TEST_SDK === "1";
   const backend = process.env.AGENT_WEBSITE_SDK ?? "node";
   if (
@@ -342,6 +361,34 @@ test("One agent returns through two installations on two websites across issuer 
     await expect(human.getByRole("listitem")).toHaveCount(0);
     issuer = await startIssuer();
     expect(await publicKeys(request, issuer.origin)).toEqual(keys);
+    if (managed) {
+      // An approved interaction must not produce a website account session
+      // while signing is unavailable, even if the issuer can serve discovery.
+      await issuer.step("offline");
+      const outage = await browser.newContext();
+      try {
+        const denied = await outage.newPage();
+        await denied.goto(reading.origin);
+        await expect(runtime.signIn(denied, margin)).rejects.toThrow(
+          "Site sign-in failed",
+        );
+        expect(
+          (await denied.goto(reading.origin + "/workspace")).status(),
+        ).toBe(403);
+        expect(await publicKeys(request, issuer.origin)).toEqual(keys);
+        await human.reload();
+        await expect(
+          human.getByText("Personal", { exact: true }),
+        ).toBeVisible();
+        await expect(human.getByRole("listitem")).toHaveCount(0);
+        await expect(stat(join(home, "issuer"))).rejects.toMatchObject({
+          code: "ENOENT",
+        });
+      } finally {
+        await outage.close();
+        await issuer.step("recover");
+      }
+    }
     // The approval was completed using the old handler. Exchange its code
     // under the next key without stopping the issuer or either website.
     await visit(browser, runtime, margin, reading.origin, 1, async (tab) => {
@@ -355,7 +402,7 @@ test("One agent returns through two installations on two websites across issuer 
     await issuer.step("retire");
     const rotated = overlap.slice(0, 2);
     expect(await publicKeys(request, issuer.origin)).toEqual(rotated);
-    launcher = "scripts/issuer-dev.mjs";
+    retired = true;
     // A second, separately paired CLI installation starts a fresh browser per visit.
     for (const before of [2, 3]) {
       if (before === 3) {
