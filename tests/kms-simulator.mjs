@@ -1,4 +1,4 @@
-import { KMSClient } from "@aws-sdk/client-kms";
+import { regionalClient } from "../apps/issuer/kms.mjs";
 import {
   constants,
   createHash,
@@ -109,10 +109,7 @@ export async function simulateKms(directory) {
     },
   };
   state.createClient = (region) =>
-    new KMSClient({
-      region,
-      endpoint: "https://kms.us-east-1.amazonaws.com",
-      maxAttempts: 1,
+    regionalClient(region, {
       credentials: {
         accessKeyId: randomBytes(12).toString("hex"),
         secretAccessKey: randomBytes(32).toString("hex"),

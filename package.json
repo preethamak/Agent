@@ -52,6 +52,7 @@
     "client:setup": "node packages/identity/client-setup.mjs",
     "issuer:dev": "node scripts/issuer-dev.mjs",
     "issuer:kms": "node scripts/issuer-kms.mjs",
+    "issuer:kms:check": "node scripts/check-kms-plan.mjs",
     "site:serve": "node scripts/site-serve.mjs"
   }
 }

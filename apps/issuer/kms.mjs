@@ -47,13 +47,17 @@ export function parsePlan(source, now) {
 }
 
 // Keep the KMS endpoint independent of browser input and endpoint overrides.
-// Tests supply a separate SDK client backed by an in-memory request handler.
-export function regionalClient(region) {
+// The offline harness supplies only a transport and synthetic credentials.
+export function regionalClient(region, { credentials, requestHandler } = {}) {
   return new KMSClient({
     region,
     endpoint: "https://kms." + region + ".amazonaws.com",
     maxAttempts: 2,
-    requestHandler: { connectionTimeout: 1500, requestTimeout: 4000 },
+    credentials,
+    requestHandler: requestHandler ?? {
+      connectionTimeout: 1500,
+      requestTimeout: 4000,
+    },
   });
 }
 

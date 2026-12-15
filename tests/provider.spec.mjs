@@ -216,12 +216,10 @@ test("One agent returns through two installations on two websites across issuer 
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
   const managed = process.env.AGENT_TEST_KMS === "1";
-  test
-    .info()
-    .annotations.push({
-      type: "issuer signer",
-      description: managed ? "AWS SDK with simulated KMS" : "local RSA",
-    });
+  test.info().annotations.push({
+    type: "issuer signer",
+    description: managed ? "AWS SDK with simulated KMS" : "local RSA",
+  });
   let retired = false;
   const startIssuer = () => {
     if (managed)
