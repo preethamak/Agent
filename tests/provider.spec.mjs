@@ -41,6 +41,17 @@ async function connectSite(page, home, id, callback, program) {
     runSetup(root, client, target, program);
   const disclosure = page.getByText("Use a shared provider", { exact: true });
   await disclosure.focus();
+  // A newly rendered panel must not take focus back on the next frame.
+  expect(
+    await disclosure.evaluate(
+      (control) =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            resolve(document.activeElement === control),
+          ),
+        ),
+    ),
+  ).toBe(true);
   await page.keyboard.press("Enter");
   const input = page.getByLabel("Public setup code");
   await expect(input).toBeVisible();

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -283,13 +283,19 @@ export function SiteManager({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
+  // Move focus in the same commit as the new panel. A delayed callback
+  // could steal focus from the first control the owner moves to.
+  const [focusRequest, setFocusRequest] = useState(0);
+  useLayoutEffect(() => {
+    if (focusRequest) title.current?.focus();
+  }, [focusRequest]);
   const checked = validateSite({ name, callback });
   function show(id: string | null) {
     select(id);
     setError("");
     setConfirm(false);
     setNotice("");
-    requestAnimationFrame(() => title.current?.focus());
+    setFocusRequest((request) => request + 1);
   }
   async function submit(proof?: string, domainAction?: "verify" | "renew") {
     if (busy) return;
