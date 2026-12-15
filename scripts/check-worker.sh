@@ -32,5 +32,10 @@ if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
   export NODE_EXTRA_CA_CERTS="$scratch/tls.crt"
   AGENT_TEST_TLS_PIN="$(openssl x509 -in "$scratch/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)"
   export AGENT_TEST_TLS_PIN
+  if [[ "${AGENT_WEBSITE_SDK:-}" = java ]]; then
+    # Trust just this disposable public certificate, only in the test JVM.
+    keytool -importcert -noprompt -alias local-pilot -storetype PKCS12 \
+      -file "$scratch/tls.crt" -keystore "$scratch/test-trust.p12" -storepass changeit
+  fi
 fi
 node_modules/.bin/playwright test "$@"

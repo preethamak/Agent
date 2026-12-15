@@ -51,6 +51,10 @@ export async function installWebsite(directory) {
     resolve("tests/consumers/native.mjs"),
     join(directory, "examples/native.mjs"),
   );
+  await copyFile(
+    resolve("tests/consumers/pilot-env.mjs"),
+    join(directory, "examples/pilot-env.mjs"),
+  );
   // Type-check an actual consumer without the workspace's TypeScript config.
   await writeFile(
     join(directory, "usage.mts"),

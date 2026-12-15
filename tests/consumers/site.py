@@ -11,7 +11,12 @@ from agent_identity import AgentClient, SignInError, Transaction
 
 def main():
     request = json.load(sys.stdin)
-    client = AgentClient(request["id"], Path(os.environ["AGENT_TEST_HOME"]))
+    cert = os.environ.get("SSL_CERT_FILE")
+    client = AgentClient(
+        request["id"],
+        Path(os.environ["AGENT_TEST_HOME"]),
+        ca_bundle=Path(cert) if cert else None,
+    )
     if request["op"] == "start":
         location, tx = client.start()
         return {"location": location, "transaction": asdict(tx)}

@@ -20,6 +20,7 @@
     "build": "npm run build -w @agent/web",
     "build:workers": "npm run build:worker -w @agent/issuer && npm run build:worker -w @agent/web && node scripts/check-worker-output.mjs",
     "test:workers": "bash scripts/test-workers.sh",
+    "test:pilot": "bash scripts/test-pilot.sh",
     "check:pilot": "bash scripts/check-pilot.sh",
     "dev": "npm run dev -w @agent/web",
     "test": "playwright test",

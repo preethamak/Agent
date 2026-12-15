@@ -1,4 +1,4 @@
-"""Server-side client for Continue with Agent's local development issuer."""
+"""Website client for local and hosted Continue with Agent sandboxes."""
 
 import json
 import os
@@ -71,11 +71,45 @@ def _registration(home: Path, client_id: str):
     return config
 
 
+def _configured_issuer():
+    """Use startup configuration only, never the incoming request."""
+    origin = os.environ.get("AGENT_PILOT_ORIGIN")
+    issuer = os.environ.get("AGENT_PILOT_ISSUER")
+    if origin is None and issuer is None:
+        return ISSUER
+    if (origin, issuer) == (
+        "https://localhost:3210",
+        "https://127.0.0.1:4310",
+    ) and os.environ.get("AGENT_TEST_DB") == "1":
+        return issuer
+    pattern = re.compile(
+        r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}"
+    )
+    _require(origin != issuer)
+    for value in (origin, issuer):
+        _require(
+            value
+            and len(value) <= 261
+            and pattern.fullmatch(value)
+            and not value.endswith(".localhost")
+        )
+    return issuer
+
+
 class AgentClient:
     """Construct once at startup using a private local website registration."""
 
-    def __init__(self, client_id: str, home: Path = Path(".local")):
+    def __init__(
+        self,
+        client_id: str,
+        home: Path = Path(".local"),
+        *,
+        ca_bundle: Path | None = None,
+    ):
         try:
+            self._issuer = _configured_issuer()
+            self._verify = True if ca_bundle is None else str(ca_bundle)
+            _require(bool(self._verify))
             config = _registration(home, client_id)
             callback = config["callback"]
             _require(len(callback) <= 180 and _CALLBACK.fullmatch(callback))
@@ -103,6 +137,7 @@ class AgentClient:
             default_timeout=5,
         )
         client.trust_env = False
+        client.verify = self._verify
         return client
 
     def start(self) -> tuple[str, Transaction]:
@@ -114,7 +149,7 @@ class AgentClient:
         )
         with self._session() as client:
             location, _ = client.create_authorization_url(
-                ISSUER + "/auth",
+                self._issuer + "/auth",
                 state=tx.state,
                 nonce=tx.nonce,
                 prompt="login",
@@ -151,17 +186,19 @@ class AgentClient:
         _require(all(len(v) == 1 for v in params.values()) and "error" not in params)
         _require(
             params["state"] == [tx.state]
-            and params["iss"] == [ISSUER]
+            and params["iss"] == [self._issuer]
             and params["code"][0]
         )
         with self._session() as client:
             client.register_client_auth_method(
                 PrivateKeyJWT(
-                    ISSUER + "/token", alg="ES256", claims={"exp": int(time()) + 60}
+                    self._issuer + "/token",
+                    alg="ES256",
+                    claims={"exp": int(time()) + 60},
                 )
             )
             result = client.fetch_token(
-                ISSUER + "/token",
+                self._issuer + "/token",
                 grant_type="authorization_code",
                 code=params["code"][0],
                 code_verifier=tx.verifier,
@@ -169,7 +206,10 @@ class AgentClient:
             )
         with requests.Session() as http:
             http.trust_env = False
-            response = http.get(ISSUER + "/jwks", timeout=5, allow_redirects=False)
+            http.verify = self._verify
+            response = http.get(
+                self._issuer + "/jwks", timeout=5, allow_redirects=False
+            )
             _require(response.status_code == 200)
             keys = KeySet.import_key_set(response.json())
         token = jwt.decode(result["id_token"], keys, algorithms=["RS256"])
@@ -183,10 +223,10 @@ class AgentClient:
             },
         )
         claims.validate()
-        _require(claims["iss"] == ISSUER and claims["aud"] == self.client_id)
+        _require(claims["iss"] == self._issuer and claims["aud"] == self.client_id)
         _require(
             claims["actor_type"] == "agent"
             and isinstance(claims["sub"], str)
             and claims["sub"].strip()
         )
-        return AgentIdentity(ISSUER, claims["sub"])
+        return AgentIdentity(self._issuer, claims["sub"])

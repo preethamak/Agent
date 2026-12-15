@@ -65,6 +65,33 @@ for (const language of ["python", "java"]) {
         client.finish(response, { ...tx, state: "other" }),
         failure,
       );
+      const pilot = {
+        AGENT_PILOT_ORIGIN: "https://console.pilot.example",
+        AGENT_PILOT_ISSUER: "https://auth.pilot.example",
+      };
+      const hosted = await nativeClient(id, language, home, pilot);
+      const login = await hosted.start();
+      const target = new URL(login.location);
+      assert.equal(
+        target.origin + target.pathname,
+        pilot.AGENT_PILOT_ISSUER + "/auth",
+      );
+      assert.equal(target.searchParams.get("redirect_uri"), callback);
+      // Reject a response from the local issuer before any network access.
+      response.searchParams.set("state", login.transaction.state);
+      await assert.rejects(hosted.finish(response, login.transaction), failure);
+      for (const invalid of [
+        { AGENT_PILOT_ORIGIN: pilot.AGENT_PILOT_ORIGIN },
+        { AGENT_PILOT_ISSUER: pilot.AGENT_PILOT_ISSUER },
+        { ...pilot, AGENT_PILOT_ISSUER: pilot.AGENT_PILOT_ORIGIN },
+        { ...pilot, AGENT_PILOT_ISSUER: "http://auth.pilot.example" },
+        { ...pilot, AGENT_PILOT_ISSUER: "https://auth.pilot.example/path" },
+        { ...pilot, AGENT_PILOT_ISSUER: "https://auth.pilot.example:8443" },
+      ])
+        await assert.rejects(
+          nativeClient(id, language, home, invalid),
+          failure,
+        );
       await chmod(join(home, "websites", id, "client.json"), 0o644);
       await assert.rejects(nativeClient(id, language, home), failure);
     },
