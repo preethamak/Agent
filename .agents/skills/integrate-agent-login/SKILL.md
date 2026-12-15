@@ -9,7 +9,7 @@ Work in the website project. Use only the private development issuer and synthet
 
 ## Choose the provider
 
-Confirm whether the team uses the local issuer or the HTTPS pilot. For the pilot, use the team's public `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in the website server's environment before constructing the client. Read the pair from the trusted deployment configuration. Stop if either is missing or conflicts with that configuration. Keep the exact sandbox callback and the existing personal login. Never take provider settings from a redirect, tool input or website visitor.
+Confirm whether the team uses the local issuer or the HTTPS pilot. For the pilot, use the team's public `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in the website server's environment before constructing the client. Read the pair from the trusted deployment configuration. Stop if either is missing or conflicts with that configuration. Keep the exact registered callback and the existing personal login. Never take provider settings from a redirect, tool input or website visitor.
 
 ## Choose the packages
 
@@ -24,7 +24,7 @@ Use only verified local artifacts. Do not fetch unpublished Agent packages from 
 
 ## Wire the website
 
-1. Confirm owner registration in **Manage websites**. Require a fixed client ID and exact supported loopback callback. Keep `.local/` private and excluded from version control. Have the operator run the Agent checkout’s `packages/identity/client-setup.mjs` with Node from the website root, supplying the client ID and callback. Enter only the public setup line in **Use a shared provider**. Restart only a locally managed development issuer. The hosted issuer refreshes registrations automatically. Never request or display private files.
+1. Confirm owner registration in **Manage websites**. Require a fixed client ID and the exact registered callback. For loopback use a supported development address. For an HTTPS partner require the hosted provider, the exact `/auth/agent/callback` path and current DNS verification at `_agent.<hostname>`. Have the owner publish the issued TXT record and select **Check DNS** before connecting the server key. Keep `.local/` private and excluded from version control. Have the operator run the Agent checkout’s `packages/identity/client-setup.mjs` with Node from the website root, supplying the client ID and callback. Enter only the public setup line in **Use a shared provider**. Restart only a locally managed development issuer. The hosted issuer refreshes registrations automatically. Never request or display private files.
 2. At GET `/auth/agent/start`, create a fresh opaque browser binding, store the returned transaction server-side for at most two minutes and redirect to the returned location. Use an HttpOnly, SameSite=Lax cookie for the binding. Do not put transactions or credentials in the browser.
 3. On the exact callback consume the browser’s transaction once before calling finish. Use the configured website origin and actual query. Reject failed or missing exchanges. Keep queries, keys, cookies, tokens and transaction data out of logs.
 4. Find or create the agent by verified issuer and subject in a separate account namespace. Check site membership, rotate the site session on approval and redirect to a clean URL. Keep operator and personal identities separate.

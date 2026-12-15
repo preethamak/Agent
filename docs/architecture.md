@@ -29,9 +29,15 @@ The single-site launch script resolves an active registration once, constructs t
 
 In single-site mode, Fieldnotes and the issuer use separate HTTP origins in one local launch process. The example cannot register external domains or serve as proof of a partner deployment. The configuration export includes no secret. External integration needs independent credential provisioning, host verification, HTTPS, durable issuer state and a review of the agent profile.
 
+### Hosted HTTPS callbacks
+
+The hosted pilot adds a separate proof of control over the exact hostname. The website owner publishes a one-time TXT record at `_agent.<hostname>`. The console asks a fixed DNS resolver for that name. It checks workspace ownership again after the lookup and binds the result to the original, unexpired challenge. A pending claim does not reserve the host. A successful claim reserves it across workspaces, including after disablement, to preserve the account boundary.
+
+The `active_agent_sites` view requires current DNS verification and a bound public client key for HTTPS sites. Registration, runtime pairing and access remain workspace-scoped. Verification expires after 30 days. A renewal challenge leaves the current verification in effect until its original deadline or successful renewal. The partner manages its own application sessions. See [website setup](website-packages.md#connect-to-the-hosted-pilot).
+
 ### Shared development issuer
 
-The [two-site setup](shared-provider.md) separates registration from process startup. A website generates its own P-256 key. It signs a versioned setup message containing the registered client ID, exact callback and public key. The authenticated workspace owner approves this public proof. This verifies key possession only. External callbacks remain disabled.
+The [two-site setup](shared-provider.md) separates registration from process startup. A website generates its own P-256 key. It signs a versioned setup message containing the registered client ID, exact callback and public key. The authenticated workspace owner approves this public proof. This proves key possession. The local development issuer serves loopback registrations only.
 
 PostgreSQL binds the public key and records who approved it and when. A registration accepts one key and the key remains reserved after disablement. Website client keys have no reset or replacement flow yet. The legacy demo's temporary secret cannot be used once the website is connected. The issuer loads public client information at boot and rechecks site status and method at lookup, confirmation and code exchange.
 

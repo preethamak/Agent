@@ -1,5 +1,7 @@
 # Register and exercise a development website
 
+For an HTTPS site on your own domain, follow [partner website setup](website-packages.md#connect-to-the-hosted-pilot).
+
 This walkthrough uses an isolated example called Fieldnotes. Use synthetic accounts in a private Linux Codespace. The owner console runs on private port 3000. The issuer and journal listen only on loopback inside the Codespace. Keep these ports private. The browser that visits the journal runs there too.
 
 To keep two sites online together, use the [shared provider guide](shared-provider.md). The single-site launcher below is for registrations without a connected key.

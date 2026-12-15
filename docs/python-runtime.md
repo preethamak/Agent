@@ -98,5 +98,5 @@ To enable the reference tasks, append `--examples` to the argument list. This ad
 
 - The owner controls enrollment and revocation outside MCP. The client identifier selects a registered site from the installation's own list. The issuer supplies the exact callback. No signing input, key file, operator login or callback comes from an MCP tool caller.
 - The Python installation file contains private key material under the ignored local installation directory. Keep the entire directory private. Use a new enrollment when changing installations. Never copy the Node identity file.
-- Issuer, websites and runtime share a development OS account. This is a local reference setup. External domains, managed keys, remote browser handoff and independent partner deployments are still pending.
+- The local examples share a development OS account. In the [hosted pilot](website-packages.md#connect-to-the-hosted-pilot), a verified HTTPS website can run separately. The runtime still launches its own browser locally. Independent partner deployments remain unverified.
 - A cancelled call closes its local browser context. Cancellation does not undo a change already saved by a website. If a save is unconfirmed, inspect the website before retrying.

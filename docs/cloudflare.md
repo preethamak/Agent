@@ -2,7 +2,7 @@
 
 The operator console runs on one Worker and the OpenID Connect issuer on a separate Worker. Both use the same PostgreSQL registry over Hyperdrive. The operator signs in with a passkey. A paired agent signs in to a registered sandbox with its own installation key. A site decides whether the resulting agent account may save work. No tunnel or running Codespace is required for the hosted provider.
 
-**Scope.** The hosted path supports Node and Python MCP installations with registered loopback websites using the Node, Python or Java website SDK. Run the website, its browser and the agent on the same computer. The two websites retain their own SQLite data. The HTTPS tests exercise the installed website packages and a Codex app-server host over stdio. Public website callbacks and self-service external domain enrollment remain closed. Use synthetic data in a small, restricted pilot.
+**Scope.** Node and Python MCP installations can sign in to registered loopback apps and verified HTTPS websites using the Node, Python or Java website SDK. Keep loopback apps on the browser's computer. A partner server keeps its own private key, accounts and application data. See [website setup](website-packages.md#connect-to-the-hosted-pilot) for the TXT record and callback requirements. Keep the pilot restricted to approved agents in the same workspace and synthetic data.
 
 ## Rehearse without an account
 
@@ -24,7 +24,7 @@ npm run check:pilot
 ## Prepare the environment
 
 1. Pick permanent, distinct HTTPS origins for the web app and issuer in a Cloudflare zone you control. Passkeys use the operator hostname. Website accounts use the exact issuer and subject. Moving either host later can interrupt access. Check for existing DNS records and routes before claiming the names.
-2. Use a dedicated empty PostgreSQL database with TLS, a migration owner and a separate application role. Use the provider's secure connection settings. From an authenticated migration shell on this database, run the seven migrations in order. Each file owns its transaction. Stop on the first error.
+2. Use a dedicated empty PostgreSQL database with TLS, a migration owner and a separate application role. Use the provider's secure connection settings. From an authenticated migration shell on this database, run all migrations in order, including migration 008 for partner websites. Each file owns its transaction. Stop on the first error.
 
 ```sh
 for migration in packages/registry/migrations/*.sql; do
@@ -32,7 +32,7 @@ for migration in packages/registry/migrations/*.sql; do
 done
 ```
 
-3. Allow the runtime role to connect, use the schema, read and change application records, and use the required sequences. Keep schema ownership with the migration role. Connect Hyperdrive to the database using the runtime role and its direct database endpoint. **Disable [query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)** for this binding. Session status and revocations must be fresh. Hyperdrive provides pooling and requires a separate database.
+3. Allow the runtime role to connect, use the schema, read and change application records, and use the required sequences. Include SELECT on the `active_agent_sites` view. Keep schema ownership with the migration role. Connect Hyperdrive to the database using the runtime role and its direct database endpoint. **Disable [query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)** for this binding. Session status and revocations must be fresh. Hyperdrive provides pooling and requires a separate database.
 4. Set the three public deployment parameters together in the build shell. Use the actual origins without paths or trailing slashes. Keep the Hyperdrive ID in the build environment. The website and runtime need only the first two values.
 
 ```sh

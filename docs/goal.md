@@ -130,11 +130,17 @@ Each case starts with one agent and a Node installation. Two visits to each webs
 
 These are automated integration results on the project's sandbox websites. Codex calls are scripted. Independent builder adoption, unaided agent completion and Cloudflare Free capacity remain open.
 
+## Verified HTTPS website setup
+
+- A workspace owner can register a canonical HTTPS callback, publish a single-use TXT record for that exact host, and connect a website key. A pending claim cannot accept sign-ins. The 24-hour DNS challenge can be replaced. Ownership lasts 30 days and can be renewed.
+- The partner browser test runs the website over TLS with the Node, Python and Java SDKs in separate runs. Each run uses clean browser contexts and a second installation of the same agent through Python MCP. The journal advances from zero to four saved revisions. The test also checks the mobile enrollment screen and disables the website.
+- The TLS server, DNS response and issuer are test fixtures under our control. The test demonstrates continuity within one workspace. An external builder, real DNS propagation, a free-tier deployment and unaided agent completion are still unverified.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify that both Workers stay inside the free CPU and database quotas, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
 
-1. Isolate staging and production configuration. Rehearse the managed signer against a real staging key service with monitoring, recovery and rollback checks. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
+1. Isolate staging and production configuration. Rehearse the managed signer against a real staging key service with monitoring, recovery and rollback checks. Verify a real TXT record, renewal, access expiry and deactivation on a restricted HTTPS deployment before inviting external teams.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
 3. Repeat the two-runtime test with independently maintained websites. Measure unaided completion separately from scripted host calls. Retain the invite-only, returning-account and account isolation tests.
 
