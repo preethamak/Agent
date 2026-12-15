@@ -71,6 +71,34 @@ def _registration(home: Path, client_id: str):
     return config
 
 
+def partner_origin(callback):
+    suffix = "/auth/agent/callback"
+    if (
+        not isinstance(callback, str)
+        or len(callback) > 180
+        or not callback.endswith(suffix)
+    ):
+        return None
+    origin = callback.removesuffix(suffix)
+    if not re.fullmatch(
+        r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", origin
+    ):
+        return None
+    labels = origin.removeprefix("https://").split(".")
+    if labels[-1] in {
+        "localhost",
+        "internal",
+        "local",
+        "test",
+        "invalid",
+        "example",
+        "onion",
+        "arpa",
+    } or any(label.startswith("xn--") for label in labels):
+        return None
+    return origin
+
+
 def _configured_issuer():
     """Use startup configuration only, never the incoming request."""
     origin = os.environ.get("AGENT_PILOT_ORIGIN")
@@ -112,13 +140,16 @@ class AgentClient:
             _require(bool(self._verify))
             config = _registration(home, client_id)
             callback = config["callback"]
-            _require(len(callback) <= 180 and _CALLBACK.fullmatch(callback))
-            url = urlsplit(callback)
-            _require(
-                url.port >= 1024
-                and url.path
-                not in {"/workspace", "/auth/agent/start", "/pending", "/logout"}
-            )
+            if partner_origin(callback):
+                _require(self._issuer.startswith("https://"))
+            else:
+                _require(len(callback) <= 180 and _CALLBACK.fullmatch(callback))
+                url = urlsplit(callback)
+                _require(
+                    url.port >= 1024
+                    and url.path
+                    not in {"/workspace", "/auth/agent/start", "/pending", "/logout"}
+                )
             self._key = ECKey.import_key(config["pem"])
             _require(self._key.curve_name == "P-256" and self._key.is_private)
             self.client_id = client_id

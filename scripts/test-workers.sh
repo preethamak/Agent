@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 unset AGENT_PILOT_ORIGIN AGENT_PILOT_ISSUER AGENT_PILOT_HYPERDRIVE AGENT_TEST_HTTPS AGENT_TEST_TLS_PIN
 npm run build:workers
 bash scripts/check-worker.sh
-AGENT_TEST_HTTPS=1 bash scripts/check-worker.sh tests/provider.spec.mjs
+AGENT_TEST_HTTPS=1 bash scripts/check-worker.sh tests/provider.spec.mjs tests/partner.spec.mjs

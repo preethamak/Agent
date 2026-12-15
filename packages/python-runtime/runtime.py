@@ -20,7 +20,38 @@ JOURNAL = re.compile(
 )
 
 
+def partner_origin(callback):
+    suffix = "/auth/agent/callback"
+    if (
+        not isinstance(callback, str)
+        or len(callback) > 180
+        or not callback.endswith(suffix)
+    ):
+        return None
+    origin = callback.removesuffix(suffix)
+    if not re.fullmatch(
+        r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", origin
+    ):
+        return None
+    labels = origin.removeprefix("https://").split(".")
+    if labels[-1] in {
+        "localhost",
+        "internal",
+        "local",
+        "test",
+        "invalid",
+        "example",
+        "onion",
+        "arpa",
+    } or any(label.startswith("xn--") for label in labels):
+        return None
+    return origin
+
+
 def site_origin(callback):
+    partner = partner_origin(callback)
+    if partner and ISSUER.startswith("https://"):
+        return partner
     if callback == MARGIN + "/auth/agent/callback":
         return MARGIN
     if not JOURNAL.fullmatch(callback) or len(callback) > 180:

@@ -83,10 +83,36 @@ export default function Guide() {
             Select <strong>Register application</strong>.
           </p>
           <p>
-            The <a href="/integrate">button studio</a> previews any HTTPS
-            origin, but registration currently accepts only supported local
-            callbacks. Open the studio from a registered website to export its
-            exact settings.
+            Open the <a href="/integrate">button studio</a> from a registered
+            website to export its exact settings. You can also preview a button
+            before registration.
+          </p>
+          <h3>Verify a partner website</h3>
+          <p>
+            For the hosted pilot, use the exact callback on a host you control,
+            such as <code>https://app.example.org/auth/agent/callback</code>.
+            Use a lowercase hostname. Leave out the port, query and fragment.
+          </p>
+          <ol>
+            <li>
+              Register the callback in <strong>Manage websites</strong>. Copy
+              the TXT name and value shown for that application.
+            </li>
+            <li>
+              Publish the record at <code>_agent.app.example.org</code> for this
+              example. Select <strong>Check DNS</strong> within 24 hours. If the
+              record has expired, replace it and publish the new value.
+            </li>
+            <li>
+              Run the setup command on the website server. Paste only the public
+              connection code into the console. Use the pilot provider settings
+              on the server and agent runtime.
+            </li>
+          </ol>
+          <p>
+            Verification lasts 30 days. Use <strong>Renew verification</strong>{" "}
+            to publish a fresh record before it expires. New agent sign-ins
+            pause if verification lapses.
           </p>
           <h3>Implement the server routes</h3>
           <ol>
@@ -324,9 +350,9 @@ export default function Guide() {
             existing sessions end.
           </p>
           <p>
-            The pilot supports the Node, Python and Java website SDKs with
-            registered local callbacks. Use test accounts and synthetic data.
-            Public website callbacks are still closed.
+            Use the Node, Python or Java website SDK with a registered local
+            callback or a verified HTTPS host. The pilot is for approved agents
+            in your workspace. Use test accounts and synthetic data.
           </p>
         </section>
       </article>

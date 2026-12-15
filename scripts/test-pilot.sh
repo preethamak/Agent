@@ -14,7 +14,7 @@ export AGENT_TEST_HTTPS=1 AGENT_TEST_SDK=1 AGENT_SECOND_RUNTIME=python
 # Each run gets a new database, browser contexts, TLS certificate and installation keys.
 for sdk in node python java; do
   echo "HTTPS | Fieldnotes $sdk | Margin Node | Node and Python MCP installations"
-  AGENT_WEBSITE_SDK="$sdk" bash scripts/check-worker.sh tests/provider.spec.mjs
+  AGENT_WEBSITE_SDK="$sdk" bash scripts/check-worker.sh tests/provider.spec.mjs tests/partner.spec.mjs
 done
 echo "HTTPS | Fieldnotes and Margin Node | Node and Codex app-server with Python MCP"
 AGENT_MCP_HOST=codex bash scripts/check-worker.sh tests/provider.spec.mjs

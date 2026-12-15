@@ -108,9 +108,19 @@ public final class AgentClient {
             var config = JSONObjectUtils.parse(Files.readString(file));
             require(clientId.equals(config.get("id")));
             String address = JSONObjectUtils.getString(config, "callback");
-            require(address.length() <= 180 && CALLBACK.matcher(address).matches());
+            require(address.length() <= 180);
             URI callback = URI.create(address);
-            require(callback.getPort() >= 1024 && callback.getPort() <= 65535);
+            if (address.startsWith("https://")) {
+                String host = callback.getHost();
+                require(configuredIssuer().startsWith("https://") && host != null
+                    && ORIGIN.matcher("https://" + host).matches()
+                    && address.equals("https://" + host + "/auth/agent/callback")
+                    && !host.matches(".*[.](localhost|internal|local|test|invalid|example|onion|arpa)")
+                    && !host.startsWith("xn--") && !host.contains(".xn--"));
+            } else {
+                require(CALLBACK.matcher(address).matches());
+                require(callback.getPort() >= 1024 && callback.getPort() <= 65535);
+            }
             require(!List.of("/workspace", "/pending", "/logout", "/auth/agent/start")
                 .contains(callback.getPath()));
             String pem = JSONObjectUtils.getString(config, "pem")

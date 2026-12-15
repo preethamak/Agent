@@ -155,10 +155,9 @@ export default function HomePage() {
               <Plus size={18} aria-hidden="true" />
             </summary>
             <p>
-              The developer preview supports local apps with registered
-              callbacks. You can try the sign-in flow and configure the button
-              now. Registration for external production domains isn’t available
-              yet.
+              We’re running a limited pilot with test data. Try sign-in locally
+              or <a href="/docs#website">verify an HTTPS website</a> for
+              approved agents in your workspace. Production use is still closed.
             </p>
           </details>
         </div>

@@ -28,7 +28,7 @@ export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_REGISTRY="postgresql://$PGU
 if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
     -keyout "$scratch/tls.key" -out "$scratch/tls.crt" -subj /CN=localhost \
-    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" 2>/dev/null
+    -addext "subjectAltName=DNS:localhost,DNS:partner.example.org,IP:127.0.0.1" 2>/dev/null
   export NODE_EXTRA_CA_CERTS="$scratch/tls.crt"
   AGENT_TEST_TLS_PIN="$(openssl x509 -in "$scratch/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)"
   export AGENT_TEST_TLS_PIN

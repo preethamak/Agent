@@ -44,6 +44,64 @@ function CopyLine({ value, label }: { value: string; label: string }) {
   );
 }
 
+function DomainProof({
+  domain,
+  busy,
+  run,
+}: {
+  domain: NonNullable<Site["domain"]>;
+  busy: boolean;
+  run: (action: "verify" | "renew") => void;
+}) {
+  const date = (s: string) => s.slice(0, 16).replace("T", " ") + " UTC";
+  return (
+    <div className="ws-dns">
+      <h3>
+        <Globe />
+        {domain.verified
+          ? "Domain verified"
+          : domain.verifiedUntil
+            ? "Verification expired"
+            : "Verify domain ownership"}
+      </h3>
+      {domain.verified && domain.verifiedUntil && (
+        <p>
+          Verified until {date(domain.verifiedUntil)}. Renew before this time to
+          keep sign-in available.
+        </p>
+      )}
+      {domain.value && domain.challengeUntil ? (
+        <>
+          <p>
+            Add one TXT record at your DNS provider. Use the full record name
+            below, or just the part before your zone if the provider adds it
+            automatically.
+          </p>
+          <h3>TXT record name</h3>
+          <CopyLine value={domain.record} label="TXT record name" />
+          <h3>TXT value</h3>
+          <CopyLine value={domain.value} label="TXT value" />
+          <p>
+            Record expires {date(domain.challengeUntil)}. DNS changes can take a
+            few minutes.
+          </p>
+          <button
+            type="button"
+            className="ws-primary"
+            disabled={busy}
+            onClick={() => run("verify")}
+          >
+            Check DNS
+          </button>
+        </>
+      ) : null}
+      <button type="button" disabled={busy} onClick={() => run("renew")}>
+        {domain.value ? "Replace TXT record" : "Renew verification"}
+      </button>
+    </div>
+  );
+}
+
 function ProviderSetup({
   pilotCommand,
   site,
@@ -57,6 +115,26 @@ function ProviderSetup({
 }) {
   const [proof, setProof] = useState("");
   const [invalid, setInvalid] = useState(false);
+  if (site.provisioned && site.domain)
+    return (
+      <>
+        <h3>Website key connected</h3>
+        {pilotCommand ? (
+          <>
+            <p>
+              Set these public origins on the website server and the approved
+              agent runtime. Keep the private key on the server.
+            </p>
+            <CopyLine value={pilotCommand} label="provider configuration" />
+          </>
+        ) : (
+          <p>
+            Use the HTTPS provider deployment for partner sign-in. The local
+            issuer only serves local websites.
+          </p>
+        )}
+      </>
+    );
   if (site.provisioned)
     return (
       <>
@@ -90,7 +168,7 @@ function ProviderSetup({
     );
   return (
     <>
-      {!pilotCommand && (
+      {!pilotCommand && !site.domain && (
         <>
           <h3>
             <Terminal /> Try the local example
@@ -109,12 +187,14 @@ function ProviderSetup({
           />
         </>
       )}
-      <details className="ws-shared">
+      <details className="ws-shared" open={site.domain ? true : undefined}>
         <summary>Use a shared provider</summary>
         <p>
-          {pilotCommand
-            ? "Run this from the project root on the computer that will host the sandbox website. Only the public setup code belongs here."
-            : "Run multiple websites at once. Stop any single-site demo first. Run this command from the project root on the website server."}
+          {site.domain
+            ? "Run this in the provider checkout on your website server. Keep the key there and paste only the public setup code."
+            : pilotCommand
+              ? "Run this from the project root on the computer that will host the sandbox website. Only the public setup code belongs here."
+              : "Run multiple websites at once. Stop any single-site demo first. Run this command from the project root on the website server."}
         </p>
         <CopyLine
           value={"npm run client:setup -- " + site.id + " " + site.callback}
@@ -159,7 +239,9 @@ function ProviderSetup({
           )}
           <p id="ws-proof-hint">
             Only use output from your own server. The private key stays there.
-            Connecting permanently replaces this site’s single-site demo.
+            {site.domain
+              ? "Use a separate key for each website."
+              : "Connecting permanently replaces this site’s single-site demo."}
           </p>
           <button className="ws-primary" disabled={busy}>
             {busy ? "Connecting…" : "Connect website"}
@@ -209,7 +291,7 @@ export function SiteManager({
     setNotice("");
     requestAnimationFrame(() => title.current?.focus());
   }
-  async function submit(proof?: string) {
+  async function submit(proof?: string, domainAction?: "verify" | "renew") {
     if (busy) return;
     if (!site && !checked.ok) {
       setError(checked.message);
@@ -223,9 +305,11 @@ export function SiteManager({
       const result = await updateWebsite(
         workspace,
         site
-          ? proof !== undefined
-            ? { action: "provision", id: site.id, proof }
-            : { action: "disable", id: site.id }
+          ? domainAction
+            ? { action: domainAction, id: site.id }
+            : proof !== undefined
+              ? { action: "provision", id: site.id, proof }
+              : { action: "disable", id: site.id }
           : { action: "register", input: { name, callback } },
       );
       if (!result.sites) {
@@ -233,7 +317,7 @@ export function SiteManager({
         return;
       }
       const changed = result.sites.find((s) =>
-        site ? s.id === site.id : s.callback === callback,
+        site ? s.id === site.id : s.callback === callback && !s.disabled,
       );
       if (!changed) throw new Error("Reload");
       setSites(result.sites);
@@ -241,11 +325,19 @@ export function SiteManager({
       setName("");
       setCallback(nextCallback(result.sites));
       setNotice(
-        proof !== undefined
-          ? "Website connected. Restart the provider to load this website."
-          : site
-            ? "Website disabled. New sign-ins are blocked."
-            : "Website registered. Pair a runtime to grant access.",
+        domainAction === "verify"
+          ? "Domain verified. You can remove the TXT record."
+          : domainAction === "renew"
+            ? "Use the new TXT value shown below."
+            : !site && changed.domain
+              ? "Add the DNS record below to verify this website."
+              : proof !== undefined
+                ? pilotCommand || changed.domain
+                  ? "Website connected. Pair an installation for this site."
+                  : "Website connected. Restart the provider to load this website."
+                : site
+                  ? "Website disabled. New sign-ins are blocked."
+                  : "Website registered. Pair a runtime to grant access.",
       );
     } catch {
       setError(
@@ -268,10 +360,10 @@ export function SiteManager({
       <main>
         <div className="ws-top">
           <h1>Websites</h1>
-          <span>Development</span>
+          <span>{site?.domain ? "Partner pilot" : "Development"}</span>
         </div>
         <p>
-          Register a local application to accept sign-ins from approved agents.
+          Register an HTTPS website or a local application for approved agents.
         </p>
         <div className={sites.length ? "ws-grid" : "ws-grid ws-first"}>
           <aside aria-label="Workspace websites">
@@ -301,9 +393,11 @@ export function SiteManager({
                       {s.sector}
                       {s.disabled
                         ? " · Disabled"
-                        : s.provisioned
-                          ? " · Connected"
-                          : ""}
+                        : s.domain && !s.domain.verified
+                          ? " · Verify DNS"
+                          : s.provisioned
+                            ? " · Connected"
+                            : ""}
                     </small>
                   </span>
                 </button>
@@ -380,11 +474,12 @@ export function SiteManager({
                 <p id="ws-help">
                   {callback === marginCallback
                     ? "Margin uses this fixed local address for human passkeys and agent sign-in."
-                    : "Enter the exact return address. Use a separate host from 127.0.0.4 to 127.0.0.99 for each site."}
+                    : "For a partner website, use https://your-host/auth/agent/callback. Local examples use a distinct host from 127.0.0.4 to 127.0.0.99."}
                 </p>
                 <div className="ws-note">
                   Each site gets a separate agent identity. The host and
-                  callback are permanent. External domains aren’t available yet.
+                  callback are permanent. HTTPS websites need a DNS TXT record
+                  and a server key before they can accept sign-ins.
                 </div>
                 {error && <p role="alert">{error}</p>}
                 <button className="ws-primary" disabled={busy}>
@@ -399,34 +494,46 @@ export function SiteManager({
                 <CopyLine value={site.callback} label="callback URL" />
                 {site.disabled ? (
                   <div className="ws-note">
-                    Disabled. The host stays reserved to protect the original
-                    site’s accounts.
+                    {site.domain && !site.domain.verifiedUntil
+                      ? "Claim closed. No host was reserved."
+                      : "Disabled. The host stays reserved to protect the original site’s accounts."}
                   </div>
                 ) : (
                   <>
-                    <ProviderSetup
-                      pilotCommand={pilotCommand}
-                      site={site}
-                      busy={busy}
-                      connect={(proof) => submit(proof)}
-                    />
-                    {site.provisioned && site.callback !== marginCallback && (
-                      <>
-                        <h3>Agent sign-in</h3>
-                        <p>
-                          Pair a runtime with {site.name} selected. Use its
-                          installation ID to save a journal revision.
-                        </p>
-                        <CopyLine
-                          value={
-                            "npm run site:visit -- " +
-                            site.id +
-                            " <installation-id>"
-                          }
-                          label="agent visit command"
-                        />
-                      </>
+                    {site.domain && (
+                      <DomainProof
+                        domain={site.domain}
+                        busy={busy}
+                        run={(action) => void submit(undefined, action)}
+                      />
                     )}
+                    {(!site.domain || site.domain.verified) && (
+                      <ProviderSetup
+                        pilotCommand={pilotCommand}
+                        site={site}
+                        busy={busy}
+                        connect={(proof) => submit(proof)}
+                      />
+                    )}
+                    {!site.domain &&
+                      site.provisioned &&
+                      site.callback !== marginCallback && (
+                        <>
+                          <h3>Agent sign-in</h3>
+                          <p>
+                            Pair a runtime with {site.name} selected. Use its
+                            installation ID to save a journal revision.
+                          </p>
+                          <CopyLine
+                            value={
+                              "npm run site:visit -- " +
+                              site.id +
+                              " <installation-id>"
+                            }
+                            label="agent visit command"
+                          />
+                        </>
+                      )}
                     {site.callback === marginCallback && (
                       <>
                         <h3>Personal sign-in</h3>
@@ -455,9 +562,12 @@ export function SiteManager({
                       <a href={"/integrate?client=" + site.id}>
                         Open integration studio <ArrowUpRight />
                       </a>
-                      <a href="/console">
-                        Pair a runtime <ArrowUpRight />
-                      </a>
+                      {(!site.domain ||
+                        (site.domain.verified && site.provisioned)) && (
+                        <a href="/console">
+                          Pair a runtime <ArrowUpRight />
+                        </a>
+                      )}
                     </div>
                     <div className="ws-retire">
                       {confirm ? (

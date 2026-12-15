@@ -46,4 +46,7 @@ def browser_args():
     pin = os.environ.get("AGENT_TEST_TLS_PIN", "")
     if not re.fullmatch(r"[A-Za-z0-9+/]{43}=", pin):
         raise ValueError("Missing test certificate pin")
-    return ["--ignore-certificate-errors-spki-list=" + pin]
+    return [
+        "--ignore-certificate-errors-spki-list=" + pin,
+        "--host-resolver-rules=MAP partner.example.org:443 127.0.0.1:4456",
+    ]

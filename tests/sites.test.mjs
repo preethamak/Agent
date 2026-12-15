@@ -71,6 +71,25 @@ function bind(site) {
   };
 }
 
+test("Disabling a website while its DNS record is fetched cancels verification", async (t) => {
+  const a = await owner(t);
+  const [site] = await a.manage(
+    partner("pending-" + randomUUID() + ".example.org"),
+  );
+  let disabled = false;
+  const dns = new SiteStore(db, async () => {
+    await a.manage({ action: "disable", id: site.id });
+    disabled = true;
+    return true;
+  });
+  await assert.rejects(
+    dns.manage(a.session, a.workspace, { action: "verify", id: site.id }),
+    /changed or expired/,
+  );
+  assert.equal(disabled, true);
+  assert.equal(await sites.active(site.id), null);
+});
+
 test("An HTTPS site needs fresh exact DNS proof and a separate signing key", async (t) => {
   const a = await owner(t),
     b = await owner(t);

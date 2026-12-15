@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { connect } from "@agent/identity";
@@ -24,6 +25,7 @@ export async function createJournal({
 }
 
 export function journalServer({
+  tls,
   auth,
   signInLink = '<a href="/auth/agent/start">Continue with Agent</a>',
   callback,
@@ -56,7 +58,7 @@ export function journalServer({
   }, 60000);
   sweep.unref();
 
-  const server = createServer(async (req, res) => {
+  const handle = async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Referrer-Policy", "same-origin");
@@ -93,7 +95,12 @@ export function journalServer({
     const cookie = (name, value, age = 120) =>
       res.appendHeader(
         "Set-Cookie",
-        name + "=" + value + "; HttpOnly; Path=/; SameSite=Lax; Max-Age=" + age,
+        name +
+          "=" +
+          value +
+          "; HttpOnly; Path=/; SameSite=Lax; Max-Age=" +
+          age +
+          (tls ? "; Secure" : ""),
       );
     if (req.headers.host !== host) return reject();
     const cookies = Object.fromEntries(
@@ -166,8 +173,9 @@ export function journalServer({
     } catch {
       return reject();
     }
-  });
-  server.on("close", () => {
+  };
+  const server = tls ? createSecureServer(tls, handle) : createServer(handle);
+  server.once("close", () => {
     clearInterval(sweep);
     db.close();
   });

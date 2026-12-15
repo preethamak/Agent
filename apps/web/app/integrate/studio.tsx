@@ -17,6 +17,22 @@ import {
 
 import { AgentMark, markPath } from "../agent-mark";
 
+function setupStatus(site?: Site, issuer?: string) {
+  if (!site)
+    return "Design your button, try the sign-in flow and copy the HTML or React component for your app.";
+  if (!site.domain)
+    return "Preview the button with your registered development settings.";
+  if (!site.domain.verified)
+    return site.domain.verifiedUntil
+      ? "Sign-in is paused. Renew domain verification in Manage websites."
+      : "Preview only. Verify the TXT record in Manage websites before connecting your server.";
+  if (!site.provisioned)
+    return "Domain verified. Connect your website key in Manage websites to enable agent pairing.";
+  if (!issuer)
+    return "Domain and key verified. Use the hosted provider to sign in to an HTTPS website.";
+  return "Domain and key verified. Pair an installation in the console to try sign-in.";
+}
+
 export default function Studio({
   issuer,
   registered,
@@ -72,10 +88,13 @@ export default function Studio({
               ...(registered
                 ? {
                     client_id: registered.id,
-                    issuer: issuer ?? "http://127.0.0.1:4310",
-                    token_endpoint_auth_method: registered.provisioned
-                      ? "private_key_jwt"
-                      : "client_secret_post",
+                    issuer:
+                      issuer ??
+                      (registered.domain ? undefined : "http://127.0.0.1:4310"),
+                    token_endpoint_auth_method:
+                      registered.domain || registered.provisioned
+                        ? "private_key_jwt"
+                        : "client_secret_post",
                     environment: registered.environment,
                   }
                 : {}),
@@ -123,11 +142,7 @@ export default function Studio({
       <main className="frame">
         <div className="intro">
           <h1>Continue with Agent</h1>
-          <p className="muted">
-            {registered
-              ? "Preview the button with your registered development settings."
-              : "Design your button, try the sign-in flow and copy the HTML or React component for your app."}
-          </p>
+          <p className="muted">{setupStatus(registered, issuer)}</p>
           <a
             className="inline-flex mt-3 font-semibold text-sm items-center gap-1 underline underline-offset-4"
             href={owner ? "/websites" : "/console"}
@@ -169,9 +184,11 @@ export default function Studio({
             />
             <p id="url-help" className={origin ? "help" : "help error"}>
               {registered
-                ? "Registered development site · Read only"
+                ? registered.domain
+                  ? "Registered HTTPS website · Read only"
+                  : "Registered development site · Read only"
                 : origin
-                  ? "Preview only. Registration is limited to local apps."
+                  ? "Preview only. Register your website and verify its host in the console."
                   : "Enter an HTTPS origin without a path, such as https://app.example"}
             </p>
             <fieldset>
@@ -279,7 +296,7 @@ export default function Studio({
               <li>
                 {registered
                   ? "Select Settings for the client ID and exact callback. Keep client credentials on your server."
-                  : "Use the console to register a local app and its exact callback URL."}
+                  : "Register the exact callback in the console to connect your website."}
               </li>
               <li>
                 Add the button and implement the server-side start route with

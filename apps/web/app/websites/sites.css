@@ -280,6 +280,15 @@
   text-underline-offset: 3px;
 }
 
+.ws-dns {
+  border-block: 1px solid var(--line, #dedde2);
+  margin-block: 24px;
+  padding-block: 0 18px;
+  overflow-wrap: anywhere;
+}
+.ws-dns > button {
+  margin: 10px 12px 0 0;
+}
 .ws-shared {
   margin-top: 20px;
   padding: 0 16px;

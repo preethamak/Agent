@@ -1,6 +1,6 @@
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { join, resolve } from "node:path";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { tlsOptions } from "./worker-tls.mjs";
 
 if (process.env.AGENT_TEST_HTTPS !== "1" || !process.env.AGENT_TEST_SOCKET)
@@ -16,6 +16,28 @@ const mf = new Miniflare(
     port: 3210,
     inspectorPort: 0,
     ...tlsOptions(),
+    // Only the isolated rehearsal handles this reserved hostname. No
+    // public DNS or partner site is contacted by the integration test.
+    outboundService: async (request) => {
+      const url = new URL(request.url);
+      const record = "_agent.partner.example.org";
+      if (
+        url.origin !== "https://cloudflare-dns.com" ||
+        url.pathname !== "/dns-query" ||
+        url.searchParams.get("name") !== record ||
+        url.searchParams.get("type") !== "TXT"
+      )
+        return new Response("Unconfigured test target", { status: 404 });
+      const value = readFileSync(
+        join(process.env.AGENT_TEST_SOCKET, "partner.txt"),
+        "utf8",
+      );
+      return Response.json({
+        Status: 0,
+        TC: false,
+        Answer: [{ name: record + ".", type: 16, data: JSON.stringify(value) }],
+      });
+    },
     modulesRoot: bundle,
     modules: ["index.mjs", ...files].map((path) => ({
       type: "ESModule",
