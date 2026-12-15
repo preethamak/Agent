@@ -1,16 +1,14 @@
 import { resolve, join } from "node:path";
 import { protocolStore } from "../apps/issuer/protocol-store.mjs";
-import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
-import { loadSchedule } from "../apps/issuer/local-schedule.mjs";
+import {
+  issuerStorageKey,
+  loadSchedule,
+} from "../apps/issuer/local-schedule.mjs";
 import { Registry } from "@agent/registry";
 import { SiteStore } from "@agent/registry/sites";
 import { issuerHandler, issuer } from "../apps/issuer/fixture.mjs";
-import {
-  testing,
-  home,
-  localFile,
-} from "../packages/identity/development-files.mjs";
+import { testing, home } from "../packages/identity/development-files.mjs";
 import { listenLocal } from "./listen-local.mjs";
 
 export async function startIssuer(now = Date.now) {
@@ -30,11 +28,7 @@ export async function startIssuer(now = Date.now) {
       jwks: { keys: [key] },
     }));
     const directory = join(home, "issuer");
-    const encoded = await localFile(directory, "state.key", () =>
-      randomBytes(32).toString("base64url"),
-    );
-    const secret = Buffer.from(encoded, "base64url");
-    if (secret.toString("base64url") !== encoded) throw new Error();
+    const secret = await issuerStorageKey(directory);
     const storage = protocolStore(db, secret);
     await storage.prune();
     let handler,

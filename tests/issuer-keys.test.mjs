@@ -8,6 +8,7 @@ import {
 } from "node:crypto";
 import {
   chmod,
+  cp,
   mkdtemp,
   readFile,
   rm,
@@ -17,7 +18,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadSchedule } from "../apps/issuer/local-schedule.mjs";
+import {
+  issuerStorageKey,
+  loadSchedule,
+} from "../apps/issuer/local-schedule.mjs";
 import {
   idTokenSeconds,
   IssuerKey,
@@ -38,6 +42,39 @@ async function workspace(t) {
 }
 const ids = ({ keys }) => keys.map((key) => key.kid);
 const proof = Buffer.from("local signing key continuity test");
+
+test("a cold restore requires the matching storage key and complete issuer directory", async (t) => {
+  const { dir } = await workspace(t);
+  const live = join(dir, "issuer");
+  const backup = join(dir, "backup");
+  const secret = await issuerStorageKey(live);
+  const first = await loadSchedule(live, secret, 1);
+  const promoted = await loadSchedule(live, secret, 1 + rotationMs);
+  assert.equal(promoted.keys[0].kid, first.keys[1].kid);
+  const signed = await promoted.keys[0].sign(proof);
+  await cp(live, backup, { recursive: true });
+  await unlink(join(live, "state.key"));
+  await assert.rejects(issuerStorageKey(live), { code: "ENOENT" });
+  await assert.rejects(stat(join(live, "state.key")), { code: "ENOENT" });
+  await rm(join(live, "rotation"), { recursive: true });
+  await assert.rejects(
+    loadSchedule(live, secret, promoted.due),
+    /Missing issuer schedule/,
+  );
+  const restored = await loadSchedule(
+    backup,
+    await issuerStorageKey(backup),
+    promoted.due - 1,
+  );
+  assert.deepEqual(ids(restored), ids(promoted));
+  assert.ok(verify("sha256", proof, restored.keys[0].keyObject(), signed));
+  assert.deepEqual(
+    ids(
+      await loadSchedule(backup, await issuerStorageKey(backup), promoted.due),
+    ),
+    ids(promoted).slice(0, 2),
+  );
+});
 
 test("a legacy issuer keeps its key ID and prepublishes its successor", async (t) => {
   const { dir, file, read } = await workspace(t);

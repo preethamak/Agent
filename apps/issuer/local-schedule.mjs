@@ -18,6 +18,27 @@ const generate = promisify(generateKeyPair);
 const filename = "schedule";
 const maxBytes = 16384;
 
+async function exists(path) {
+  try {
+    await lstat(path);
+    return true;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return false;
+  }
+}
+
+export async function issuerStorageKey(directory) {
+  const initialize = (await exists(directory))
+    ? undefined
+    : () => randomBytes(32).toString("base64url");
+  const encoded = await localFile(directory, "state.key", initialize);
+  const secret = Buffer.from(encoded, "base64url");
+  if (secret.length !== 32 || secret.toString("base64url") !== encoded)
+    throw new Error("Invalid issuer storage key");
+  return secret;
+}
+
 async function newKey() {
   const { privateKey } = await generate("rsa", { modulusLength: 3072 });
   return privateKey.export({ type: "pkcs8", format: "pem" });
@@ -109,11 +130,11 @@ export async function loadSchedule(directory, secret, now) {
     32,
   );
   const folder = join(directory, "rotation");
-  const initialized = await lstat(folder).catch((error) => {
-    if (error.code !== "ENOENT") throw error;
-    return null;
-  });
-  if (!initialized) {
+  // A separate marker prevents a missing rotation directory from silently
+  // reactivating a legacy PEM after a partial restore.
+  const marker = join(directory, "rotation.initialized");
+  if (!(await exists(folder))) {
+    if (await exists(marker)) throw new Error("Missing issuer schedule");
     const state = {
       current: await firstKey(directory),
       next: await newKey(),
@@ -121,10 +142,13 @@ export async function loadSchedule(directory, secret, now) {
       previous: null,
     };
     const initial = snapshot(state);
+    const initialized = await open(marker, "wx", 0o600);
+    await initialized.close();
     await mkdir(folder, { mode: 0o700 });
     await replace(folder, seal(encryptionKey, state));
     return initial;
   }
+  if (!(await exists(marker))) throw new Error("Incomplete issuer directory");
   const encoded = await localFile(folder, filename, undefined, maxBytes);
   let state = unseal(encryptionKey, encoded);
   const before = snapshot(state);
