@@ -2,7 +2,10 @@ import { constants } from "node:fs";
 import { open, mkdir, lstat } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { createPrivateKey, generateKeyPairSync } from "node:crypto";
-import { developmentCallback } from "@agent/identity/development";
+import {
+  developmentCallback,
+  partnerCallback,
+} from "@agent/identity/development";
 
 export const testing = process.env.AGENT_TEST_DB === "1";
 export const home = testing
@@ -57,7 +60,9 @@ export async function websiteConfig(id, callback) {
   if (
     typeof id !== "string" ||
     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
-    (callback !== undefined && !developmentCallback(callback))
+    (callback !== undefined &&
+      !developmentCallback(callback) &&
+      !partnerCallback(callback))
   )
     throw new Error("Invalid registration");
   const contents = await localFile(
@@ -79,7 +84,8 @@ export async function websiteConfig(id, callback) {
   const stored = JSON.parse(contents);
   if (
     stored.id !== id ||
-    !developmentCallback(stored.callback) ||
+    (!developmentCallback(stored.callback) &&
+      !partnerCallback(stored.callback)) ||
     (callback !== undefined && callback !== stored.callback)
   )
     throw new Error("Registration mismatch");

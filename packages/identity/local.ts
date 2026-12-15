@@ -1,5 +1,9 @@
 import { connect, type AgentClient } from "./client.ts";
-import { configuredPilot, developmentIssuer } from "./development.ts";
+import {
+  configuredPilot,
+  developmentIssuer,
+  partnerCallback,
+} from "./development.ts";
 import { websiteConfig } from "./development-files.mjs";
 
 // The caller chooses the local client once at startup, never from a request.
@@ -19,7 +23,7 @@ export async function connectLocal(
     id,
     privateKey,
     callback,
-    testOnly: true,
+    testOnly: !partnerCallback(callback),
   });
   return { callback, ...client };
 }

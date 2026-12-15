@@ -215,7 +215,7 @@ export class Registry {
     }>(
       `SELECT a.id AS agent,i.public_key AS "publicKey" FROM installations i JOIN agents a ON a.id=i.agent_id
  WHERE i.id=$1 AND a.enabled AND i.revoked_at IS NULL AND $2=ANY(i.sites)
- AND ($2 IN ('board','notes') OR EXISTS (SELECT 1 FROM development_sites d WHERE d.id::text=$2 AND d.workspace_id=a.workspace_id AND d.disabled_at IS NULL))`,
+ AND ($2 IN ('board','notes') OR EXISTS (SELECT 1 FROM active_agent_sites d WHERE d.id::text=$2 AND d.workspace_id=a.workspace_id))`,
       [id, site],
     );
     return rows[0] ?? null;

@@ -96,6 +96,7 @@ export function issuerHandler(
     const site = await sites.active(app.client_id);
     return (
       site?.callback === app.redirect_uris[0] &&
+      (!site.domain || issuer.startsWith("https://")) &&
       site.provisioned ===
         (app.token_endpoint_auth_method === "private_key_jwt")
     );

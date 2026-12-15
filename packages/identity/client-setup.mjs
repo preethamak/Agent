@@ -19,7 +19,7 @@ try {
   console.log("site-v1." + key + "." + signature);
 } catch {
   console.error(
-    "Use client:setup with the registered client ID and exact local callback. Check the existing website configuration and file permissions.",
+    "Use client:setup with the registered client ID and exact callback. Check the existing website configuration and file permissions.",
   );
   process.exitCode = 1;
 }

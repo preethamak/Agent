@@ -1,4 +1,4 @@
-import { developmentCallback } from "@agent/registry/callback";
+import { developmentCallback, partnerCallback } from "@agent/registry/callback";
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -91,7 +91,11 @@ export async function registeredCallback(site) {
   });
   if (!response.ok) return null;
   const data = await response.json();
-  return data.id === site ? developmentCallback(data.callback)?.callback : null;
+  if (data.id !== site) return null;
+  return (
+    developmentCallback(data.callback)?.callback ??
+    (pilot ? partnerCallback(data.callback)?.callback : null)
+  );
 }
 export async function openRuntime(installation, directory = stateRoot) {
   if (!validId(installation)) throw new Error("Invalid installation");

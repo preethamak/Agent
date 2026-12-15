@@ -1,3 +1,4 @@
+import { checkTxt, type DomainLookup } from "@agent/registry/domain-dns";
 import { verifyBinding, websiteJwk } from "@agent/identity/site-key";
 import type { PoolClient } from "pg";
 import { Registry, RegistryError } from "@agent/registry";
@@ -9,12 +10,24 @@ import {
   type SiteDetails,
 } from "@agent/registry/site-details";
 
+export type DomainStatus = {
+  record: string;
+  value: string | null;
+  challengeUntil: string | null;
+  verifiedUntil: string | null;
+  verified: boolean;
+};
 export type Site = SiteDetails & {
+  domain?: DomainStatus;
   id: string;
   disabled: boolean;
   provisioned: boolean;
 };
 type Row = {
+  dns_token: string | null;
+  challenge_until: Date | null;
+  verified_until: Date | null;
+  verified: boolean;
   id: string;
   name: string;
   callback: string;
@@ -23,7 +36,7 @@ type Row = {
   provisioned: boolean;
 };
 const fields =
-  "id, name, callback, sector, disabled_at IS NOT NULL AS disabled,client_public_key IS NOT NULL AS provisioned";
+  "id, name, callback, sector, dns_token, challenge_until, verified_until, coalesce(verified_until>clock_timestamp(),false) AS verified, disabled_at IS NOT NULL AS disabled,client_public_key IS NOT NULL AS provisioned";
 
 function hydrate(row: Row): Site {
   const parsed = validateSite(row);
@@ -31,6 +44,19 @@ function hydrate(row: Row): Site {
     throw new RegistryError("Site configuration is unavailable.");
   return {
     ...parsed.site,
+    ...(parsed.site.environment === "partner"
+      ? {
+          domain: {
+            record: "_agent." + row.sector,
+            value: row.dns_token
+              ? "continue-with-agent=" + row.dns_token
+              : null,
+            challengeUntil: row.challenge_until?.toISOString() ?? null,
+            verifiedUntil: row.verified_until?.toISOString() ?? null,
+            verified: row.verified,
+          },
+        }
+      : {}),
     id: row.id,
     disabled: row.disabled,
     provisioned: row.provisioned,
@@ -47,34 +73,101 @@ export async function workspaceSites(db: PoolClient, workspace: string) {
 
 export type SiteCommand =
   | { action: "provision"; id: string; proof: string }
+  | { action: "verify" | "renew"; id: string }
   | { action: "list" }
   | { action: "register"; input: SiteInput }
   | { action: "disable"; id: string };
 
 export class SiteStore {
   private registry: Registry;
-  constructor(registry: Registry) {
+  private resolve: DomainLookup;
+  constructor(registry: Registry, resolve: DomainLookup = checkTxt) {
+    this.resolve = resolve;
     this.registry = registry;
   }
   async manage(session: string, workspace: string, cmd: SiteCommand) {
-    return this.registry.transaction(async (db) => {
+    async function owner(db: PoolClient) {
       const actor = await lookup(db, session, true);
       if (!actor || actor.workspace_id !== workspace || actor.role !== "owner")
         throw new RegistryError(
           "Only the current workspace owner can manage websites.",
         );
-      if (cmd?.action === "register" && cmd.input) {
+      return actor;
+    }
+    // Release database locks while waiting for DNS. Recheck ownership,
+    // the original token, expiry and disabled state before accepting proof.
+    let token: string | undefined;
+    if (cmd?.action === "verify" && validId(cmd.id)) {
+      const claim = await this.registry.transaction(async (db) => {
+        await owner(db);
+        const result = await db.query<{ sector: string; dns_token: string }>(
+          `UPDATE development_sites SET dns_checked_at=clock_timestamp()
+           WHERE workspace_id=$1 AND id=$2 AND disabled_at IS NULL
+           AND challenge_until>clock_timestamp()
+           AND (dns_checked_at IS NULL OR dns_checked_at < clock_timestamp()-interval '15 seconds')
+           RETURNING sector,dns_token`,
+          [workspace, cmd.id],
+        );
+        return result.rows[0];
+      });
+      if (!claim)
+        throw new RegistryError(
+          "Wait 15 seconds between checks. Request a new record if this one expired.",
+        );
+      token = claim.dns_token;
+      const found = await this.resolve(
+        "_agent." + claim.sector,
+        "continue-with-agent=" + token,
+      ).catch(() => {
+        throw new RegistryError("DNS is unavailable. Try again in a minute.");
+      });
+      if (!found)
+        throw new RegistryError(
+          "No matching TXT record yet. Check the name and value, then allow time for DNS to update.",
+        );
+    }
+    return this.registry.transaction(async (db) => {
+      const actor = await owner(db);
+      if (cmd?.action === "verify" && token) {
+        try {
+          const result = await db.query(
+            `UPDATE development_sites SET verified_until=clock_timestamp()+interval '30 days',verified_by=$1,dns_token=null,challenge_until=null
+             WHERE id=$2 AND workspace_id=$3 AND dns_token=$4 AND disabled_at IS NULL AND challenge_until>clock_timestamp()`,
+            [actor.id, cmd.id, workspace, token],
+          );
+          if (!result.rowCount)
+            throw new RegistryError(
+              "This claim changed or expired. Reload the website settings.",
+            );
+        } catch (e) {
+          if ((e as { constraint?: string }).constraint === "site_reservations")
+            throw new RegistryError(
+              "That host is already reserved. Contact its original workspace owner.",
+            );
+          throw e;
+        }
+      } else if (cmd?.action === "renew" && validId(cmd.id)) {
+        const result = await db.query(
+          `UPDATE development_sites SET dns_token=gen_random_uuid(),challenge_until=clock_timestamp()+interval '24 hours'
+          WHERE id=$1 AND workspace_id=$2 AND disabled_at IS NULL AND starts_with(callback,'https://')`,
+          [cmd.id, workspace],
+        );
+        if (!result.rowCount) throw new RegistryError("Website unavailable.");
+      } else if (cmd?.action === "register" && cmd.input) {
         const checked = validateSite(cmd.input);
         if (!checked.ok) throw new RegistryError(checked.message);
         const { name, sector, callback } = checked.site;
+        const partner = checked.site.environment === "partner";
         const result = await db.query(
-          `INSERT INTO development_sites(workspace_id,name,sector,callback,created_by)
-       VALUES ($1,$2,$3,$4,$5) ON CONFLICT (sector) DO NOTHING`,
-          [workspace, name, sector, callback, actor.id],
+          `INSERT INTO development_sites(workspace_id,name,sector,callback,created_by,dns_token,challenge_until)
+       VALUES ($1,$2,$3,$4,$5,CASE WHEN $6 THEN gen_random_uuid() END,CASE WHEN $6 THEN clock_timestamp()+interval '24 hours' END) ON CONFLICT DO NOTHING`,
+          [workspace, name, sector, callback, actor.id, partner],
         );
         if (!result.rowCount)
           throw new RegistryError(
-            "That host is reserved. Choose another loopback address, even if the port differs.",
+            partner
+              ? "This workspace already has a claim for this host."
+              : "That host is reserved. Choose another loopback address, even if the port differs.",
           );
       } else if (cmd?.action === "provision" && validId(cmd.id)) {
         const {
@@ -83,6 +176,14 @@ export class SiteStore {
           `SELECT ${fields} FROM development_sites WHERE id=$1 AND workspace_id=$2 AND disabled_at IS NULL FOR UPDATE`,
           [cmd.id, workspace],
         );
+        if (
+          current &&
+          current.callback.startsWith("https://") &&
+          !current.verified
+        )
+          throw new RegistryError(
+            "Verify the callback host before connecting the website.",
+          );
         if (!current || current.provisioned)
           throw new RegistryError(
             "Website unavailable or already connected. Refresh to check its status.",
@@ -135,7 +236,7 @@ export class SiteStore {
   async provisionedClients() {
     return this.registry.transaction(async (db) => {
       const { rows } = await db.query<Row & { client_public_key: string }>(
-        `SELECT ${fields},client_public_key FROM development_sites WHERE disabled_at IS NULL AND client_public_key IS NOT NULL ORDER BY id`,
+        `SELECT ${fields},client_public_key FROM active_agent_sites WHERE client_public_key IS NOT NULL ORDER BY id`,
       );
       return rows.map((row) => ({
         site: hydrate(row),
@@ -148,7 +249,7 @@ export class SiteStore {
     if (!validId(id)) return null;
     return this.registry.transaction(async (db) => {
       const { rows } = await db.query<Row>(
-        `SELECT ${fields} FROM development_sites WHERE id=$1 AND disabled_at IS NULL`,
+        `SELECT ${fields} FROM active_agent_sites WHERE id=$1`,
         [id],
       );
       return rows[0] ? hydrate(rows[0]) : null;

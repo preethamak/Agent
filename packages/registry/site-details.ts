@@ -1,11 +1,11 @@
-import { developmentCallback } from "@agent/registry/callback";
+import { developmentCallback, partnerCallback } from "@agent/registry/callback";
 
 export type SiteDetails = {
   name: string;
   callback: string;
   origin: string;
   sector: string;
-  environment: "development";
+  environment: "development" | "partner";
 };
 
 export type SiteInput = { name: unknown; callback: unknown };
@@ -26,13 +26,19 @@ export function validateSite({
         "Enter an application name of up to 48 characters, starting with a letter or number.",
     };
   }
+  const partner = partnerCallback(callback);
+  if (partner)
+    return {
+      ok: true,
+      site: { name: label, ...partner, environment: "partner" },
+    };
   const target = developmentCallback(callback);
   if (!target) {
     return {
       ok: false,
       field: "callback",
       message:
-        "Use a local HTTP callback on 127.0.0.4 through 127.0.0.99 with a port from 1024 to 65535 and a simple path, or use the Margin example.",
+        "Use https://your-host/auth/agent/callback or a local HTTP callback on 127.0.0.4 through 127.0.0.99 with a port from 1024 to 65535.",
     };
   }
   return {

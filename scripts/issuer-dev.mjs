@@ -20,7 +20,9 @@ export async function startIssuer(now = Date.now, managed = null) {
     testing ? "agent_test" : "agent_dev",
   );
   try {
-    const active = await new SiteStore(db).provisionedClients();
+    const active = (await new SiteStore(db).provisionedClients()).filter(
+      ({ site }) => !site.domain,
+    );
     if (!active.length) throw new Error();
     const clients = active.map(clientMetadata);
     const directory = join(home, managed ? "issuer-kms" : "issuer");

@@ -150,7 +150,9 @@ export class EnrollmentStore {
       const enabled = rows[0].enabled;
       // Take shared site locks before touching pending requests. Retirement
       // takes the same locks in this order and cancels outstanding requests.
-      const websites = await workspaceSites(db, workspace);
+      const websites = (await workspaceSites(db, workspace)).filter(
+        (site) => !site.domain || (site.domain.verified && site.provisioned),
+      );
       const available = [
         ...supportedSites,
         ...websites.filter((s) => !s.disabled).map((s) => s.id),

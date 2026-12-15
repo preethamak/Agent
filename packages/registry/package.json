@@ -9,6 +9,7 @@
     "./proof": "./proof.ts",
     "./callback": "./callback.ts",
     "./site-details": "./site-details.ts",
+    "./domain-dns": "./domain-dns.ts",
     "./sites": "./sites.ts",
     "./enrollment": "./enrollment.ts"
   },

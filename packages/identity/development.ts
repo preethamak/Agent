@@ -41,6 +41,25 @@ export const exampleCallback = "http://127.0.0.4:4313/callback";
 // The passkey example uses a single exact local address.
 export const marginCallback =
   "http://margin.localhost:4321/auth/agent/callback";
+// The pilot accepts one canonical return path per exact DNS host.
+export function partnerCallback(value: unknown) {
+  if (typeof value !== "string" || value.length > 180) return null;
+  const match =
+    /^https:\/\/((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})\/auth\/agent\/callback$/.exec(
+      value,
+    );
+  if (!match || match[0] !== value) return null;
+  const sector = match[1]!;
+  if (
+    /\.(?:localhost|internal|local|test|invalid|example|onion|arpa)$/.test(
+      sector,
+    ) ||
+    sector.split(".").some((label) => label.startsWith("xn--"))
+  )
+    return null;
+  return { callback: value, sector, origin: "https://" + sector };
+}
+
 export function developmentCallback(value: unknown) {
   if (value === marginCallback) {
     const url = new URL(value);

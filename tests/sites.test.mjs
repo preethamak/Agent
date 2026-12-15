@@ -48,6 +48,88 @@ async function owner(t) {
     pair: (cmd) => enrollment.manage(session, workspace, agent, cmd),
   };
 }
+const partner = (host) => ({
+  action: "register",
+  input: {
+    name: "Partner",
+    callback: "https://" + host + "/auth/agent/callback",
+  },
+});
+function bind(site) {
+  const keys = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const key = keys.publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64url");
+  const sig = sign("sha256", bindingBytes(site.id, site.callback, key), {
+    key: keys.privateKey,
+    dsaEncoding: "ieee-p1363",
+  }).toString("base64url");
+  return {
+    action: "provision",
+    id: site.id,
+    proof: "site-v1." + key + "." + sig,
+  };
+}
+
+test("An HTTPS site needs fresh exact DNS proof and a separate signing key", async (t) => {
+  const a = await owner(t),
+    b = await owner(t);
+  const host = "app-" + randomUUID() + ".example.org";
+  const [first] = await a.manage(partner(host));
+  const [second] = await b.manage(partner(host));
+  const id = first.id;
+  assert.equal(first.domain.record, "_agent." + host);
+  assert.notEqual(first.domain.value, second.domain.value);
+  const cmd = bind(first);
+  await assert.rejects(a.manage(cmd), /Verify/);
+  assert.equal(await sites.active(id), null);
+  await assert.rejects(a.pair(pair(id)), RegistryError);
+  let calls = 0;
+  const dns = new SiteStore(db, async (name, token) => {
+    calls++;
+    return name === first.domain.record && token === first.domain.value;
+  });
+  const verify = (who, site) =>
+    dns.manage(who.session, who.workspace, { action: "verify", id: site.id });
+  await assert.rejects(verify(b, first), RegistryError);
+  assert.equal(calls, 0);
+  await assert.rejects(verify(b, second), /matching TXT/);
+  await assert.rejects(verify(b, second), /15 seconds/);
+  assert.equal(calls, 1);
+  const [verified] = await verify(a, first);
+  assert.equal(verified.domain.verified, true);
+  assert.equal(verified.domain.value, null);
+  await assert.rejects(verify(a, first), RegistryError);
+  assert.equal(await sites.active(id), null);
+  await assert.rejects(a.pair(pair(id)), RegistryError);
+  await a.manage(cmd);
+  assert.ok((await sites.active(id)).domain.verified);
+  assert.ok((await sites.provisionedClients()).some((c) => c.site.id === id));
+  await a.pair(pair(id));
+  await db.transaction((sql) =>
+    sql.query(
+      "UPDATE development_sites SET verified_until=now()-interval '1 second' WHERE id=$1",
+      [id],
+    ),
+  );
+  assert.equal(await sites.active(id), null);
+  assert.ok(!(await sites.provisionedClients()).some((c) => c.site.id === id));
+  const [renewal] = await a.manage({ action: "renew", id });
+  assert.notEqual(renewal.domain.value, first.domain.value);
+  await db.transaction((sql) =>
+    sql.query(
+      "UPDATE development_sites SET dns_checked_at=null WHERE id IN ($1,$2)",
+      [id, second.id],
+    ),
+  );
+  await assert.rejects(verify(a, first), /matching TXT/);
+  const store = new SiteStore(db, async () => true);
+  await assert.rejects(
+    store.manage(b.session, b.workspace, { action: "verify", id: second.id }),
+    /reserved/,
+  );
+});
+
 const register = (host, port = 4456) => ({
   action: "register",
   input: {
