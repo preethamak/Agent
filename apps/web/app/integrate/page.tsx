@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { readDigest, sessionCookie } from "../request.server";
 import { operators, websites } from "../registry.server";
+import { pilotIssuer } from "../platform.server";
 import Studio from "./studio";
 
 export default async function IntegrationPage({
@@ -19,5 +20,12 @@ export default async function IntegrationPage({
   });
   const selected = sites.find((site) => site.id === client && !site.disabled);
   if (!selected) redirect("/websites");
-  return <Studio owner registered={selected} key={selected.id} />;
+  return (
+    <Studio
+      owner
+      issuer={pilotIssuer}
+      registered={selected}
+      key={selected.id}
+    />
+  );
 }

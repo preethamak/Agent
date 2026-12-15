@@ -1,4 +1,8 @@
-import { developmentCallback, developmentIssuer } from "./development.ts";
+import {
+  configuredPilot,
+  developmentCallback,
+  developmentIssuer,
+} from "./development.ts";
 import * as oidc from "openid-client";
 
 export type ClientOptions = {
@@ -28,7 +32,7 @@ export interface AgentClient {
   finish(current: URL, tx: AgentTransaction): Promise<AgentIdentity>;
 }
 
-// Loopback HTTP is permitted only for the isolated test issuer.
+// Only the isolated local issuer may use HTTP. A pilot requires a bound site key.
 export async function connect({
   issuer,
   id,
@@ -43,17 +47,24 @@ export async function connect({
     (url.protocol !== "https:" || new URL(callback).protocol !== "https:")
   )
     throw new Error("HTTPS required");
+  const pilot = testOnly && issuer !== developmentIssuer;
+  if (
+    pilot &&
+    (!privateKey ||
+      issuer !== configuredPilot()?.issuer ||
+      !developmentCallback(callback))
+  )
+    throw new Error("Unknown pilot location");
   if (
     testOnly &&
-    (issuer !== developmentIssuer ||
-      (!(
-        /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) &&
-        developmentCallback(callback)
-      ) &&
-        ![
-          "http://127.0.0.2:4311/callback",
-          "http://127.0.0.3:4312/callback",
-        ].includes(callback)))
+    !(
+      /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) &&
+      developmentCallback(callback)
+    ) &&
+    ![
+      "http://127.0.0.2:4311/callback",
+      "http://127.0.0.3:4312/callback",
+    ].includes(callback)
   )
     throw new Error("Unknown test location");
   if (Boolean(secret) === Boolean(privateKey))
@@ -68,7 +79,7 @@ export async function connect({
         }
       : secret,
     privateKey ? oidc.PrivateKeyJwt(privateKey) : oidc.ClientSecretPost(secret),
-    { execute: testOnly ? [oidc.allowInsecureRequests] : [] },
+    { execute: testOnly && !pilot ? [oidc.allowInsecureRequests] : [] },
   );
   oidc.enableNonRepudiationChecks(config);
   return {

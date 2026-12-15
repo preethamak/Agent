@@ -1,25 +1,18 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
-const origin = process.env.AGENT_PILOT_ISSUER;
+import { pilotOrigins } from "@agent/identity/development";
+const pilot = pilotOrigins(
+  process.env.AGENT_PILOT_ORIGIN,
+  process.env.AGENT_PILOT_ISSUER,
+);
+const origin = pilot?.issuer;
 const database = process.env.AGENT_PILOT_HYPERDRIVE;
-if (origin !== undefined || database !== undefined) {
-  if (
-    !origin ||
-    !database ||
-    !/^[a-f0-9]{32}$/.test(database) ||
-    /^0+$/.test(database)
-  )
-    throw new Error("Set both issuer HTTPS origin and Hyperdrive ID");
-  const url = new URL(origin);
-  if (
-    url.protocol !== "https:" ||
-    url.origin !== origin ||
-    url.port ||
-    !url.hostname.includes(".") ||
-    origin === process.env.AGENT_PILOT_ORIGIN
-  )
-    throw new Error("Use a separate canonical issuer origin");
-}
+if (
+  pilot
+    ? !database || !/^[a-f0-9]{32}$/.test(database) || /^0+$/.test(database)
+    : database !== undefined
+)
+  throw new Error("Configure both HTTPS origins and a Hyperdrive ID together");
 export default defineConfig({
   worker: defineWorker({
     name: "agent-pilot-issuer",

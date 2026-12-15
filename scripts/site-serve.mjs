@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import {
-  developmentIssuer as issuer,
+  developmentIssuer,
+  configuredPilot,
   marginCallback,
 } from "@agent/identity/development";
 import {
@@ -24,6 +25,7 @@ try {
     false,
     ["sign"],
   );
+  const issuer = configuredPilot()?.issuer ?? developmentIssuer;
   const margin = callback === marginCallback;
   const directory = join(home, margin ? "margin" : "journals");
   await mkdir(directory, { recursive: true, mode: 0o700 });

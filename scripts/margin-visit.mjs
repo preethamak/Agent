@@ -1,3 +1,4 @@
+import { browserOptions } from "./browser-options.mjs";
 import { chromium } from "@playwright/test";
 import { openRuntime, registeredCallback } from "../packages/runtime/local.mjs";
 import { validId } from "@agent/registry/proof";
@@ -19,7 +20,7 @@ try {
     process.env.AGENT_TEST_DB === "1" ? process.env.AGENT_TEST_HOME : undefined,
   );
   stage = "opening the browser";
-  browser = await chromium.launch({ channel: "chromium" });
+  browser = await chromium.launch({ channel: "chromium", ...browserOptions() });
   const page = await browser.newPage();
   page.setDefaultTimeout(8000);
   await page.goto(new URL(marginCallback).origin);

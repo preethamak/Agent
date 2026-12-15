@@ -45,11 +45,13 @@ function CopyLine({ value, label }: { value: string; label: string }) {
 }
 
 function ProviderSetup({
+  pilotCommand,
   site,
   busy,
   connect,
 }: {
   site: Site;
+  pilotCommand?: string;
   busy: boolean;
   connect: (code: string) => Promise<void>;
 }) {
@@ -61,11 +63,23 @@ function ProviderSetup({
         <h3>
           <Terminal /> Shared provider
         </h3>
-        <p>
-          Start one provider for all connected sites. Restart it after
-          connecting a new site. Keep every port private.
-        </p>
-        <CopyLine value="npm run issuer:dev" label="provider command" />
+        {pilotCommand ? (
+          <>
+            <p>
+              Run this in each terminal you use for the website and its agent.
+              The provider is already running.
+            </p>
+            <CopyLine value={pilotCommand} label="provider configuration" />
+          </>
+        ) : (
+          <>
+            <p>
+              Start one provider for all connected sites. Restart it after
+              connecting a new site. Keep every port private.
+            </p>
+            <CopyLine value="npm run issuer:dev" label="provider command" />
+          </>
+        )}
         <h3>Start {site.name}</h3>
         <p>Run this in a separate terminal from the project root.</p>
         <CopyLine
@@ -76,26 +90,31 @@ function ProviderSetup({
     );
   return (
     <>
-      <h3>
-        <Terminal /> Try the local example
-      </h3>
-      <p>
-        Run this from the project root in your Codespace. Keep both ports
-        private.
-      </p>
-      <CopyLine
-        value={
-          (site.callback === marginCallback
-            ? "npm run margin -- "
-            : "npm run site:demo -- ") + site.id
-        }
-        label="demo command"
-      />
+      {!pilotCommand && (
+        <>
+          <h3>
+            <Terminal /> Try the local example
+          </h3>
+          <p>
+            Run this from the project root in your Codespace. Keep both ports
+            private.
+          </p>
+          <CopyLine
+            value={
+              (site.callback === marginCallback
+                ? "npm run margin -- "
+                : "npm run site:demo -- ") + site.id
+            }
+            label="demo command"
+          />
+        </>
+      )}
       <details className="ws-shared">
         <summary>Use a shared provider</summary>
         <p>
-          Run multiple websites at once. Stop any single-site demo first. Run
-          this command from the project root on the website server.
+          {pilotCommand
+            ? "Run this from the project root on the computer that will host the sandbox website. Only the public setup code belongs here."
+            : "Run multiple websites at once. Stop any single-site demo first. Run this command from the project root on the website server."}
         </p>
         <CopyLine
           value={"npm run client:setup -- " + site.id + " " + site.callback}
@@ -152,10 +171,12 @@ function ProviderSetup({
 }
 
 export function SiteManager({
+  pilotCommand,
   initial,
   workspace,
   owner,
 }: {
+  pilotCommand?: string;
   initial: Site[];
   workspace: string;
   owner: string;
@@ -384,6 +405,7 @@ export function SiteManager({
                 ) : (
                   <>
                     <ProviderSetup
+                      pilotCommand={pilotCommand}
                       site={site}
                       busy={busy}
                       connect={(proof) => submit(proof)}

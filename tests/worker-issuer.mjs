@@ -6,7 +6,12 @@ import {
   home,
   localFile,
 } from "../packages/identity/development-files.mjs";
-import { developmentIssuer as issuer } from "@agent/identity/development";
+import {
+  configuredPilot,
+  developmentIssuer,
+} from "@agent/identity/development";
+import { tlsOptions } from "./worker-tls.mjs";
+const issuer = configuredPilot()?.issuer ?? developmentIssuer;
 import { overlapMs, rotationMs } from "../apps/issuer/signing.mjs";
 
 if (!testing || !process.send || !process.env.AGENT_TEST_SOCKET)
@@ -36,6 +41,7 @@ function options(stage) {
   return convertV4MiniflareOptions({
     host: "127.0.0.1",
     port: 4310,
+    ...tlsOptions(),
     inspectorPort: 0,
     workers: [
       {

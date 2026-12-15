@@ -1,24 +1,18 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-const origin = process.env.AGENT_PILOT_ORIGIN;
+import { pilotOrigins } from "@agent/identity/development";
+const pilot = pilotOrigins(
+  process.env.AGENT_PILOT_ORIGIN,
+  process.env.AGENT_PILOT_ISSUER,
+);
+const origin = pilot?.consoleOrigin;
 const database = process.env.AGENT_PILOT_HYPERDRIVE;
-if (origin !== undefined || database !== undefined) {
-  if (
-    !origin ||
-    !database ||
-    !/^[a-f0-9]{32}$/.test(database) ||
-    /^0+$/.test(database)
-  )
-    throw new Error("Set both a pilot HTTPS origin and a Hyperdrive ID");
-  const url = new URL(origin);
-  if (
-    url.protocol !== "https:" ||
-    url.origin !== origin ||
-    url.port ||
-    !url.hostname.includes(".")
-  )
-    throw new Error("Use a canonical pilot HTTPS origin");
-}
+if (
+  pilot
+    ? !database || !/^[a-f0-9]{32}$/.test(database) || /^0+$/.test(database)
+    : database !== undefined
+)
+  throw new Error("Configure both HTTPS origins and a Hyperdrive ID together");
 export default defineConfig({
   worker: defineWorker({
     name: "agent-pilot",
@@ -45,6 +39,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      PILOT_ISSUER: bindings.text(pilot?.issuer ?? ""),
       OPERATOR_ORIGIN: bindings.text(origin ?? "http://localhost:3210"),
       REGISTRY: bindings.hyperdrive({
         id: database ?? "00000000000000000000000000000000",

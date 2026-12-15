@@ -1,3 +1,4 @@
+import { pilotCommand } from "../platform.server";
 import { redirect } from "next/navigation";
 import { readDigest, sessionCookie } from "../request.server";
 import { operators, websites } from "../registry.server";
@@ -19,6 +20,7 @@ export default async function Websites() {
       initial={initial}
       workspace={workspaceId}
       owner={actor.name}
+      pilotCommand={pilotCommand}
     />
   );
 }

@@ -18,9 +18,11 @@ import {
 import { AgentMark, markPath } from "../agent-mark";
 
 export default function Studio({
+  issuer,
   registered,
   owner,
 }: {
+  issuer?: string;
   registered?: Site;
   owner: boolean;
 }) {
@@ -70,7 +72,7 @@ export default function Studio({
               ...(registered
                 ? {
                     client_id: registered.id,
-                    issuer: "http://127.0.0.1:4310",
+                    issuer: issuer ?? "http://127.0.0.1:4310",
                     token_endpoint_auth_method: registered.provisioned
                       ? "private_key_jwt"
                       : "client_secret_post",

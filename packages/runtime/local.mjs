@@ -9,11 +9,16 @@ import {
   fingerprint,
 } from "@agent/registry/proof";
 
-// Local harness only. The provider target is fixed and never supplied by a page.
+import {
+  configuredPilot,
+  developmentIssuer,
+} from "@agent/identity/development";
+const pilot = configuredPilot();
 const stateRoot = resolve(".local/installations");
 async function submit(body, test) {
   const port = test ? 3210 : 3000;
-  const res = await fetch("http://127.0.0.1:" + port + "/api/enrollment", {
+  const origin = pilot?.consoleOrigin ?? "http://127.0.0.1:" + port;
+  const res = await fetch(origin + "/api/enrollment", {
     method: "POST",
     redirect: "error",
     headers: { "Content-Type": "application/json" },
@@ -75,10 +80,10 @@ const clients = new Map([
   ["board", "http://127.0.0.2:4311"],
   ["notes", "http://127.0.0.3:4312"],
 ]);
-const issuer = "http://127.0.0.1:4310";
+const issuer = pilot?.issuer ?? developmentIssuer;
 export async function registeredCallback(site) {
   const preset = clients.get(site);
-  if (preset) return preset + "/callback";
+  if (preset) return pilot ? null : preset + "/callback";
   if (!validId(site)) return null;
   const response = await fetch(issuer + "/development/clients/" + site, {
     redirect: "error",

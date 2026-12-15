@@ -13,7 +13,8 @@ cleanup(){
 }
 trap cleanup EXIT
 export PGHOST="$scratch" PGPORT=55437 PGUSER="$(id -un)"
-unset PGHOSTADDR PGSERVICE AGENT_PILOT_HYPERDRIVE AGENT_PILOT_ORIGIN
+unset PGHOSTADDR PGSERVICE AGENT_PILOT_HYPERDRIVE AGENT_PILOT_ORIGIN AGENT_PILOT_ISSUER
+export AGENT_TEST_ISSUER_WORKER=1
 export AGENT_TEST_SOCKET="$scratch" AGENT_TEST_WORKER=1
 openssl rand -hex 32 > "$scratch/pw"
 initdb -D "$scratch/db" --encoding=UTF8 --locale=C --auth-local=peer --auth-host=scram-sha-256 --pwfile="$scratch/pw" >/dev/null
@@ -24,4 +25,12 @@ for migration in packages/registry/migrations/*.sql; do
 done
 
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_REGISTRY="postgresql://$PGUSER:$(cat "$scratch/pw")@127.0.0.1:$PGPORT/agent_test"
+if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+    -keyout "$scratch/tls.key" -out "$scratch/tls.crt" -subj /CN=localhost \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" 2>/dev/null
+  export NODE_EXTRA_CA_CERTS="$scratch/tls.crt"
+  AGENT_TEST_TLS_PIN="$(openssl x509 -in "$scratch/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)"
+  export AGENT_TEST_TLS_PIN
+fi
 node_modules/.bin/playwright test "$@"

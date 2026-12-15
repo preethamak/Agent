@@ -6,6 +6,14 @@ import { Registry } from "@agent/registry";
 export const workerOrigin = env.OPERATOR_ORIGIN;
 if (!workerOrigin) throw new Error("Worker requires OPERATOR_ORIGIN");
 
+export const pilotIssuer = env.PILOT_ISSUER || undefined;
+export const pilotCommand = env.PILOT_ISSUER
+  ? "export AGENT_PILOT_ORIGIN=" +
+    workerOrigin +
+    " AGENT_PILOT_ISSUER=" +
+    env.PILOT_ISSUER
+  : undefined;
+
 // Hyperdrive owns the upstream pool. Never reuse a connection between requests.
 export const db = new Registry(
   cache(() => {

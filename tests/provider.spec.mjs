@@ -16,6 +16,10 @@ import { visitWithCodex, checkIdentityOnly } from "./codex-host/visit.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { installWebsite } from "./installed-sdk.mjs";
 
+const providerCommand =
+  process.env.AGENT_TEST_HTTPS === "1"
+    ? "export AGENT_PILOT_ORIGIN=https://localhost:3210 AGENT_PILOT_ISSUER=https://127.0.0.1:4310"
+    : "npm run issuer:dev";
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const journalCallback = "http://127.0.0.97:4397/callback";
 
@@ -82,9 +86,7 @@ async function connectSite(page, home, id, callback, program) {
   }
   await input.fill(proof);
   await input.press("Enter");
-  await expect(
-    page.getByText("npm run issuer:dev", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(providerCommand, { exact: true })).toBeVisible();
   await expect(
     page.getByText("npm run site:serve -- " + id, { exact: true }),
   ).toBeVisible();
@@ -291,7 +293,7 @@ test("One agent returns through two installations on two websites across issuer 
     );
     await page.reload();
     await expect(
-      page.getByText("npm run issuer:dev", { exact: true }),
+      page.getByText(providerCommand, { exact: true }),
     ).toBeVisible();
     const scopes = [/Margin · margin\.localhost/, /Fieldnotes · 127/];
     const { runtime, installation } = await pairForWebsite(page, home, scopes);

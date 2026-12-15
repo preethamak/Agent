@@ -1,3 +1,4 @@
+import { browserOptions } from "./browser-options.mjs";
 import { chromium } from "@playwright/test";
 import { openRuntime, registeredCallback } from "../packages/runtime/local.mjs";
 import { validId } from "@agent/registry/proof";
@@ -11,7 +12,7 @@ try {
   );
   const callback = await registeredCallback(site);
   if (!callback) throw new Error();
-  browser = await chromium.launch({ channel: "chromium" });
+  browser = await chromium.launch({ channel: "chromium", ...browserOptions() });
   const page = await browser.newPage();
   page.setDefaultTimeout(8000);
   await page.goto(new URL(callback).origin);

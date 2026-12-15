@@ -221,10 +221,12 @@ function AgentRow({
 }
 
 export default function RegistryView({
+  pilotCommand,
   agents,
   context,
 }: {
   agents: Agent[];
+  pilotCommand?: string;
   context: ConsoleContext;
 }) {
   const router = useRouter();
@@ -379,6 +381,7 @@ export default function RegistryView({
       </main>
       {runtime && (
         <RuntimePanel
+          pilotCommand={pilotCommand}
           agent={runtime}
           workspace={context.workspaceId}
           close={() => {
