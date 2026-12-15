@@ -17,7 +17,8 @@ if (pilot)
   );
 else assert.equal(database, undefined);
 
-for (const app of ["issuer", "web"]) {
+const apps = process.argv[2] === "--console" ? ["web"] : ["issuer", "web"];
+for (const app of apps) {
   const dir = join("apps", app, ".cloudflare/output/v1/workers/default");
   const config = JSON.parse(
     readFileSync(join(dir, "worker.config.json"), "utf8"),

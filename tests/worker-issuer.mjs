@@ -30,7 +30,7 @@ const keys = await Promise.all(
     ),
   ),
 );
-function options(stage) {
+function settings(stage) {
   const now = Date.now();
   const second =
     stage === "retired"
@@ -38,6 +38,18 @@ function options(stage) {
       : stage === "rotate"
         ? now - 1000
         : now + rotationMs;
+  return {
+    ISSUER: issuer,
+    STORAGE_KEY: storage,
+    SIGNING_SCHEDULE: JSON.stringify(
+      keys.map((pem, index) => ({
+        pem,
+        at: second + (index - 1) * rotationMs,
+      })),
+    ),
+  };
+}
+function options(stage) {
   return convertV4MiniflareOptions({
     host: "127.0.0.1",
     port: 4310,
@@ -56,25 +68,47 @@ function options(stage) {
           REGISTRY:
             process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_REGISTRY,
         },
-        bindings: {
-          ISSUER: issuer,
-          STORAGE_KEY: storage,
-          SIGNING_SCHEDULE: JSON.stringify(
-            keys.map((pem, index) => ({
-              pem,
-              at: second + (index - 1) * rotationMs,
-            })),
-          ),
-        },
+        bindings: settings(stage),
       },
     ],
   });
 }
-const mf = new Miniflare(options(process.argv[2]));
-await mf.ready;
+async function launch(stage) {
+  if (process.env.AGENT_TEST_NODE_ISSUER === "1") {
+    const { startIssuer } = await import("../apps/issuer/node-server.mjs");
+    const { readFile } = await import("node:fs/promises");
+    const { httpsKey: key, httpsCert: cert } = tlsOptions();
+    if (!key || !cert) throw new Error("Requires HTTPS");
+    const password = (
+      await readFile(join(process.env.AGENT_TEST_SOCKET, "pw"), "utf8")
+    ).trim();
+    return startIssuer({
+      issuer,
+      settings: settings(stage),
+      tls: { key, cert },
+      database: {
+        host: "127.0.0.1",
+        port: 55437,
+        database: "agent_test",
+        user: process.env.PGUSER,
+        password,
+      },
+    });
+  }
+  const mf = new Miniflare(options(stage));
+  await mf.ready;
+  return {
+    close: () => mf.dispose(),
+    async update(stage) {
+      await mf.setOptions(options(stage));
+      await mf.ready;
+    },
+  };
+}
+let running = await launch(process.argv[2]);
 let closing;
 function close() {
-  closing ??= mf.dispose().finally(() => {
+  closing ??= running.close().finally(() => {
     if (process.connected) process.disconnect();
   });
 }
@@ -83,8 +117,12 @@ process.once("SIGTERM", close);
 process.once("disconnect", close);
 process.on("message", async (step) => {
   if (!["rotate", "retire"].includes(step)) throw new Error("Unexpected step");
-  await mf.setOptions(options(step === "retire" ? "retired" : step));
-  await mf.ready;
+  const stage = step === "retire" ? "retired" : step;
+  if (running.update) await running.update(stage);
+  else {
+    await running.close();
+    running = await launch(stage);
+  }
   process.send({ completed: step });
 });
 process.send({ ready: true, origin: issuer });

@@ -117,7 +117,7 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 
 ## HTTPS portability evidence
 
-Run `npm run test:pilot` from the provider checkout after [setting up the pilot environment](cloudflare.md). Each case uses separate HTTPS console and issuer Workers in workerd, a new PostgreSQL cluster and two registered local sandbox websites. Margin uses Node in all cases.
+Run `npm run test:pilot` from the provider checkout after [setting up the pilot environment](cloudflare.md). Each case uses an HTTPS console in workerd, a Node 24 LTS issuer, a new PostgreSQL cluster and two registered local sandbox websites. Margin uses Node in all cases.
 
 | Fieldnotes backend | Second installation | Evidence |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ These are automated integration results on the project's sandbox websites. Codex
 
 ## Next checkpoint · independent pilot
 
-Before inviting builders, confirm the final hostnames, verify that both Workers stay inside the free CPU and database quotas, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
+Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
 
 1. Isolate staging and production configuration. Rehearse the managed signer against a real staging key service with monitoring, recovery and rollback checks. Verify a real TXT record, renewal, access expiry and deactivation on a restricted HTTPS deployment before inviting external teams.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.

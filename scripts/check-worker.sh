@@ -18,7 +18,14 @@ export AGENT_TEST_ISSUER_WORKER=1
 export AGENT_TEST_SOCKET="$scratch" AGENT_TEST_WORKER=1
 openssl rand -hex 32 > "$scratch/pw"
 initdb -D "$scratch/db" --encoding=UTF8 --locale=C --auth-local=peer --auth-host=scram-sha-256 --pwfile="$scratch/pw" >/dev/null
-pg_ctl -D "$scratch/db" -l "$scratch/postgres.log" -o "-k $scratch -p $PGPORT -c listen_addresses=127.0.0.1" -w start >/dev/null
+pg_tls=""
+if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+    -keyout "$scratch/tls.key" -out "$scratch/tls.crt" -subj /CN=localhost \
+    -addext "subjectAltName=DNS:localhost,DNS:partner.example.org,DNS:id.pilot.example,IP:127.0.0.1" 2>/dev/null
+  pg_tls="-c ssl=on -c ssl_cert_file=$scratch/tls.crt -c ssl_key_file=$scratch/tls.key"
+fi
+pg_ctl -D "$scratch/db" -l "$scratch/postgres.log" -o "-k $scratch -p $PGPORT -c listen_addresses=127.0.0.1 $pg_tls" -w start >/dev/null
 createdb agent_test
 for migration in packages/registry/migrations/*.sql; do
   psql -Xq -v ON_ERROR_STOP=1 -d agent_test -f "$migration"
@@ -26,9 +33,6 @@ done
 
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_REGISTRY="postgresql://$PGUSER:$(cat "$scratch/pw")@127.0.0.1:$PGPORT/agent_test"
 if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
-  openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
-    -keyout "$scratch/tls.key" -out "$scratch/tls.crt" -subj /CN=localhost \
-    -addext "subjectAltName=DNS:localhost,DNS:partner.example.org,IP:127.0.0.1" 2>/dev/null
   export NODE_EXTRA_CA_CERTS="$scratch/tls.crt"
   AGENT_TEST_TLS_PIN="$(openssl x509 -in "$scratch/tls.crt" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)"
   export AGENT_TEST_TLS_PIN
@@ -37,5 +41,8 @@ if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
     keytool -importcert -noprompt -alias local-pilot -storetype PKCS12 \
       -file "$scratch/tls.crt" -keystore "$scratch/test-trust.p12" -storepass changeit
   fi
+fi
+if [[ "${AGENT_TEST_NODE_ISSUER:-}" = 1 && "${AGENT_WEBSITE_SDK:-node}" = node && -z "${AGENT_MCP_HOST:-}" ]]; then
+  node tests/node-pilot-smoke.mjs
 fi
 node_modules/.bin/playwright test "$@"
