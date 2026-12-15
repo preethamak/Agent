@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Issuer operations and recovery.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · Private Cloudflare pilot.** The [two-Worker rehearsal](cloudflare.md) covers the console, shared issuer and Node sandbox flow over HTTPS. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -116,6 +116,8 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - This evidence covers local software behavior only. No AWS role, production credentials, live KMS service, external callback, public deployment or partner trial was used.
 
 ## Next checkpoint · independent pilot
+
+Before inviting builders, confirm the final hostnames, verify that both Workers stay inside the free CPU and database quotas, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
 
 1. Isolate staging and production configuration. Rehearse the managed signer against a real staging key service with monitoring, recovery and rollback checks. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
