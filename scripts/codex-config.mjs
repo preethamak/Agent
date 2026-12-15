@@ -19,7 +19,7 @@ try {
   process.exit(1);
 }
 
-// The host forwards only the public installation selector. The connector
+// The host forwards the public installation selector and origins. The connector
 // resolves the private key locally when the server starts.
 console.log(
   [
@@ -27,7 +27,7 @@ console.log(
     "command = " + JSON.stringify(python),
     "args = " + JSON.stringify([server, ...args]),
     "cwd = " + JSON.stringify(folder),
-    'env_vars = ["AGENT_INSTALLATION"]',
+    'env_vars = ["AGENT_INSTALLATION", "AGENT_PILOT_ORIGIN", "AGENT_PILOT_ISSUER"]',
     "startup_timeout_sec = 15",
     "tool_timeout_sec = 35",
   ].join("\n"),

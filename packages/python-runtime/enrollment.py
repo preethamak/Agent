@@ -9,11 +9,12 @@ import stat
 import sys
 from datetime import UTC, datetime
 from getpass import getpass
-from http.client import HTTPConnection
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from provider import CONSOLE, connection
 
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,9 +36,9 @@ def require_id(value):
     return value
 
 
-def call_local(port, path, data=None):
-    """Only loopback. No ambient proxy, redirects, browser state or user login."""
-    conn = HTTPConnection("127.0.0.1", port, timeout=6)
+def call_provider(origin, path, data=None):
+    """Only fixed endpoints. No ambient proxy, redirects or browser state."""
+    conn = connection(origin)
     try:
         if data is None:
             conn.request("GET", path)
@@ -81,11 +82,10 @@ def load_installation():
 
 
 def pair(request_id):
-    port = 3210 if os.environ.get("AGENT_TEST_DB") == "1" else 3000
 
     def request(**fields):
-        return call_local(
-            port, "/api/enrollment", {"id": require_id(request_id), **fields}
+        return call_provider(
+            CONSOLE, "/api/enrollment", {"id": require_id(request_id), **fields}
         )
 
     data = request(action="describe")

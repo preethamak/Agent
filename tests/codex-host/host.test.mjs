@@ -6,7 +6,10 @@ import { withHost, toolOutput, snippet } from "./host.mjs";
 test("The printed host settings only opt into reference actions on request", () => {
   const text = snippet();
   assert.match(text, /^\[mcp_servers\.agent_local\]/);
-  assert.match(text, /^env_vars = \["AGENT_INSTALLATION"\]$/m);
+  assert.match(
+    text,
+    /^env_vars = \["AGENT_INSTALLATION", "AGENT_PILOT_ORIGIN", "AGENT_PILOT_ISSUER"\]$/m,
+  );
   assert.doesNotMatch(
     text,
     /--examples|AGENT_TEST|installation\.json|PRIVATE KEY/,

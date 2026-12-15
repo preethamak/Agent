@@ -12,9 +12,21 @@ from mcp.client.stdio import StdioServerParameters
 async def visit(kind, site):
     env = {
         name: os.environ[name]
-        for name in ("AGENT_INSTALLATION", "AGENT_TEST_HOME", "AGENT_TEST_DB")
+        for name in (
+            "AGENT_INSTALLATION",
+            "AGENT_TEST_HOME",
+            "AGENT_TEST_DB",
+            "AGENT_PILOT_ORIGIN",
+            "AGENT_PILOT_ISSUER",
+        )
         if name in os.environ
     }
+    if (
+        env.get("AGENT_TEST_DB") == "1"
+        and env.get("AGENT_PILOT_ISSUER") == "https://127.0.0.1:4310"
+    ):
+        for name in ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "AGENT_TEST_TLS_PIN"):
+            env[name] = os.environ[name]
     target = StdioServerParameters(
         command=sys.executable,
         args=[str(Path(__file__).with_name("server.py")), "--examples"],

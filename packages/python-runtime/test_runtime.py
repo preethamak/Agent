@@ -14,6 +14,7 @@ from mcp import Client
 from mcp.client.stdio import StdioServerParameters
 
 from enrollment import encode, load_installation
+from provider import origins
 from runtime import ISSUER, MARGIN, Runtime, checked_challenge, site_origin
 from server import build_server
 
@@ -22,6 +23,31 @@ CALLBACK = MARGIN + "/auth/agent/callback"
 
 
 class LocalContract(unittest.TestCase):
+    def test_operator_configured_origins(self):
+        console = "https://app.example.org"
+        issuer = "https://id.example.org"
+        env = {"AGENT_PILOT_ORIGIN": console, "AGENT_PILOT_ISSUER": issuer}
+        self.assertEqual(origins(env), (console, issuer))
+        self.assertEqual(
+            origins({}), ("http://127.0.0.1:3000", "http://127.0.0.1:4310")
+        )
+        for bad in (
+            "",
+            console,
+            "https://127.0.0.1:4310",
+            "https://localhost",
+            "http://id.example.org",
+            issuer + "/",
+            issuer + "?x",
+            issuer + ":8443",
+            "https://user@id.example.org",
+        ):
+            with self.assertRaises(ValueError):
+                origins({**env, "AGENT_PILOT_ISSUER": bad})
+        for key in env:
+            with self.assertRaises(ValueError):
+                origins({key: env[key]})
+
     def test_registered_callbacks(self):
         self.assertEqual(site_origin(CALLBACK), MARGIN)
         self.assertEqual(
@@ -105,6 +131,8 @@ class Cancellation(unittest.IsolatedAsyncioTestCase):
                         result = await client.call_tool("agent_status", {})
                         if result.structured_content == {"status": expected}:
                             return
+                        if expected == "waiting_for_test" and task.done():
+                            self.fail("The paused fixture exited before cancellation")
                         await asyncio.sleep(0.05)
 
             task = asyncio.create_task(
@@ -132,7 +160,7 @@ if __name__ == "__main__":
         with (
             patch("runtime.load_installation", return_value=("test", None, {SITE})),
             patch(
-                "runtime.call_local", return_value={"id": SITE, "callback": CALLBACK}
+                "runtime.call_provider", return_value={"id": SITE, "callback": CALLBACK}
             ),
         ):
             build_server(Paused()).run(transport="stdio")

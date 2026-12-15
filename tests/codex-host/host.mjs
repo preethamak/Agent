@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { isDeepStrictEqual } from "node:util";
 
+import { pilotEnv, testTrust } from "../consumers/pilot-env.mjs";
 const server = "agent_local";
 const python = resolve(import.meta.dirname, "../../packages/python-runtime");
 const codex = join(import.meta.dirname, "node_modules/.bin/codex");
@@ -43,6 +44,9 @@ function config(installation) {
     "[mcp_servers." + server + ".env]",
     'AGENT_TEST_DB = "1"',
     "AGENT_TEST_HOME = " + JSON.stringify(installation.home),
+    ...Object.entries(testTrust()).map(
+      ([k, v]) => k + " = " + JSON.stringify(v),
+    ),
     "PLAYWRIGHT_BROWSERS_PATH = " + JSON.stringify(browsers),
   ].join("\n");
 }
@@ -119,6 +123,7 @@ export async function withHost(installation, run) {
         GIT_ALLOW_PROTOCOL: "",
         HOME: home,
         CODEX_HOME: home,
+        ...pilotEnv(),
         ...(installation && { AGENT_INSTALLATION: installation.id }),
       },
     });

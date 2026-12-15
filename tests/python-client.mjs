@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
 
+import { pilotEnv, testTrust } from "./consumers/pilot-env.mjs";
 const directory = resolve("packages/python-runtime");
 function launch(home, args, input = "", installation = "") {
   return new Promise((resolve, reject) => {
@@ -15,6 +16,8 @@ function launch(home, args, input = "", installation = "") {
           PATH: process.env.PATH,
           HOME: process.env.HOME,
           AGENT_TEST_DB: "1",
+          ...pilotEnv(),
+          ...testTrust(),
           AGENT_TEST_HOME: home,
           AGENT_INSTALLATION: installation,
         },

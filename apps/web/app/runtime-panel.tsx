@@ -273,24 +273,22 @@ export function RuntimePanel({
                           text="npm run runtime:pair"
                           label="pairing command"
                         />
-                        {!pilotCommand &&
-                          pending.sites.every((id) =>
-                            panel?.sites.some((site) => site.id === id),
-                          ) && (
-                            <details className="rt-python">
-                              <summary>Pair Python over MCP</summary>
-                              <p>
-                                Use this command instead of the Node command
-                                above. For a first installation, run{" "}
-                                <code>npm run python:setup</code> before
-                                pairing.
-                              </p>
-                              <CopyValue
-                                text="npm run python:pair"
-                                label="Python pairing command"
-                              />
-                            </details>
-                          )}
+                        {pending.sites.every((id) =>
+                          panel?.sites.some((site) => site.id === id),
+                        ) && (
+                          <details className="rt-python">
+                            <summary>Pair Python over MCP</summary>
+                            <p>
+                              Use this command instead of the Node command
+                              above. For a first installation, run{" "}
+                              <code>npm run python:setup</code> before pairing.
+                            </p>
+                            <CopyValue
+                              text="npm run python:pair"
+                              label="Python pairing command"
+                            />
+                          </details>
+                        )}
                         <h4>2. Paste this request ID when prompted</h4>
                         <CopyValue text={pending.id} label="request ID" />
                         <p>

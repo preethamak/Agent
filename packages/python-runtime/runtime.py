@@ -11,9 +11,9 @@ import anyio
 from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
-from enrollment import call_local, encode, load_installation
+from enrollment import call_provider, encode, load_installation
+from provider import ISSUER, browser_args
 
-ISSUER = "http://127.0.0.1:4310"
 MARGIN = "http://margin.localhost:4321"
 JOURNAL = re.compile(
     r"http://127\.0\.0\.(?:[4-9]|[1-9][0-9]):[1-9][0-9]{3,4}(?:/[A-Za-z0-9_-]+)+"
@@ -94,14 +94,16 @@ class Runtime:
             try:
                 async with asyncio.timeout(25):
                     registration = await asyncio.to_thread(
-                        call_local, 4310, "/development/clients/" + site
+                        call_provider, ISSUER, "/development/clients/" + site
                     )
                     if registration.get("id") != site:
                         return "unsupported"
                     callback = registration["callback"]
                     self.origin = site_origin(callback)
                     self.driver = await async_playwright().start()
-                    self.browser = await self.driver.chromium.launch(channel="chromium")
+                    self.browser = await self.driver.chromium.launch(
+                        channel="chromium", args=browser_args()
+                    )
                     self.context = await self.browser.new_context(
                         service_workers="block"
                     )
