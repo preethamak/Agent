@@ -63,7 +63,15 @@ Use the [two-site guide](shared-provider.md) to connect both websites, run one i
 
 Playwright starts a separate production build server on port 3210. Chromium uses localhost for passkeys with a virtual authenticator. Run `npm test -- operator` for the account and team flows. The protocol fixtures use 127.0.0.1:4310, 127.0.0.2:4311 and 127.0.0.3:4312. Keep those ports free and private. No real account credentials are needed. The issuer warning about in-memory grants is expected. The test driver enrolls synthetic keys, and the test websites store their own temporary accounts.
 
-Run `npm run test:db` or select `npm test -- registry`, `npm test -- web` or `npm test -- identity` after a successful build. For a persistence check after the full suite, run `bash scripts/check-restart.sh` while other local jobs are idle. It briefly stops the project database, restarts it and compares development agent IDs and test subject mappings. Reload the preview to verify the same agent is still present.
+Run `npm run test:db` or select `npm test -- registry`, `npm test -- web` or `npm test -- identity` after a successful build.
+
+## Recovery checks
+
+After the browser tests finish, run `npm run test:restore` with the test registry idle. The combined `npm run check:sdks` command includes this step. It streams a logical backup of `agent_test` into a disposable PostgreSQL cluster with a private Unix socket and TCP disabled. It compares every public table and sequence position and removes the temporary cluster on exit. The test requires at least one subject mapping. It leaves `agent_dev` alone.
+
+Run `node --test tests/issuer-keys.test.mjs` to check the issuer files separately. The test restores a temporary copy during key overlap, verifies a signature and checks retirement. These two drills do not coordinate a point-in-time service backup or restore website-owned data.
+
+For a persistence check after the full suite, run `bash scripts/check-restart.sh` while other local jobs are idle. It briefly stops the project database, restarts it and compares development agent IDs and test subject mappings. Reload the preview to verify the same agent is still present.
 
 ## Test both sign-in options
 

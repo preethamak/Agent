@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Integration and runtime verification.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. Domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · Issuer operations and recovery.** The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. Planned signing key rotation and isolated restore drills run locally. Managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -101,9 +101,16 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 - The combined run passed 38 Node tests, 36 Chromium tests, four Python runtime tests, three package checks, one Codex skill discovery test, three host checks and four additional two-site browser runs. All 178 test subject mappings present at the database restart survived. The final Python lint and transaction changes were verified separately with a rebuilt wheel, both client contract checks and a fresh two-site Python run.
 - These are local development artifacts. The native website packages share the Node registration command during setup. No registry publication, managed keys, autonomous model-driven integration, framework-specific middleware or external partner trial is claimed.
 
+## Issuer rotation and recovery · 15 December 2026
+
+- The shared development issuer now prepublishes the next key. The two-site test changes the active key after approval and before code exchange. Both sites keep their own returning accounts and records across rotation, retirement and restart. The personal passkey path remains available during issuer downtime.
+- The release run passed all 36 Chromium tests, four Python runtime tests, project skill discovery, three host checks, three package checks and four additional two-site runs covering direct Python, the Codex host and the installed Python and Java website packages. These are automated local runs.
+- The final Node suite passed 42 tests after adding a cold issuer restore. The focused two-site test and formatting check passed again. The project database restart retained 185 test subject mappings. Two isolated PostgreSQL restores matched all test tables and sequence positions, with 185 mappings before the focused rerun and 187 afterward.
+- [Recovery checks](run.md#recovery-checks) cover issuer files and the test registry separately. Coordinated recovery with website data, managed signing, emergency key retirement and multiple issuer replicas still need validation.
+
 ## Next checkpoint · independent pilot
 
-1. Plan managed signing keys and rotation. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
+1. Connect the signing interface to a managed key service in an isolated staging environment. Test signer outages, key version changes, recovery and rollback. Verify domain control before accepting external HTTPS callbacks. Keep loopback-only registration in place until then.
 2. Integrate with a separately maintained app that already supports personal login. Record time to the first successful visit, human intervention and whether the builder keeps it enabled.
 3. Repeat the two-runtime test with independently maintained websites. Measure unaided completion separately from scripted host calls. Retain the invite-only, returning-account and account isolation tests.
 

@@ -33,9 +33,15 @@ In single-site mode, Fieldnotes and the issuer use separate HTTP origins in one 
 
 The [two-site setup](shared-provider.md) separates registration from process startup. A website generates its own P-256 key. It signs a versioned setup message containing the registered client ID, exact callback and public key. The authenticated workspace owner approves this public proof. This verifies key possession only. External callbacks remain disabled.
 
-PostgreSQL binds the public key and records who approved it and when. A registration accepts one key and the key remains reserved after disablement. No reset or key rotation is provided. The legacy demo's temporary secret cannot be used once the website is connected. The issuer loads public client information at boot and rechecks site status and method at lookup, confirmation and code exchange.
+PostgreSQL binds the public key and records who approved it and when. A registration accepts one key and the key remains reserved after disablement. Website client keys have no reset or replacement flow yet. The legacy demo's temporary secret cannot be used once the website is connected. The issuer loads public client information at boot and rechecks site status and method at lookup, confirmation and code exchange.
 
-Each connected website uses the OpenID client library with `private_key_jwt` and ES256. Only the issuer reads the development RSA signing key. Both example websites use their usual local account stores. The private files are under `.local` and all processes run as the same OS user. File permissions alone cannot isolate the processes from one another. Deployment requires separate service identities, managed keys, verified domains, HTTPS and durable protocol storage.
+Each connected website uses the OpenID client library with `private_key_jwt` and ES256. The shared issuer handles [RSA signing key rotation](shared-provider.md#signing-key-rotation). Both example websites use their usual local account stores. The private files are under `.local` and all processes run as the same OS user. File permissions alone cannot isolate the processes from one another. Deployment requires separate service identities, managed keys, verified domains, HTTPS and durable protocol storage.
+
+The issuer gives the pinned OIDC library a public key and an asynchronous signing operation via its experimental `ExternalSigningKey` interface. Only the active key can sign. The local key schedule stores the active and staged RSA private keys and at most one retiring public key. A distinct HKDF purpose derives the AES-GCM schedule key from the local storage key. The schedule and its wrapping secret live under the same OS account.
+
+A PostgreSQL transaction lock serializes local schedule writes. The issuer saves each complete snapshot by atomic rename, constructs the new provider and swaps the request handler. Existing requests retain their old handler. Both handlers use the same database adapter, cookie keys and pairwise subject mappings. This supports one local issuer process. Multiple replicas will require coordinated publication, activation and retirement.
+
+Production needs an independently managed signer. Bind each key ID to a specific public key and immutable signing key version. Test delayed activation, rollback, signer outages and emergency retirement against the real service before enabling external integrations. The local schedule models planned rotation only.
 
 ## A site with two sign-in options
 

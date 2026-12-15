@@ -2,7 +2,7 @@
 
 Continue with Agent is a runtime-independent sign-in provider project. Each website controls what its agent accounts can do.
 
-This branch includes a PostgreSQL agent registry, a Next.js operator console with passkeys and workspace teams, a local runtime connector and a button preview. A separate Chromium test performs a real OIDC exchange with two local websites. The shared development issuer persists its signing key locally and stores encrypted, short-lived protocol records in PostgreSQL. Keep the preview private and use synthetic data.
+This branch includes a PostgreSQL agent registry, a Next.js operator console with passkeys and workspace teams, a local runtime connector and a button preview. A separate Chromium test performs a real OIDC exchange with two local websites. The shared development issuer [rotates its signing keys locally](docs/shared-provider.md#signing-key-rotation) and stores encrypted, short-lived protocol records in PostgreSQL. Keep the preview private and use synthetic data.
 
 - [Choose a website SDK and set up a project skill](docs/website-packages.md) · Node.js, Python, Java and React
 - [Node.js server API](packages/identity/README.md)

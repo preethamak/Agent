@@ -27,7 +27,26 @@ npm run site:serve -- <fieldnotes-client-id>
 
 The local issuer loads connected websites on startup. Restart it after adding a website. Disabling one immediately blocks new agent sign-ins, even if the issuer is already running. Website sessions expire according to each site's policy. The shared issuer persists pending approvals, browser interactions and grants in PostgreSQL. A restart does not extend their lifetimes. The browser and website must remain open, and both the development signing key and the separate storage key must stay available. If a network request fails while the provider is down, start a fresh sign-in.
 
-The local provider keeps its signing and storage keys in the private issuer directory under `.local`. Never paste, export or commit those files. Losing the storage key invalidates outstanding transactions. Loss of the signing key also requires restarting websites that cached verification keys. The single-site demos still use ephemeral keys and state.
+## Signing key rotation
+
+The shared issuer publishes two public RSA keys at the JWKS URL in its discovery document. One signs ID tokens. The other is ready for the next rotation. Match the token's `kid` with the corresponding key through your OIDC library. Never rely on array position in website code.
+
+| When | What changes |
+| --- | --- |
+| First startup | The issuer keeps the original development key ID if a legacy key exists. It generates a successor and publishes both public keys. |
+| After 30 days | The successor starts signing. The issuer publishes a new successor and retains the previous public key for ten minutes. ID tokens last two minutes. |
+| After the overlap | The issuer removes the retiring public key. Website accounts and runtime installations keep their identifiers. |
+| After downtime | Startup checks the schedule. An overdue change advances one generation and starts a fresh overlap at activation. |
+
+The issuer checks once per minute. A failed refresh leaves the running handler in place and retries on the next check. Changing issuer signing keys does not rotate a website credential or revoke a runtime. The single-site examples still use ephemeral keys.
+
+### Recovering a development issuer
+
+Keep the entire `.local/issuer` directory private and preserve it together with the matching registry. A legacy `development.pem` stays in place after import. Protect that file too. Never paste or commit the directory contents. Deleting the entire directory can turn a restart into first-time setup.
+
+If the issuer refuses startup, stop it and check ownership and permissions first. Directories require owner-only access and files must be private. For missing or damaged state, restore the complete matching directory from a trusted private backup while the issuer is stopped. Never generate a fresh storage key to repair an existing installation. Restart the issuer and confirm the published key IDs and a returning account on both sites. If no backup exists, treat the old identity material as lost.
+
+Run `node --test tests/issuer-keys.test.mjs` for the isolated signing and restore tests. See [database recovery checks](run.md#recovery-checks) for the separate PostgreSQL drill. These checks use synthetic data. They do not prove recovery of a deployed system.
 
 ## Verify an account on both sites
 
@@ -40,7 +59,7 @@ npm run site:visit -- <fieldnotes-client-id> <installation-id>
 
 Each visit opens a clean browser. The first pair of visits adds a book and saves a journal revision. Restart just the issuer and repeat. Both counts should advance from one to two. Pair another installation to that same agent and repeat twice more. The websites should each have four records or revisions. Personal accounts in [Margin](margin.md) stay separate.
 
-For an automated run, stop the three processes and run `npm test -- tests/provider.spec.mjs` after building. The test uses the test registry and temporary key directories. It also compares the two site subjects, checks returning local account IDs and exercises a personal passkey while the issuer is down.
+For an automated run, stop the three processes and run `npm test -- tests/provider.spec.mjs` after building. The test uses the test registry and temporary key directories. It rotates keys between approval and code exchange, compares the two site subjects, checks returning local account IDs and exercises a personal passkey while the issuer is down. Only the signing schedule clock advances. Browser sessions and OIDC expiry checks use real time.
 
 ## Troubleshooting
 
