@@ -1,6 +1,7 @@
 import { resolve, join } from "node:path";
 import { protocolStore } from "../apps/issuer/protocol-store.mjs";
 import { createServer } from "node:http";
+import { clientMetadata } from "../apps/issuer/clients.mjs";
 import {
   issuerStorageKey,
   loadSchedule,
@@ -21,14 +22,7 @@ export async function startIssuer(now = Date.now, managed = null) {
   try {
     const active = await new SiteStore(db).provisionedClients();
     if (!active.length) throw new Error();
-    const clients = active.map(({ site, key }) => ({
-      client_id: site.id,
-      redirect_uris: [site.callback],
-      subject_type: "pairwise",
-      token_endpoint_auth_method: "private_key_jwt",
-      token_endpoint_auth_signing_alg: "ES256",
-      jwks: { keys: [key] },
-    }));
+    const clients = active.map(clientMetadata);
     const directory = join(home, managed ? "issuer-kms" : "issuer");
     const secret = await issuerStorageKey(directory);
     const storage = protocolStore(db, secret);

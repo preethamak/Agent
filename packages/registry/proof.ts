@@ -1,4 +1,4 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
 
 export const supportedSites = ["board", "notes"] as const;
 export type Enrollment = {
@@ -36,7 +36,7 @@ export function proofBytes(request: Enrollment, pem: string) {
     ]),
   );
 }
-export function verifyProof(
+export async function verifyProof(
   request: Enrollment,
   pem: string,
   signature: string,
@@ -50,17 +50,32 @@ export function verifyProof(
   )
     return false;
   try {
-    const key = createPublicKey(pem);
+    const data = pem.split("\n")[1];
+    if (!data) return false;
+    const key = await crypto.subtle.importKey(
+      "spki",
+      Buffer.from(data, "base64"),
+      "Ed25519",
+      true,
+      ["verify"],
+    );
+    const canonical = Buffer.from(
+      await crypto.subtle.exportKey("spki", key),
+    ).toString("base64");
     if (
-      key.asymmetricKeyType !== "ed25519" ||
-      key.export({ type: "spki", format: "pem" }) !== pem
+      pem !==
+      "-----BEGIN PUBLIC KEY-----\n" +
+        canonical +
+        "\n-----END PUBLIC KEY-----\n"
     )
       return false;
-    return verify(
-      null,
-      proofBytes(request, pem),
+    const bytes = Buffer.from(signature, "base64url");
+    if (bytes.toString("base64url") !== signature) return false;
+    return await crypto.subtle.verify(
+      "Ed25519",
       key,
-      Buffer.from(signature, "base64url"),
+      bytes,
+      proofBytes(request, pem),
     );
   } catch {
     return false;

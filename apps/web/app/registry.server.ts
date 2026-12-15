@@ -1,15 +1,10 @@
 import { SiteStore } from "@agent/registry/sites";
 import { EnrollmentStore } from "@agent/registry/enrollment";
 import "server-only";
-import { Registry, RegistryError, type Change } from "@agent/registry";
+import { RegistryError, type Change } from "@agent/registry";
 import { Operators } from "@agent/registry/operators";
-import { resolve } from "node:path";
+import { db } from "./platform.server";
 import { readDigest, sessionCookie } from "./request.server";
-const socket = resolve(process.cwd(), "../../.local/registry/socket");
-const db = new Registry(
-  socket,
-  process.env.AGENT_TEST_DB === "1" ? "agent_test" : "agent_dev",
-);
 
 export const operators = new Operators(db);
 function parse(form: FormData): Change {

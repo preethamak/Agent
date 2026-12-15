@@ -1,4 +1,4 @@
-import { createPublicKey, verify } from "node:crypto";
+import { createPublicKey } from "node:crypto";
 
 // A one-time, public proof of possession for a specific local registration.
 // Signing a setup message never authorizes an agent or grants site access.
@@ -31,7 +31,11 @@ export function websiteJwk(value: string) {
   };
 }
 
-export function verifyBinding(id: string, callback: string, proof: unknown) {
+export async function verifyBinding(
+  id: string,
+  callback: string,
+  proof: unknown,
+) {
   if (typeof proof !== "string" || proof.length !== 217) return null;
   const parts = /^site-v1\.([A-Za-z0-9_-]{122})\.([A-Za-z0-9_-]{86})$/.exec(
     proof,
@@ -41,13 +45,25 @@ export function verifyBinding(id: string, callback: string, proof: unknown) {
   try {
     const bytes = Buffer.from(signature!, "base64url");
     if (bytes.toString("base64url") !== signature) return null;
-    const key = parsePublicKey(value!);
-    return verify(
-      "sha256",
-      bindingBytes(id, callback, value!),
-      { key, dsaEncoding: "ieee-p1363" },
-      bytes,
+    const key = await crypto.subtle.importKey(
+      "spki",
+      Buffer.from(value!, "base64url"),
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["verify"],
+    );
+    if (
+      Buffer.from(await crypto.subtle.exportKey("spki", key)).toString(
+        "base64url",
+      ) !== value
     )
+      return null;
+    return (await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      bytes,
+      bindingBytes(id, callback, value!),
+    ))
       ? value!
       : null;
   } catch {

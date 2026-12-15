@@ -114,7 +114,7 @@ export class EnrollmentStore {
     if (!validId(id)) unavailable();
     return this.registry.transaction(async (db) => {
       const row = await request(db, "id", id);
-      if (!row || row.public_key || !verifyProof(row, pem, signature))
+      if (!row || row.public_key || !(await verifyProof(row, pem, signature)))
         unavailable();
       const used = await db.query(
         "SELECT 1 FROM installations WHERE public_key=$1",

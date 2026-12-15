@@ -140,35 +140,60 @@ test("Accessible empty, modal and populated views", async ({ page }) => {
   await accessible(page);
 });
 
-if (process.env.CODESPACES === "true") {
-  test("Codespaces forwarding preserves an agent creation across reload", async ({
-    page,
-  }) => {
-    await createOperator(page);
-    // Model a same-origin browser POST as received by Next behind Codespaces.
-    let forwarded = false;
-    await page.route("http://localhost:3210/console", async (route) => {
-      const request = route.request();
-      if (request.method() !== "POST") return route.continue();
-      forwarded = true;
-      const response = await route.fetch({
-        headers: {
-          ...(await request.allHeaders()),
-          origin: "http://localhost:3000",
-          "x-forwarded-host": "registry-preview-3000.app.github.dev",
-          "sec-fetch-site": "same-origin",
-        },
+if (
+  process.env.CODESPACES === "true" ||
+  process.env.AGENT_TEST_WORKER === "1"
+) {
+  const worker = process.env.AGENT_TEST_WORKER === "1";
+  test(
+    worker
+      ? "Worker rejects Codespaces origin rewriting"
+      : "Codespaces forwarding preserves an agent creation across reload",
+    async ({ page }) => {
+      await createOperator(page);
+      // Model a same-origin browser POST as received by Next behind Codespaces.
+      let forwarded = false;
+      await page.route("http://localhost:3210/console", async (route) => {
+        const request = route.request();
+        if (request.method() !== "POST") return route.continue();
+        forwarded = true;
+        const response = await route.fetch({
+          headers: {
+            ...(await request.allHeaders()),
+            origin: "http://localhost:3000",
+            "x-forwarded-host": "registry-preview-3000.app.github.dev",
+            "sec-fetch-site": "same-origin",
+          },
+        });
+        await route.fulfill({ response });
       });
-      await route.fulfill({ response });
-    });
-    await create(page, "Relay");
-    await expect(
-      page.getByRole("button", { name: "Rename Relay" }),
-    ).toBeVisible();
-    expect(forwarded).toBe(true);
-    await page.reload();
-    await expect(
-      page.getByRole("button", { name: "Rename Relay" }),
-    ).toBeVisible();
-  });
+      if (worker) {
+        await page
+          .getByRole("button", { name: "Create agent", exact: true })
+          .click();
+        await page.getByLabel("Agent name").fill("Relay");
+        const posted = page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" && r.url().endsWith("/console"),
+        );
+        await page.keyboard.press("Enter");
+        await posted;
+        expect(forwarded).toBe(true);
+        await page.reload();
+        await expect(
+          page.getByRole("button", { name: "Rename Relay" }),
+        ).toHaveCount(0);
+        return;
+      }
+      await create(page, "Relay");
+      await expect(
+        page.getByRole("button", { name: "Rename Relay" }),
+      ).toBeVisible();
+      expect(forwarded).toBe(true);
+      await page.reload();
+      await expect(
+        page.getByRole("button", { name: "Rename Relay" }),
+      ).toBeVisible();
+    },
+  );
 }

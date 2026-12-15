@@ -48,7 +48,7 @@ export function signingKeys(current, next, previous) {
     new IssuerKey(createPublicKey(current), (bytes) =>
       signAsync("sha256", bytes, current),
     ),
-    new IssuerKey(createPublicKey(next)),
+    ...(next ? [new IssuerKey(createPublicKey(next))] : []),
   ];
   if (previous) keys.push(new IssuerKey(previous));
   if (new Set(keys.map((key) => key.kid)).size !== keys.length)

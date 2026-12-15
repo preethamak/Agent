@@ -5,11 +5,13 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "start": "next start"
+    "start": "next start",
+    "build:worker": "vite build && next typegen",
+    "preview:worker": "vite preview --host 127.0.0.1 --port 3210 --strictPort"
   },
   "dependencies": {
-    "@agent/registry": "*",
     "@agent/react": "*",
+    "@agent/registry": "*",
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.0",
     "geist": "1.10.0",
@@ -20,11 +22,18 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "cf": "1.1.0",
+    "react-server-dom-webpack": "19.3.1",
     "tailwindcss": "4.3.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vinext": "1.4.9",
+    "vite": "8.4.4"
   }
 }

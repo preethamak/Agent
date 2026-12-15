@@ -1,11 +1,23 @@
 import "server-only";
+import { workerOrigin } from "./platform.server";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 
 const isTest = process.env.AGENT_TEST_DB === "1";
 const codespace =
-  process.env.CODESPACES === "true" && process.env.CODESPACE_NAME;
+  !workerOrigin &&
+  process.env.CODESPACES === "true" &&
+  process.env.CODESPACE_NAME;
 function operatorOrigin() {
+  if (workerOrigin) {
+    const url = new URL(workerOrigin);
+    if (
+      url.origin !== workerOrigin ||
+      (url.protocol !== "https:" && workerOrigin !== "http://localhost:3210")
+    )
+      throw new Error("Invalid Worker origin");
+    return url.origin;
+  }
   if (isTest) return "http://localhost:3210";
   if (codespace)
     return (

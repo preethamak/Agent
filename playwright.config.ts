@@ -13,7 +13,10 @@ export default defineConfig({
   },
   webServer: {
     env: { AGENT_TEST_DB: "1" },
-    command: "npm run start -w @agent/web -- --hostname 127.0.0.1 --port 3210",
+    command:
+      process.env.AGENT_TEST_WORKER === "1"
+        ? "npm run preview:worker -w @agent/web"
+        : "npm run start -w @agent/web -- --hostname 127.0.0.1 --port 3210",
     url: "http://127.0.0.1:3210",
     reuseExistingServer: false,
   },

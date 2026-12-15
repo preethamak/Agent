@@ -87,7 +87,7 @@ export class SiteStore {
           throw new RegistryError(
             "Website unavailable or already connected. Refresh to check its status.",
           );
-        const publicKey = verifyBinding(
+        const publicKey = await verifyBinding(
           cmd.id,
           hydrate(current).callback,
           cmd.proof,

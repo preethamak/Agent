@@ -1,5 +1,9 @@
 node_modules/
 .next/
+.cloudflare/
+.wrangler/
+.dev.vars*
+.vinext/
 out/
 dist/
 .env*

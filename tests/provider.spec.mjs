@@ -222,6 +222,12 @@ test("One agent returns through two installations on two websites across issuer 
   });
   let retired = false;
   const startIssuer = () => {
+    if (process.env.AGENT_TEST_ISSUER_WORKER === "1")
+      return restartExample(
+        "tests/worker-issuer.mjs",
+        retired ? "retired" : null,
+        home,
+      );
     if (managed)
       return restartExample(
         "tests/kms-issuer.mjs",

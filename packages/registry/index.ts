@@ -29,17 +29,36 @@ export function agentName(input: unknown) {
   return name;
 }
 export class Registry {
-  private readonly pool: Pool;
-  constructor(host: string, database: "agent_dev" | "agent_test") {
+  private readonly poolForRequest: () => Pool;
+  private get pool() {
+    return this.poolForRequest();
+  }
+  constructor(host: string, database: "agent_dev" | "agent_test");
+  constructor(poolForRequest: () => Pool);
+  constructor(
+    host: string | (() => Pool),
+    database?: "agent_dev" | "agent_test",
+  ) {
+    if (typeof host === "function") {
+      this.poolForRequest = host;
+      return;
+    }
     if (!host.startsWith("/")) throw new Error("Local socket required");
-    this.pool = new Pool({
-      host,
+    const pool = new Pool({
+      host:
+        database === "agent_test"
+          ? (process.env.AGENT_TEST_SOCKET ?? host)
+          : host,
       database,
       max: 5,
       connectionTimeoutMillis: 3000,
-      port: 5432,
+      port:
+        database === "agent_test" && process.env.AGENT_TEST_SOCKET
+          ? 55437
+          : 5432,
     });
-    this.pool.on("error", () => console.error("Registry connection closed"));
+    this.poolForRequest = () => pool;
+    pool.on("error", () => console.error("Registry connection closed"));
   }
   close() {
     return this.pool.end();

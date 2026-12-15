@@ -1,12 +1,12 @@
 import { SiteStore } from "@agent/registry/sites";
 import { validId } from "@agent/registry/proof";
-import { developmentIssuer as issuer } from "@agent/identity/development";
+import { developmentIssuer } from "@agent/identity/development";
 import Provider from "oidc-provider";
 import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
 import { idTokenSeconds } from "./signing.mjs";
 
-export { issuer };
+export { developmentIssuer as issuer };
 
 // One local run gets one server-side secret. The console only exports public metadata.
 export async function developmentClient(registry, id) {
@@ -82,7 +82,13 @@ export function createTestIssuer(clients, registry) {
   return createServer(issuerHandler(clients, registry, [key]));
 }
 
-export function issuerHandler(clients, registry, keys, storage) {
+export function issuerHandler(
+  clients,
+  registry,
+  keys,
+  storage,
+  issuer = developmentIssuer,
+) {
   const sites = new SiteStore(registry);
   async function activeClient(app) {
     if (!app) return false;
@@ -151,6 +157,8 @@ export function issuerHandler(clients, registry, keys, storage) {
       };
     },
   });
+  const secure = issuer.startsWith("https://");
+  if (secure) op.proxy = true;
   const serve = op.callback();
   return async (req, res) => {
     const refuse = () => {
@@ -158,6 +166,10 @@ export function issuerHandler(clients, registry, keys, storage) {
       res.end("Sign-in unavailable");
     };
     if (req.headers.host !== new URL(issuer).host) return refuse();
+    if (secure) {
+      req.headers["x-forwarded-proto"] = "https";
+      req.headers["x-forwarded-host"] = new URL(issuer).host;
+    }
     // The connector consults its pinned issuer, never a callback supplied by the browser.
     if (req.method === "GET" && req.url.startsWith("/development/clients/")) {
       const id = req.url.slice("/development/clients/".length);
