@@ -19,7 +19,15 @@ export async function restartExample(launcher, id, directory) {
       signal: AbortSignal.timeout(10000),
     });
     if (!result.ready) throw new Error("Example startup failed");
-    return { origin: result.origin, stop };
+    async function step(name) {
+      const result = once(child, "message", {
+        signal: AbortSignal.timeout(15000),
+      });
+      child.send(name);
+      const [reply] = await result;
+      if (reply.completed !== name) throw new Error("Example step failed");
+    }
+    return { origin: result.origin, stop, step };
   } catch (e) {
     await stop();
     throw e;

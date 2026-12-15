@@ -157,8 +157,23 @@ async function publicKeys(request, origin) {
   expect(metadata.issuer).toBe(origin);
   expect(new URL(metadata.jwks_uri).origin).toBe(origin);
   const { keys } = await (await request.get(metadata.jwks_uri)).json();
-  expect(keys.length).toBeGreaterThan(0);
-  expect(keys.every((key) => key.kid && !("d" in key))).toBe(true);
+  expect(new Set(keys.map((key) => key.kid)).size).toBe(keys.length);
+  for (const key of keys) {
+    expect(Object.keys(key).sort()).toEqual([
+      "alg",
+      "e",
+      "kid",
+      "kty",
+      "n",
+      "use",
+    ]);
+    expect(key).toMatchObject({
+      alg: "RS256",
+      use: "sig",
+      kty: "RSA",
+      kid: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+    });
+  }
   return keys;
 }
 
@@ -200,8 +215,8 @@ test("One agent returns through two installations on two websites across issuer 
   test.setTimeout(python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
-  const startIssuer = () =>
-    restartExample("scripts/issuer-dev.mjs", null, home);
+  let launcher = "tests/rotating-issuer.mjs";
+  const startIssuer = () => restartExample(launcher, null, home);
   const packed = process.env.AGENT_TEST_SDK === "1";
   const backend = process.env.AGENT_WEBSITE_SDK ?? "node";
   if (
@@ -268,6 +283,7 @@ test("One agent returns through two installations on two websites across issuer 
     expect(installation !== second.installation).toBe(true);
     issuer = await startIssuer();
     const keys = await publicKeys(request, issuer.origin);
+    expect(keys).toHaveLength(2);
     reading = await startSite(margin);
     notes = await startSite(journal);
     let restarts = 0;
@@ -326,8 +342,20 @@ test("One agent returns through two installations on two websites across issuer 
     await expect(human.getByRole("listitem")).toHaveCount(0);
     issuer = await startIssuer();
     expect(await publicKeys(request, issuer.origin)).toEqual(keys);
-    await visit(browser, runtime, margin, reading.origin, 1);
+    // The approval was completed using the old handler. Exchange its code
+    // under the next key without stopping the issuer or either website.
+    await visit(browser, runtime, margin, reading.origin, 1, async (tab) => {
+      await pauseOnReturn(tab, issuer.origin, () => issuer.step("rotate"));
+    });
+    const overlap = await publicKeys(request, issuer.origin);
+    expect(overlap).toHaveLength(3);
+    expect(overlap[0]).toEqual(keys[1]);
+    expect(overlap[2]).toEqual(keys[0]);
     await visit(browser, runtime, journal, notes.origin, 1);
+    await issuer.step("retire");
+    const rotated = overlap.slice(0, 2);
+    expect(await publicKeys(request, issuer.origin)).toEqual(rotated);
+    launcher = "scripts/issuer-dev.mjs";
     // A second, separately paired CLI installation starts a fresh browser per visit.
     for (const before of [2, 3]) {
       if (before === 3) {
@@ -399,6 +427,7 @@ test("One agent returns through two installations on two websites across issuer 
         await expect(page.getByText("Runtime revoked.")).toBeVisible();
         revoked = true;
         issuer = await startIssuer();
+        expect(await publicKeys(request, issuer.origin)).toEqual(rotated);
       });
       await expect(runtime.signIn(blocked, margin)).rejects.toThrow(
         "Site sign-in failed",

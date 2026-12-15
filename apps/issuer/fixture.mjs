@@ -2,14 +2,9 @@ import { SiteStore } from "@agent/registry/sites";
 import { validId } from "@agent/registry/proof";
 import { developmentIssuer as issuer } from "@agent/identity/development";
 import Provider from "oidc-provider";
-import {
-  createHash,
-  createPublicKey,
-  generateKeyPairSync,
-  randomBytes,
-  verify,
-} from "node:crypto";
+import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
+import { idTokenSeconds } from "./signing.mjs";
 
 export { issuer };
 
@@ -77,16 +72,17 @@ function exampleApprovals() {
   };
 }
 
-export function createTestIssuer(
-  clients,
-  registry,
-  privateKey = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey,
-  storage,
-) {
-  const kid = createHash("sha256")
-    .update(createPublicKey(privateKey).export({ type: "spki", format: "der" }))
-    .digest("base64url");
+export function createTestIssuer(clients, registry) {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const key = {
+    ...privateKey.export({ format: "jwk" }),
+    use: "sig",
+    alg: "RS256",
+  };
+  return createServer(issuerHandler(clients, registry, [key]));
+}
 
+export function issuerHandler(clients, registry, keys, storage) {
   const sites = new SiteStore(registry);
   async function activeClient(app) {
     if (!app) return false;
@@ -107,26 +103,22 @@ export function createTestIssuer(
   const approvals = storage ?? exampleApprovals();
   const op = new Provider(issuer, {
     clients,
-    jwks: {
-      keys: [
-        {
-          ...privateKey.export({ format: "jwk" }),
-          use: "sig",
-          alg: "RS256",
-          kid,
-        },
-      ],
-    },
+    jwks: { keys },
     ...(storage ? { adapter: storage.adapter, clockTolerance: 0 } : {}),
     cookies: { keys: [storage?.cookieKey ?? randomBytes(32).toString("hex")] },
-    features: { devInteractions: { enabled: false } },
+    features: {
+      devInteractions: { enabled: false },
+      ...(storage
+        ? { externalSigningSupport: { enabled: true, ack: "experimental-01" } }
+        : {}),
+    },
     interactions: { url: (_ctx, interaction) => "/confirm/" + interaction.uid },
     ttl: {
       Interaction: 90,
       Grant: 300,
       Session: 300,
       AccessToken: 120,
-      IdToken: 120,
+      IdToken: idTokenSeconds,
       AuthorizationCode: 60,
     },
     responseTypes: ["code"],
@@ -160,7 +152,7 @@ export function createTestIssuer(
     },
   });
   const serve = op.callback();
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     const refuse = () => {
       res.writeHead(403, { "Cache-Control": "no-store" });
       res.end("Sign-in unavailable");
@@ -260,5 +252,5 @@ export function createTestIssuer(
       if (!res.headersSent) refuse();
       else res.end();
     }
-  });
+  };
 }

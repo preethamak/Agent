@@ -10,7 +10,12 @@ export const home = testing
   : resolve(".local");
 
 // Local development only. Never overwrite a lost or unreadable installation.
-export async function localFile(directory, filename, initialize) {
+export async function localFile(
+  directory,
+  filename,
+  initialize,
+  maxBytes = 8192,
+) {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const dir = await lstat(directory);
   if (!dir.isDirectory() || dir.uid !== process.getuid() || dir.mode & 0o077)
@@ -39,7 +44,7 @@ export async function localFile(directory, filename, initialize) {
       !info.isFile() ||
       info.uid !== process.getuid() ||
       info.mode & 0o077 ||
-      info.size > 8192
+      info.size > maxBytes
     )
       throw new Error("Private file required");
     return await file.readFile("utf8");
