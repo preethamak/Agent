@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { WorkspaceBar } from "./workspace-bar";
 import type { ConsoleContext } from "@agent/registry/operators";
 import { useState } from "react";
+import type { Site } from "@agent/registry/sites";
 import type { Agent } from "@agent/registry";
 import {
+  ArrowLeft,
   ArrowUpRight,
+  Globe,
   Check,
   ChevronDown,
   Code2,
@@ -114,10 +117,12 @@ function EmptyArt() {
 function AgentRow({
   agent,
   configure,
+  pairing,
   edit,
 }: {
   agent: Agent;
   configure?: (agent: Agent) => void;
+  pairing: boolean;
   edit: (value: Edit) => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -132,23 +137,26 @@ function AgentRow({
     }
   }
   const runtimeLabel =
-    agent.installations === 0
+    pairing || agent.installations === 0
       ? "Pair runtime"
       : agent.installations +
         " " +
         (agent.installations === 1 ? "runtime" : "runtimes");
-  const installButton = configure ? (
-    <button
-      type="button"
-      className="runtime-link"
-      aria-label={runtimeLabel + " for " + agent.name}
-      onClick={() => configure(agent)}
-    >
-      {runtimeLabel}
-    </button>
-  ) : null;
+  const installButton =
+    pairing && !agent.enabled ? (
+      <span>Resume first</span>
+    ) : configure ? (
+      <button
+        type="button"
+        className="runtime-link"
+        aria-label={runtimeLabel + " for " + agent.name}
+        onClick={() => configure(agent)}
+      >
+        {runtimeLabel}
+      </button>
+    ) : null;
   return (
-    <tr>
+    <tr id={"agent-" + agent.id}>
       <td>
         <div className="flex gap-3 items-center">
           <Avatar id={agent.id} />
@@ -222,10 +230,12 @@ function AgentRow({
 
 export default function RegistryView({
   pilotCommand,
+  target,
   agents,
   context,
 }: {
   agents: Agent[];
+  target?: Pick<Site, "id" | "name" | "sector">;
   pilotCommand?: string;
   context: ConsoleContext;
 }) {
@@ -255,10 +265,26 @@ export default function RegistryView({
     <div className="registry">
       <WorkspaceBar context={context} />
       <main className="wrap">
+        {target && (
+          <div className="pair-context">
+            <a href={"/websites?client=" + target.id + "#runtime-access"}>
+              <ArrowLeft size={16} /> Back to website
+            </a>
+            <div>
+              <Globe size={16} />
+              <strong>{target.name}</strong>
+              <span>{target.sector}</span>
+            </div>
+          </div>
+        )}
         <div className="heading">
           <div>
-            <h1>Agents</h1>
-            <p>Manage the identities your agents use to sign in to websites.</p>
+            <h1>{target ? "Choose an agent" : "Agents"}</h1>
+            <p>
+              {target
+                ? "Pair a runtime for this website only. You’ll review its fingerprint before approval."
+                : "Manage the identities your agents use to sign in to websites."}
+            </p>
           </div>
           {agents.length > 0 && (
             <button
@@ -321,7 +347,9 @@ export default function RegistryView({
                   <tr>
                     <th>Agent</th>
                     <th>Status</th>
-                    <th className="keys">Installations</th>
+                    <th className="keys">
+                      {target ? "Website access" : "Installations"}
+                    </th>
                     <th className="date">Created (UTC)</th>
                     <th aria-label="Actions" />
                   </tr>
@@ -329,6 +357,7 @@ export default function RegistryView({
                 <tbody>
                   {visible.map((a) => (
                     <AgentRow
+                      pairing={!!target}
                       configure={
                         context.actor.role === "owner" ? setRuntime : undefined
                       }
@@ -382,6 +411,7 @@ export default function RegistryView({
       {runtime && (
         <RuntimePanel
           pilotCommand={pilotCommand}
+          targetId={target?.id}
           agent={runtime}
           workspace={context.workspaceId}
           close={() => {

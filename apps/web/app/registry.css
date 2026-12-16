@@ -124,6 +124,38 @@ body {
     color: var(--quiet);
     line-height: 1.55;
   }
+  & tr:target {
+    background: #f3f1ff;
+    scroll-margin-block: 90px;
+  }
+  & .pair-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 26px;
+  }
+  & .pair-context :is(a, div) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  & .pair-context a {
+    color: #5142b5;
+    font-weight: 550;
+    min-height: 36px;
+  }
+  & .pair-context a:hover {
+    text-decoration: underline;
+  }
+  & .pair-context span {
+    color: var(--quiet);
+  }
   & .heading {
     margin-bottom: 26px;
   }

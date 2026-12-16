@@ -7,7 +7,8 @@
   color: var(--ink);
   background: #fcfcfd;
   font:
-    15px/1.55 system-ui,
+    15px/1.55 var(--font-geist-sans),
+    system-ui,
     sans-serif;
 }
 .ws-page header {
@@ -211,6 +212,83 @@
 .ws-page [role="status"]:not(:empty, :is(.sr-only)) {
   color: #246144;
   margin-top: 8px;
+}
+.ws-access {
+  font-size: 14px;
+  scroll-margin-top: 24px;
+  margin-top: 18px;
+  padding: 6px 0 10px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ws-page .ws-access-head,
+.ws-access-head button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-access-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ws-page .ws-access-head h3 {
+  margin: 0;
+}
+.ws-page .ws-access-head button {
+  font-size: 13px;
+  min-height: 40px;
+  color: var(--sub);
+}
+.ws-access-head button:hover {
+  color: var(--accent);
+}
+.ws-page .ws-access-head svg,
+.ws-page .ws-access a svg {
+  width: 14px;
+  height: 14px;
+}
+.ws-access li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.ws-access li strong {
+  display: block;
+  font-weight: 600;
+}
+.ws-access li span {
+  font-size: 13px;
+  color: var(--sub);
+}
+.ws-access li .ws-approved {
+  color: #146348;
+}
+.ws-access li > span {
+  font-weight: 550;
+}
+.ws-page .ws-access a {
+  color: var(--accent);
+  gap: 5px;
+  min-height: 40px;
+  width: fit-content;
+}
+.ws-page .ws-access p {
+  margin: 2px 0;
+}
+@media (max-width: 540px) {
+  .ws-access li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .ws-access li > svg {
+    display: none;
+  }
+  .ws-access li a {
+    grid-column: 1/-1;
+  }
 }
 .ws-retire {
   border-top: 1px solid var(--line);

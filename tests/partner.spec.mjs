@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import AxeBuilder from "@axe-core/playwright";
 import { createOperator } from "./operator-helper.ts";
 import { pairPython, visitPython } from "./python-client.mjs";
-import { pairReaderInstallation, pairForWebsite } from "./pair-website.mjs";
+import { pairReaderInstallation, approveReader } from "./pair-website.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { browserOptions } from "../scripts/browser-options.mjs";
 import { preparePilot } from "../scripts/prepare-pilot.mjs";
@@ -91,7 +91,28 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
   await expect(page.getByText(/Domain and key verified/)).toBeVisible();
   await page.goto("/websites");
   await page.setViewportSize({ width: 1280, height: 800 });
-  const { runtime } = await pairForWebsite(page, home, /Notebook · partner/);
+  await page.getByRole("link", { name: "Pair a runtime" }).click();
+  await button("Create agent").click();
+  await page.getByLabel("Agent name").fill("Reader");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create agent" })
+    .click();
+  await button("Pair runtime for Reader").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(host, { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Partner pilot")).toBeVisible();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await page.getByLabel("Runtime name").fill("Notebook");
+  await button("Create pairing request").click();
+  await expect(
+    dialog.getByText("Allowed sites · Notebook (" + host + ")"),
+  ).toBeVisible();
+  const { runtime } = await approveReader(page, home);
+  await page.getByRole("link", { name: "Back to website" }).click();
+  const access = page.getByRole("region", { name: "Runtime access" });
+  await expect(access.getByText("Approved")).toBeVisible();
+  await page.goto("/console");
   const secondHome = await mkdtemp(join(home, "mcp-"));
   const second =
     process.env.AGENT_SECOND_RUNTIME === "python"
@@ -136,6 +157,8 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
         );
     }
     await page.goto("/websites");
+    await expect(access.getByText("Approved")).toHaveCount(second ? 2 : 1);
+    if (second) await expect(access.getByText("Python MCP")).toBeVisible();
     await button("Disable website").click();
     await button("Confirm disable").click();
     await expect(

@@ -9,10 +9,11 @@ import {
   Plus,
   Terminal,
 } from "lucide-react";
-import type { Site } from "@agent/registry/sites";
+import type { Site, WebsiteRuntime } from "@agent/registry/sites";
 import { exampleCallback, marginCallback } from "@agent/registry/callback";
-import { validateSite } from "@agent/registry/site-details";
-import { updateWebsite } from "./actions";
+import { canPairWebsite, validateSite } from "@agent/registry/site-details";
+import { refreshAccess, updateWebsite } from "./actions";
+import { RuntimeAccess } from "./runtime-access";
 
 function CopyLine({ value, label }: { value: string; label: string }) {
   const [message, setMessage] = useState("");
@@ -255,17 +256,22 @@ function ProviderSetup({
 export function SiteManager({
   pilotCommand,
   initial,
+  initialRuntimes,
+  initialSelection,
   workspace,
   owner,
 }: {
   pilotCommand?: string;
   initial: Site[];
+  initialRuntimes: WebsiteRuntime[];
+  initialSelection?: string;
   workspace: string;
   owner: string;
 }) {
   const [sites, setSites] = useState(initial);
+  const [runtimes, setRuntimes] = useState(initialRuntimes);
   const [selected, select] = useState<string | null>(
-    initial.find((s) => !s.disabled)?.id ?? null,
+    initialSelection ?? initial.find((s) => !s.disabled)?.id ?? null,
   );
   const site = sites.find((s) => s.id === selected);
   const [name, setName] = useState("");
@@ -296,6 +302,26 @@ export function SiteManager({
     setConfirm(false);
     setNotice("");
     setFocusRequest((request) => request + 1);
+  }
+  async function refresh() {
+    if (busy || !site) return;
+    setBusy(true);
+    setNotice("");
+    setError("");
+    try {
+      const result = await refreshAccess(workspace);
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      setSites(result.sites);
+      setRuntimes(result.runtimes);
+      setNotice("Website access refreshed.");
+    } catch {
+      setError("Access may be out of date. Refresh and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function submit(proof?: string, domainAction?: "verify" | "renew") {
     if (busy) return;
@@ -494,6 +520,17 @@ export function SiteManager({
               </form>
             ) : (
               <div key={site.id}>
+                {error && <p role="alert">{error}</p>}
+                {!site.disabled &&
+                  (canPairWebsite(site) ||
+                    runtimes.some((r) => r.site === site.id)) && (
+                    <RuntimeAccess
+                      site={site}
+                      runtimes={runtimes.filter((r) => r.site === site.id)}
+                      refresh={refresh}
+                      busy={busy}
+                    />
+                  )}
                 <h3>Client ID</h3>
                 <CopyLine value={site.id} label="client ID" />
                 <h3>Callback URL</h3>
@@ -568,12 +605,6 @@ export function SiteManager({
                       <a href={"/integrate?client=" + site.id}>
                         Open integration studio <ArrowUpRight />
                       </a>
-                      {(!site.domain ||
-                        (site.domain.verified && site.provisioned)) && (
-                        <a href="/console">
-                          Pair a runtime <ArrowUpRight />
-                        </a>
-                      )}
                     </div>
                     <div className="ws-retire">
                       {confirm ? (
@@ -608,7 +639,6 @@ export function SiteManager({
                     </div>
                   </>
                 )}
-                {error && <p role="alert">{error}</p>}
               </div>
             )}
           </section>

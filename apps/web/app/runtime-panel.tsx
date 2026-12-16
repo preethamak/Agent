@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, RefreshCw, Terminal, X } from "lucide-react";
+import { canPairWebsite } from "@agent/registry/site-details";
 import type { Agent } from "@agent/registry";
 import type { Command, Installation, Panel } from "@agent/registry/enrollment";
 import { manageRuntime } from "./runtime-actions";
@@ -35,11 +36,13 @@ function CopyValue({ text, label }: { text: string; label: string }) {
 
 export function RuntimePanel({
   pilotCommand,
+  targetId,
   agent,
   workspace,
   close,
 }: {
   pilotCommand?: string;
+  targetId?: string;
   agent: Agent;
   workspace: string;
   close: () => void;
@@ -49,6 +52,7 @@ export function RuntimePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [approved, setApproved] = useState(false);
   const [remove, setRemove] = useState<Installation | null>(null);
   const [matched, setMatched] = useState(false);
   const run = useCallback(
@@ -63,6 +67,7 @@ export function RuntimePanel({
           return;
         }
         setPanel(next.panel);
+        setApproved(command.action === "approve");
         setRemove(null);
         setMatched(false);
         setMessage(success);
@@ -94,6 +99,16 @@ export function RuntimePanel({
       })
       .join(" · ");
   const pending = panel?.pending;
+  const target =
+    targetId &&
+    panel?.sites.find((site) => site.id === targetId && canPairWebsite(site));
+  // A pending rotation or a request from another workflow keeps its original scope.
+  const otherRequest =
+    targetId &&
+    pending &&
+    (pending.replaces ||
+      pending.sites.length !== 1 ||
+      pending.sites[0] !== targetId);
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     setExpired(false);
@@ -125,7 +140,11 @@ export function RuntimePanel({
       <div className="rt-body" aria-busy={busy}>
         <div className="rt-agent">
           <strong>{agent.name}</strong>
-          <span>Development</span>
+          <span>
+            {target && target.environment === "partner"
+              ? "Partner pilot"
+              : "Development"}
+          </span>
         </div>
         {error && (
           <div role="alert">
@@ -135,7 +154,7 @@ export function RuntimePanel({
         <div role="status">{busy ? "Updating…" : message}</div>
         {panel && (
           <>
-            {panel.active.length > 0 && (
+            {!targetId && panel.active.length > 0 && (
               <section>
                 <h3>Paired runtimes</h3>
                 {panel.active.map((item) => (
@@ -206,7 +225,41 @@ export function RuntimePanel({
                 ))}
               </section>
             )}
-            {!panel.enabled ? (
+            {targetId && !target ? (
+              <p role="alert">
+                This website is no longer available for pairing.{" "}
+                <a className="underline" href="/websites">
+                  Check website settings
+                </a>
+              </p>
+            ) : target && approved ? (
+              <section>
+                <h3>
+                  {agent.name} can now sign in to {target.name}
+                </h3>
+                <p>
+                  {target.sector} controls which accounts and data the agent can
+                  access.
+                </p>
+                <a
+                  className="rt-return"
+                  href={"/websites?client=" + target.id + "#runtime-access"}
+                >
+                  View website access
+                </a>
+              </section>
+            ) : otherRequest ? (
+              <section>
+                <h3>Another request is open</h3>
+                <p>
+                  Finish or cancel it in{" "}
+                  <a className="underline" href={"/console#agent-" + agent.id}>
+                    runtime settings
+                  </a>{" "}
+                  before pairing for this website.
+                </p>
+              </section>
+            ) : !panel.enabled ? (
               <p>Resume this agent before pairing a runtime.</p>
             ) : pending ? (
               <section>
@@ -352,15 +405,22 @@ export function RuntimePanel({
                   void run({
                     action: "add",
                     label: String(data.get("label")),
-                    sites: data.getAll("site").map(String),
+                    sites: target
+                      ? [target.id]
+                      : data.getAll("site").map(String),
                   });
                 }}
               >
                 <h3>Pair a runtime</h3>
-                <p>
-                  Choose which local test sites this installation can sign in
-                  to.
-                </p>
+                {target ? (
+                  <div className="rt-scope">
+                    <strong>{target.name}</strong>
+                    <span>{target.sector}</span>
+                    <p>This installation will be limited to this website.</p>
+                  </div>
+                ) : (
+                  <p>Choose which websites this installation can sign in to.</p>
+                )}
                 <label className="rt-text">
                   Runtime name
                   <input
@@ -371,19 +431,18 @@ export function RuntimePanel({
                     placeholder="e.g. My laptop"
                   />
                 </label>
-                <fieldset>
-                  <legend>Allowed sites</legend>
-                  <label>
-                    <input type="checkbox" name="site" value="board" />
-                    Board
-                  </label>
-                  <label>
-                    <input type="checkbox" name="site" value="notes" />
-                    Notes
-                  </label>
-                  {panel.sites
-                    .filter((s) => !s.disabled)
-                    .map((site) => (
+                {!target && (
+                  <fieldset>
+                    <legend>Allowed sites</legend>
+                    <label>
+                      <input type="checkbox" name="site" value="board" />
+                      Board
+                    </label>
+                    <label>
+                      <input type="checkbox" name="site" value="notes" />
+                      Notes
+                    </label>
+                    {panel.sites.filter(canPairWebsite).map((site) => (
                       <label key={site.id}>
                         <input type="checkbox" name="site" value={site.id} />
                         <span className="min-w-0 wrap-anywhere">
@@ -391,7 +450,8 @@ export function RuntimePanel({
                         </span>
                       </label>
                     ))}
-                </fieldset>
+                  </fieldset>
+                )}
                 <div className="rt-actions">
                   <button className="rt-primary" disabled={busy}>
                     Create pairing request

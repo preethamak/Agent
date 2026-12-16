@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Registry } from "@agent/registry";
 import { SiteStore } from "@agent/registry/sites";
 import { createOperator } from "./operator-helper.ts";
-import { pairForWebsite } from "./pair-website.mjs";
+import { approveReader, pairForWebsite } from "./pair-website.mjs";
 import { serveExample } from "../scripts/serve-example.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -81,6 +81,115 @@ test("Anonymous visitors can preview but must sign in to register", async ({
     page.getByRole("link", { name: "Sign in to register a website" }),
   ).toHaveAttribute("href", "/console");
 });
+test("Website pairing stays scoped and refresh follows suspension and revocation", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const db = new Registry(resolve(".local/registry/socket"), "agent_test");
+  const directory = await mkdtemp(join(tmpdir(), "access-test-"));
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const link = (name) => page.getByRole("link", { name, exact: true });
+  const access = page.getByRole("region", { name: "Runtime access" });
+  const dialog = page.getByRole("dialog");
+  async function register(name, host) {
+    await page.getByLabel("Application name").fill(name);
+    await page
+      .getByLabel("Callback URL")
+      .fill("http://" + host + ":4395/auth/agent/callback");
+    await button("Register application").click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    return page
+      .locator(".ws-line")
+      .filter({ has: button("Copy client ID") })
+      .locator("code")
+      .innerText();
+  }
+  let id;
+  try {
+    await createOperator(page);
+    await page.goto("/websites");
+    id = await register("River", "127.0.0.72");
+    await button("Register website").click();
+    const other = await register("Harbor", "127.0.0.73");
+    await page.goto("/websites?client=" + id);
+    await expect(access).toContainText("No runtimes paired");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await link("Pair a runtime").click();
+    await expect(
+      page.getByRole("heading", { name: "Choose an agent" }),
+    ).toBeVisible();
+    await checkLayout(page);
+    await button("Create agent").click();
+    await page.getByLabel("Agent name").fill("Reader");
+    await dialog.getByRole("button", { name: "Create agent" }).click();
+    await button("Pair runtime for Reader").click();
+    await expect(dialog.getByText("127.0.0.72")).toBeVisible();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    await expect(dialog).not.toContainText("Harbor");
+    await page.getByLabel("Runtime name").fill("Travel laptop");
+    await button("Create pairing request").click();
+    await expect(
+      dialog.getByText("Allowed sites · River (127.0.0.72)"),
+    ).toBeVisible();
+    await button("Close runtime settings").click();
+    await page.goto("/console?pair=" + other);
+    await button("Pair runtime for Reader").click();
+    await expect(dialog).toContainText("Another request is open");
+    await expect(
+      dialog.getByRole("button", { name: "Cancel request" }),
+    ).toHaveCount(0);
+    await page.goto("/console?pair=" + id);
+    await button("Pair runtime for Reader").click();
+    const { installation } = await approveReader(page, directory);
+    expect(await db.installation(installation, id)).toBeTruthy();
+    expect(await db.installation(installation, other)).toBeNull();
+    await link("Back to website").click();
+    await expect(page.getByRole("heading", { name: "River" })).toBeVisible();
+    await expect(access).toContainText("Travel laptop");
+    await expect(access).toContainText("Approved");
+    await checkLayout(page);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await checkLayout(page);
+    const manage = await link("Manage Reader runtimes").getAttribute("href");
+    const owner = await page.context().newPage();
+    await owner.goto(manage);
+    await expect(owner.locator("tr:target")).toContainText("Reader");
+    await owner.getByRole("button", { name: "Suspend Reader" }).click();
+    await owner.getByRole("button", { name: "Suspend agent" }).click();
+    await expect(
+      owner.getByRole("button", { name: "Resume Reader" }),
+    ).toBeVisible();
+    await button("Refresh website access").click();
+    await expect(access).toContainText("Suspended");
+    await owner.getByRole("button", { name: "1 runtime for Reader" }).click();
+    await owner.getByRole("button", { name: "Revoke Travel laptop" }).click();
+    await owner.getByRole("button", { name: "Confirm revocation" }).click();
+    await expect(owner.getByText("Runtime revoked.")).toBeVisible();
+    await owner.close();
+    await button("Refresh website access").click();
+    await expect(access).toContainText("No runtimes paired");
+    await button("Disable website").click();
+    await button("Confirm disable").click();
+    await expect(access).toHaveCount(0);
+    await page.goto("/console?pair=" + id);
+    await expect(page).toHaveURL(/\/websites$/);
+    await page.goto("/console?pair=" + other + "&pair=" + id);
+    await expect(page).toHaveURL(/\/websites$/);
+  } finally {
+    if (id)
+      await db.transaction((sql) =>
+        sql.query(
+          "DELETE FROM workspaces WHERE id=(SELECT workspace_id FROM development_sites WHERE id=$1)",
+          [id],
+        ),
+      );
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("Register, approve membership, recover the journal after restart and disable the website", async ({
   page,
   browser,

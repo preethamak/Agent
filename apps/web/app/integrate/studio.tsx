@@ -145,7 +145,13 @@ export default function Studio({
           <p className="muted">{setupStatus(registered, issuer)}</p>
           <a
             className="inline-flex mt-3 font-semibold text-sm items-center gap-1 underline underline-offset-4"
-            href={owner ? "/websites" : "/console"}
+            href={
+              registered
+                ? "/websites?client=" + registered.id
+                : owner
+                  ? "/websites"
+                  : "/console"
+            }
           >
             {owner ? "Manage websites" : "Sign in to register a website"}{" "}
             <ArrowUpRight size={15} />

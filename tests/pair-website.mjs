@@ -18,11 +18,16 @@ export async function pairReaderInstallation(
   externalPair,
 ) {
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: /runtime.*Reader/i }).click();
   await page.getByLabel("Runtime name").fill(label);
   for (const label of [siteLabel].flat()) await page.getByLabel(label).check();
   await button("Create pairing request").click();
+  return approveReader(page, directory, externalPair);
+}
+
+export async function approveReader(page, directory, externalPair) {
+  const dialog = page.getByRole("dialog");
+  const button = (name) => page.getByRole("button", { name, exact: true });
   if (externalPair) {
     const choice = dialog.getByText("Pair Python over MCP", { exact: true });
     await choice.focus();
@@ -50,6 +55,14 @@ export async function pairReaderInstallation(
   await page.getByLabel("The fingerprints match").check();
   await button("Approve runtime").click();
   await expect(page.getByText("Runtime paired.")).toBeVisible();
+  if (new URL(page.url()).searchParams.has("pair")) {
+    await expect(
+      dialog.getByRole("link", { name: "View website access" }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Create pairing request" }),
+    ).toHaveCount(0);
+  }
   await button("Close runtime settings").click();
   if (externalPair) return { installation: paired.installation };
   return {

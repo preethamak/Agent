@@ -90,6 +90,29 @@
   line-height: 1.5;
   margin: 4px 0;
 }
+.rt-panel .rt-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #5142b5;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rt-panel .rt-scope {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid #7163d1;
+  background: #f6f5fe;
+}
+.rt-scope span {
+  display: block;
+  color: #5142b5;
+  font-size: 13px;
+}
+.rt-panel .rt-scope p {
+  margin: 6px 0 0;
+}
 .rt-panel .rt-python {
   margin: 12px 0;
   border-block: 1px solid #dedee5;
