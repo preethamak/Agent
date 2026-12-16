@@ -6,6 +6,7 @@
   "exports": {
     ".": "./index.ts",
     "./operators": "./operators.ts",
+    "./passkeys": "./passkeys.ts",
     "./proof": "./proof.ts",
     "./callback": "./callback.ts",
     "./site-details": "./site-details.ts",

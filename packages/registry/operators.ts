@@ -15,7 +15,7 @@ type Attempt = {
   display_name: string | null;
   legacy_hash: string | null;
 };
-type Credential = { id: string; publicKey: Uint8Array; counter: number };
+export type Credential = { id: string; publicKey: Uint8Array; counter: number };
 
 function unavailable(): never {
   throw new RegistryError(
@@ -111,7 +111,7 @@ export class Operators {
         public_key: Buffer;
         sign_count: string;
       }>(
-        "SELECT operator_id,public_key,sign_count FROM operator_passkeys WHERE credential_id=$1",
+        "SELECT operator_id,public_key,sign_count FROM operator_passkeys WHERE credential_id=$1 AND revoked_at IS NULL",
         [credentialId],
       );
       const key = rows[0];
@@ -135,7 +135,7 @@ export class Operators {
   ) {
     return this.registry.transaction(async (db) => {
       const { rows } = await db.query(
-        "UPDATE operator_passkeys SET sign_count=$3 WHERE credential_id=$1 AND sign_count=$2 AND (($2::bigint=0 AND $3::bigint=0) OR $3>$2) RETURNING operator_id",
+        "UPDATE operator_passkeys SET sign_count=$3 WHERE credential_id=$1 AND revoked_at IS NULL AND sign_count=$2 AND (($2::bigint=0 AND $3::bigint=0) OR $3>$2) RETURNING operator_id",
         [credentialId, previous, next],
       );
       if (!rows.length) unavailable();
