@@ -31,6 +31,26 @@ for migration in packages/registry/migrations/*.sql; do
   psql -Xq -v ON_ERROR_STOP=1 -d agent_test -f "$migration"
 done
 
+if [[ "${AGENT_TEST_NODE_ISSUER:-}" = 1 ]]; then
+  # Exercise the same restricted login used by the deployed issuer.
+  openssl rand -hex 32 > "$scratch/issuer-pw"
+  psql -Xq -v ON_ERROR_STOP=1 -d agent_test <<'SQL'
+\set password `cat "$AGENT_TEST_SOCKET/issuer-pw"`
+CREATE ROLE pilot_issuer LOGIN PASSWORD :'password';
+SQL
+  psql -Xq -v issuer_role=pilot_issuer -d agent_test -f deploy/issuer-grants.sql
+  psql -Xq -v ON_ERROR_STOP=1 -d agent_test <<'SQL'
+DO $$
+BEGIN
+  IF has_table_privilege('pilot_issuer','agents','UPDATE')
+     OR has_table_privilege('pilot_issuer','installations','INSERT')
+     OR has_table_privilege('pilot_issuer','development_sites','SELECT')
+     OR has_column_privilege('pilot_issuer','subjects','subject','UPDATE')
+     OR NOT has_table_privilege('pilot_issuer','issuer_records','INSERT')
+  THEN RAISE EXCEPTION 'Invalid issuer access'; END IF;
+END $$;
+SQL
+fi
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_REGISTRY="postgresql://$PGUSER:$(cat "$scratch/pw")@127.0.0.1:$PGPORT/agent_test"
 if [[ "${AGENT_TEST_HTTPS:-}" = 1 ]]; then
   export NODE_EXTRA_CA_CERTS="$scratch/tls.crt"

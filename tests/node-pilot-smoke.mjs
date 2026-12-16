@@ -24,9 +24,9 @@ const launcher = {
   env: {
     PGHOST: "127.0.0.1",
     PGPORT: "55437",
-    PGUSER: process.env.PGUSER,
+    PGUSER: "pilot_issuer",
     PGDATABASE: "agent_test",
-    PGPASSWORD: (await readFile(join(dir, "pw"), "utf8")).trim(),
+    PGPASSWORD: (await readFile(join(dir, "issuer-pw"), "utf8")).trim(),
     NODE_EXTRA_CA_CERTS: join(dir, "tls.crt"),
     AGENT_PILOT_ORIGIN: "https://console.pilot.example",
     AGENT_PILOT_ISSUER: origin,

@@ -80,7 +80,7 @@ async function launch(stage) {
     const { httpsKey: key, httpsCert: cert } = tlsOptions();
     if (!key || !cert) throw new Error("Requires HTTPS");
     const password = (
-      await readFile(join(process.env.AGENT_TEST_SOCKET, "pw"), "utf8")
+      await readFile(join(process.env.AGENT_TEST_SOCKET, "issuer-pw"), "utf8")
     ).trim();
     const launchNode =
       process.env.AGENT_TEST_RENDER === "1"
@@ -94,7 +94,7 @@ async function launch(stage) {
         host: "127.0.0.1",
         port: 55437,
         database: "agent_test",
-        user: process.env.PGUSER,
+        user: "pilot_issuer",
         password,
       },
     });
