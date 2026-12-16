@@ -71,6 +71,23 @@ export async function workspaceSites(db: PoolClient, workspace: string) {
   return rows.map(hydrate);
 }
 
+export type WebsiteRuntime = {
+  site: string;
+  agent: string;
+  name: string;
+  label: string;
+  enabled: boolean;
+};
+
+async function owner(db: PoolClient, session: string, workspace: string) {
+  const actor = await lookup(db, session, true);
+  if (!actor || actor.workspace_id !== workspace || actor.role !== "owner")
+    throw new RegistryError(
+      "Only the current workspace owner can manage websites.",
+    );
+  return actor;
+}
+
 export type SiteCommand =
   | { action: "provision"; id: string; proof: string }
   | { action: "verify" | "renew"; id: string }
@@ -85,21 +102,32 @@ export class SiteStore {
     this.resolve = resolve;
     this.registry = registry;
   }
+  // Keep runtime names out of issuer, enrollment and integration studio payloads.
+  async overview(session: string, workspace: string) {
+    return this.registry.transaction(async (db) => {
+      await owner(db, session, workspace);
+      const sites = await workspaceSites(db, workspace);
+      if (!sites.length) return { sites, runtimes: [] as WebsiteRuntime[] };
+      const { rows: runtimes } = await db.query<WebsiteRuntime>(
+        `SELECT s.id AS site, a.id AS agent, a.name, i.label, a.enabled
+         FROM agents a
+         JOIN installations i ON i.agent_id=a.id AND i.revoked_at IS NULL
+         JOIN development_sites s ON s.workspace_id=a.workspace_id AND s.id::text=ANY(i.sites)
+         WHERE a.workspace_id=$1 AND s.disabled_at IS NULL
+         ORDER BY a.name, a.id, i.created_at, i.id`,
+        [workspace],
+      );
+      return { sites, runtimes };
+    });
+  }
+
   async manage(session: string, workspace: string, cmd: SiteCommand) {
-    async function owner(db: PoolClient) {
-      const actor = await lookup(db, session, true);
-      if (!actor || actor.workspace_id !== workspace || actor.role !== "owner")
-        throw new RegistryError(
-          "Only the current workspace owner can manage websites.",
-        );
-      return actor;
-    }
     // Release database locks while waiting for DNS. Recheck ownership,
     // the original token, expiry and disabled state before accepting proof.
     let token: string | undefined;
     if (cmd?.action === "verify" && validId(cmd.id)) {
       const claim = await this.registry.transaction(async (db) => {
-        await owner(db);
+        await owner(db, session, workspace);
         const result = await db.query<{ sector: string; dns_token: string }>(
           `UPDATE development_sites SET dns_checked_at=clock_timestamp()
            WHERE workspace_id=$1 AND id=$2 AND disabled_at IS NULL
@@ -127,7 +155,7 @@ export class SiteStore {
         );
     }
     return this.registry.transaction(async (db) => {
-      const actor = await owner(db);
+      const actor = await owner(db, session, workspace);
       if (cmd?.action === "verify" && token) {
         try {
           const result = await db.query(

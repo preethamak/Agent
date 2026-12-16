@@ -44,6 +44,8 @@ async function owner(t) {
     session,
     workspace,
     id,
+    agent,
+    overview: () => sites.overview(session, workspace),
     manage: (cmd) => sites.manage(session, workspace, cmd),
     pair: (cmd) => enrollment.manage(session, workspace, agent, cmd),
   };
@@ -198,11 +200,7 @@ test("The owner must still have authority when a website change arrives", async 
   await assert.rejects(a.manage(register(93)), RegistryError);
 });
 
-test("Disabling a site stops access and its pending rotation without revoking other sites", async (t) => {
-  const a = await owner(t);
-  const [site] = await a.manage(register(94));
-  const row = (await a.pair({ ...pair(site.id), sites: [site.id, "board"] }))
-    .pending;
+async function approve(a, row) {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const pem = publicKey.export({ type: "spki", format: "pem" });
   const { fingerprint } = await enrollment.prove(
@@ -211,6 +209,62 @@ test("Disabling a site stops access and its pending rotation without revoking ot
     sign(null, proofBytes(row, pem), privateKey).toString("base64url"),
   );
   await a.pair({ action: "approve", id: row.id, fingerprint });
+}
+
+test("Website overview follows approvals, suspension and revocation in the owner's workspace", async (t) => {
+  const a = await owner(t),
+    b = await owner(t);
+  const [one] = await a.manage(register(82));
+  const [two] = await a.manage(register(83));
+  await b.manage(register(84));
+  const row = (
+    await a.pair({ ...pair(one.id), sites: [one.id, two.id, "board"] })
+  ).pending;
+  assert.deepEqual((await a.overview()).runtimes, []);
+  await approve(a, row);
+  const expected = [one, two].map(({ id }) => ({
+    site: id,
+    agent: a.agent,
+    name: "Owl",
+    label: "Office",
+    enabled: true,
+  }));
+  assert.deepEqual(
+    (await a.overview()).runtimes.sort((x, y) => x.site.localeCompare(y.site)),
+    expected.sort((x, y) => x.site.localeCompare(y.site)),
+  );
+  assert.deepEqual((await b.overview()).runtimes, []);
+  await assert.rejects(sites.overview(b.session, a.workspace), RegistryError);
+  await operators.manage(a.session, a.workspace, "add", b.id);
+  await operators.manage(b.session, b.workspace, "switch", a.workspace);
+  await assert.rejects(sites.overview(b.session, a.workspace), RegistryError);
+
+  const [agent] = (await operators.dashboard(a.session)).agents;
+  await operators.change(a.session, a.workspace, {
+    action: "suspend",
+    id: agent.id,
+    version: agent.version,
+  });
+  await a.manage({ action: "disable", id: one.id });
+  assert.deepEqual((await a.overview()).runtimes, [
+    {
+      site: two.id,
+      agent: a.agent,
+      name: "Owl",
+      label: "Office",
+      enabled: false,
+    },
+  ]);
+  await a.pair({ action: "revoke", id: row.installation });
+  assert.deepEqual((await a.overview()).runtimes, []);
+});
+
+test("Disabling a site stops access and its pending rotation without revoking other sites", async (t) => {
+  const a = await owner(t);
+  const [site] = await a.manage(register(94));
+  const row = (await a.pair({ ...pair(site.id), sites: [site.id, "board"] }))
+    .pending;
+  await approve(a, row);
   assert.ok(await db.installation(row.installation, site.id));
   const rotate = { action: "rotate", id: row.installation };
   const old = (await a.pair(rotate)).pending;

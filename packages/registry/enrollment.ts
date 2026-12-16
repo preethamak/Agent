@@ -1,4 +1,5 @@
 import { workspaceSites, type Site } from "@agent/registry/sites";
+import { canPairWebsite } from "@agent/registry/site-details";
 import type { PoolClient } from "pg";
 import { Registry, RegistryError } from "@agent/registry";
 import { lookup } from "@agent/registry/operators";
@@ -155,7 +156,7 @@ export class EnrollmentStore {
       );
       const available = [
         ...supportedSites,
-        ...websites.filter((s) => !s.disabled).map((s) => s.id),
+        ...websites.filter(canPairWebsite).map((s) => s.id),
       ];
       const audit = async (id: string, action: string) =>
         db.query(

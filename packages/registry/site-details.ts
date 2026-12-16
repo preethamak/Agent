@@ -8,6 +8,20 @@ export type SiteDetails = {
   environment: "development" | "partner";
 };
 
+// Local fixtures may pair before provisioning. HTTPS sites require both proofs.
+export function canPairWebsite(site: {
+  disabled: boolean;
+  provisioned: boolean;
+  environment: SiteDetails["environment"];
+  domain?: { verified: boolean };
+}) {
+  return (
+    !site.disabled &&
+    (site.environment === "development" ||
+      (site.domain?.verified === true && site.provisioned))
+  );
+}
+
 export type SiteInput = { name: unknown; callback: unknown };
 export type RegistrationResult =
   | { ok: true; site: SiteDetails }
