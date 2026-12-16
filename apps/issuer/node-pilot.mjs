@@ -20,14 +20,7 @@ export function runtimeConfig(env) {
     !env.PGDATABASE
   )
     throw new Error("Missing PostgreSQL configuration");
-  for (const path of [
-    env.AGENT_ISSUER_FILE,
-    env.AGENT_TLS_KEY,
-    env.AGENT_TLS_CERT,
-  ])
-    if (!path || !isAbsolute(path))
-      throw new Error("Absolute file paths required");
-  return {
+  const base = {
     issuer: pilot.issuer,
     database: {
       host: env.PGHOST,
@@ -36,6 +29,42 @@ export function runtimeConfig(env) {
       user: env.PGUSER,
       password: env.PGPASSWORD,
     },
+  };
+  if (env.AGENT_INGRESS === "render") {
+    const listen = Number(env.PORT);
+    if (
+      env.RENDER !== "true" ||
+      env.RENDER_SERVICE_TYPE !== "web" ||
+      !/^[a-z0-9-]+\.onrender\.com$/.test(env.RENDER_EXTERNAL_HOSTNAME ?? "") ||
+      !Number.isInteger(listen) ||
+      listen < 1024 ||
+      listen > 65535 ||
+      !env.AGENT_ISSUER_JSON ||
+      env.AGENT_TLS_CERT ||
+      env.AGENT_TLS_KEY ||
+      env.AGENT_ISSUER_FILE
+    )
+      throw new Error("Incomplete Render service configuration");
+    return {
+      ...base,
+      ingress: {
+        port: listen,
+        bind: "0.0.0.0",
+        healthHost: env.RENDER_EXTERNAL_HOSTNAME,
+      },
+    };
+  }
+  if (env.AGENT_INGRESS !== undefined || env.AGENT_ISSUER_JSON !== undefined)
+    throw new Error("Unknown or mixed issuer configuration");
+  for (const path of [
+    env.AGENT_ISSUER_FILE,
+    env.AGENT_TLS_KEY,
+    env.AGENT_TLS_CERT,
+  ])
+    if (!path || !isAbsolute(path))
+      throw new Error("Absolute file paths required");
+  return {
+    ...base,
     settingsFile: env.AGENT_ISSUER_FILE,
     keyFile: env.AGENT_TLS_KEY,
     certFile: env.AGENT_TLS_CERT,
@@ -61,6 +90,24 @@ export async function privateFile(path) {
   }
 }
 
+async function listenerKeys(options) {
+  const tls = {
+    key: await privateFile(options.keyFile),
+    cert: await readFile(options.certFile),
+  };
+  const certificate = new X509Certificate(tls.cert);
+  const now = Date.now();
+  if (
+    !certificate.checkHost(new URL(options.issuer).hostname, {
+      subject: "never",
+    }) ||
+    now < certificate.validFromDate.getTime() ||
+    now >= certificate.validToDate.getTime()
+  )
+    throw new Error();
+  return tls;
+}
+
 if (import.meta.main) {
   let stage = "runtime";
   try {
@@ -73,22 +120,13 @@ if (import.meta.main) {
     stage = "configuration";
     const options = runtimeConfig(process.env);
     stage = "issuer and TLS files";
-    const settings = JSON.parse(await privateFile(options.settingsFile));
-    const tls = {
-      key: await privateFile(options.keyFile),
-      cert: await readFile(options.certFile),
-    };
-    const certificate = new X509Certificate(tls.cert);
-    const now = Date.now();
-    if (
-      !certificate.checkHost(new URL(options.issuer).hostname, {
-        subject: "never",
-      }) ||
-      now < certificate.validFromDate.getTime() ||
-      now >= certificate.validToDate.getTime()
-    )
-      throw new Error();
-    stage = "database, key schedule and TLS listener";
+    const settings = JSON.parse(
+      options.ingress
+        ? process.env.AGENT_ISSUER_JSON
+        : await privateFile(options.settingsFile),
+    );
+    const tls = options.ingress ? undefined : await listenerKeys(options);
+    stage = "database, key schedule and listener";
     const { close } = await startIssuer({ ...options, settings, tls });
     const stop = () =>
       close().catch(() => {
@@ -96,7 +134,11 @@ if (import.meta.main) {
       });
     process.once("SIGTERM", stop);
     process.once("SIGINT", stop);
-    console.log("Node issuer ready on private TLS listener");
+    console.log(
+      options.ingress
+        ? "Node issuer ready behind Render TLS"
+        : "Node issuer ready on private TLS listener",
+    );
   } catch {
     console.error("Issuer startup failed during " + stage);
     process.exitCode = 1;

@@ -1,12 +1,21 @@
-import { createServer } from "node:https";
+import { createServer as httpsServer } from "node:https";
+import { createServer as httpServer } from "node:http";
+import { issuerRequests } from "./issuer-requests.mjs";
 import { once } from "node:events";
 import { Pool } from "pg";
 import { Registry } from "@agent/registry";
 import { hostedIssuer } from "./hosted.mjs";
 
-// Terminate TLS on loopback, behind a private ingress which preserves Host.
-// The public issuer is deployment configuration, independent of that listener.
-export async function startIssuer({ issuer, settings, database, tls }) {
+// The private listener remains the default. Only an explicitly configured
+// managed service receives HTTP from its TLS-terminating load balancer.
+export async function startIssuer({
+  issuer,
+  settings,
+  database,
+  tls,
+  ingress,
+}) {
+  if (!!tls === !!ingress) throw new Error("Choose one issuer transport");
   const pool = new Pool({
     ...database,
     ssl: { rejectUnauthorized: true },
@@ -16,9 +25,8 @@ export async function startIssuer({ issuer, settings, database, tls }) {
     statement_timeout: 10000,
   });
   pool.on("error", () => console.error("Issuer database connection lost"));
-  let server, timer, pruning, closed;
+  let server, requests, closed;
   async function stop() {
-    clearInterval(timer);
     if (server?.listening) {
       const drained = once(server, "close");
       server.close();
@@ -29,7 +37,7 @@ export async function startIssuer({ issuer, settings, database, tls }) {
         clearTimeout(force);
       }
     }
-    await pruning;
+    await requests?.drain();
     await pool.end();
   }
   const close = () => (closed ??= stop());
@@ -42,29 +50,17 @@ export async function startIssuer({ issuer, settings, database, tls }) {
     });
     await service.ready();
     await service.prune();
-    server = createServer(
-      {
-        key: tls.key,
-        cert: tls.cert,
-        minVersion: "TLSv1.2",
-        headersTimeout: 10000,
-        requestTimeout: 30000,
-      },
-      service.handle,
-    );
-    server.listen(4310, "127.0.0.1");
+    requests = issuerRequests(service, issuer, ingress);
+    const limits = { headersTimeout: 10000, requestTimeout: 30000 };
+    server = ingress
+      ? httpServer(limits, requests.handle)
+      : httpsServer(
+          { ...limits, key: tls.key, cert: tls.cert, minVersion: "TLSv1.2" },
+          requests.handle,
+        );
+    server.listen(ingress?.port ?? 4310, ingress?.bind ?? "127.0.0.1");
     await once(server, "listening");
-    timer = setInterval(() => {
-      if (pruning) return;
-      pruning = service
-        .prune()
-        .catch(() => console.error("Issuer cleanup failed"))
-        .finally(() => {
-          pruning = undefined;
-        });
-    }, 300000);
-    timer.unref();
-    return { close };
+    return { close, port: server.address().port };
   } catch (error) {
     await close();
     throw error;

@@ -82,7 +82,11 @@ async function launch(stage) {
     const password = (
       await readFile(join(process.env.AGENT_TEST_SOCKET, "pw"), "utf8")
     ).trim();
-    return startIssuer({
+    const launchNode =
+      process.env.AGENT_TEST_RENDER === "1"
+        ? (await import("./render-ingress.mjs")).startBehindProxy
+        : startIssuer;
+    return launchNode({
       issuer,
       settings: settings(stage),
       tls: { key, cert },

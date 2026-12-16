@@ -7,9 +7,11 @@
     "build:worker": "vite build"
   },
   "dependencies": {
+    "@agent/identity": "*",
     "@agent/registry": "*",
     "@aws-sdk/client-kms": "3.1190.0",
-    "oidc-provider": "9.16.1"
+    "oidc-provider": "9.16.1",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",
