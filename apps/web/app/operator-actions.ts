@@ -1,7 +1,6 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import {
-  generateRegistrationOptions,
   generateAuthenticationOptions,
   verifyRegistrationResponse,
   verifyAuthenticationResponse,
@@ -10,6 +9,7 @@ import {
 } from "@simplewebauthn/server";
 import { RegistryError } from "@agent/registry";
 import { operators } from "./registry.server";
+import { createPasskeyOptions } from "./passkey-options.server";
 import {
   challengeCookie,
   sessionCookie,
@@ -55,19 +55,7 @@ export async function registrationOptions(
   if (transfer && (!legacy || !(await operators.legacyCount(legacy))))
     return { error: "Refresh the page to check this workspace." };
   const id = randomUUID();
-  const options = await generateRegistrationOptions({
-    rpName: "Agent Console",
-    rpID,
-    userID: new TextEncoder().encode(id),
-    userName: name + " · " + id.slice(0, 8),
-    userDisplayName: name,
-    attestationType: "none",
-    timeout: 120000,
-    authenticatorSelection: {
-      residentKey: "required",
-      userVerification: "required",
-    },
-  });
+  const options = await createPasskeyOptions(id, name);
   await start(options.challenge, id, name, legacy);
   return { options };
 }

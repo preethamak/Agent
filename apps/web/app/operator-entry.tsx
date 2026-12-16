@@ -144,8 +144,8 @@ export function OperatorEntry({
                   </label>
                 )}
                 <small>
-                  Use a passkey you can access on your other devices. Account
-                  recovery is not available yet.
+                  Save this passkey somewhere you trust. Once signed in, add a
+                  backup under Passkeys in case you lose this device.
                 </small>
               </>
             )}

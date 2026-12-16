@@ -38,8 +38,9 @@ export default function Guide() {
           <p>
             Follow <code>docs/run.md</code> in your checkout. Keep all ports
             private and use synthetic data. Open the console on port 3000 and
-            create an operator account with a passkey. Account recovery is
-            unavailable in this preview.
+            create an operator account with a passkey. In{" "}
+            <a href="/console/passkeys">Passkeys</a>, add a backup on a separate
+            device or security key. You need a working passkey to make changes.
           </p>
           <a className="solid" href="/console">
             Open console <ArrowUpRight size={16} />

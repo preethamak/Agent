@@ -2,11 +2,13 @@ import { SiteStore } from "@agent/registry/sites";
 import { EnrollmentStore } from "@agent/registry/enrollment";
 import "server-only";
 import { RegistryError, type Change } from "@agent/registry";
+import { Passkeys } from "@agent/registry/passkeys";
 import { Operators } from "@agent/registry/operators";
 import { db } from "./platform.server";
 import { readDigest, sessionCookie } from "./request.server";
 
 export const operators = new Operators(db);
+export const passkeys = new Passkeys(db);
 function parse(form: FormData): Change {
   const action = form.get("action");
   const name = String(form.get("name") ?? "");

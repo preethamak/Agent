@@ -88,6 +88,7 @@ export function WorkspaceBar({ context }: { context: ConsoleContext }) {
           Agents
         </a>
         <a href="/integrate">Integration studio</a>
+        <a href="/console/passkeys">Passkeys</a>
       </nav>
       {exitError && (
         <p role="alert" className="wrap">

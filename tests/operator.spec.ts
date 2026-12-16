@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createOperator } from "./operator-helper";
+import { createOperator, newDevice } from "./operator-helper";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -42,6 +42,108 @@ test("Operator returns with a passkey after sign-out and clearing browser data",
   await expect(page.getByText("Juniper")).toHaveCount(0);
   await button(page, "Sign in with passkey").click();
   await expect(identifier).toHaveAttribute("title", id!);
+});
+
+test("A backup passkey recovers the same agent and retires the lost device", async ({
+  page,
+  context,
+  browser,
+}) => {
+  test.setTimeout(75000);
+  await page.goto("/console/passkeys");
+  await expect(page).toHaveURL(/\/console$/);
+  const original = await createOperator(page, "Taylor");
+  await addAgent(page, "Juniper");
+  const copy = page.getByRole("button", { name: /Copy ID for Juniper/ });
+  const before = await copy.getAttribute("title");
+  expect(before).toBeTruthy();
+  const settings = page.getByRole("link", { name: "Passkeys", exact: true });
+  await settings.click();
+  const dialog = page.getByRole("dialog");
+  const add = button(page, "Add passkey");
+  const save = button(page, "Save backup passkey");
+  const verify = button(page, "Verify existing passkey");
+  const field = page.getByLabel("Passkey name");
+  const fit = async () => {
+    await accessible(page);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await expect(page.getByText("First passkey", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Remove / })).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fit();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await fit();
+  await field.fill("First passkey");
+  await verify.click();
+  await expect(dialog.getByRole("alert")).toContainText("already have");
+  await field.fill("Spare key");
+  await verify.click();
+  await expect(save).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await add.click();
+  await field.fill("Travel key");
+  await verify.click();
+  await expect(save).toBeVisible();
+  await fit();
+  await original.presence(false);
+  const backup = await newDevice(original.session, "usb");
+  await save.click();
+  await expect(page.getByRole("status")).toContainText("Backup passkey added");
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await fit();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fit();
+  // This synthetic browser keeps its existing session while a fresh sign-in
+  // uses only the spare authenticator. No credential material is copied.
+  const existing = await browser.newContext({
+    storageState: await context.storageState(),
+  });
+  try {
+    const lost = await existing.newPage();
+    await lost.goto("/console");
+    await expect(button(lost, "Rename Juniper")).toBeVisible();
+    await context.clearCookies();
+    await page.goto("/console");
+    await button(page, "Sign in with passkey").click();
+    await expect(copy).toHaveAttribute("title", before!);
+    await settings.click();
+    await button(page, "Remove First passkey").click();
+    await fit();
+    await button(page, "Cancel").click();
+    await expect(page.getByRole("listitem")).toHaveCount(2);
+    await button(page, "Remove First passkey").click();
+    await button(page, "Verify and remove").click();
+    await expect(page.getByRole("status")).toContainText("Passkey removed");
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+    await expect(page.getByRole("listitem")).toContainText("Travel key");
+    await lost.reload();
+    await expect(button(lost, "Sign in with passkey")).toBeVisible();
+    await page.getByRole("link", { name: "Agents", exact: true }).click();
+    await button(page, "Sign out").click();
+    await expect(button(page, "Sign in with passkey")).toBeVisible();
+    await backup.presence(false);
+    await original.presence(true);
+    await button(page, "Sign in with passkey").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "couldn't verify",
+    );
+    await expect(copy).toHaveCount(0);
+    await original.presence(false);
+    await backup.presence(true);
+    await button(page, "Sign in with passkey").click();
+    await expect(copy).toHaveAttribute("title", before!);
+  } finally {
+    await existing.close();
+  }
 });
 
 test("An owner can grant and revoke an editor while an edit is open", async ({

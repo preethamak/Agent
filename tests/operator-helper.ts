@@ -1,23 +1,40 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type CDPSession } from "@playwright/test";
 
 // A user-verifying, discoverable test authenticator. The browser performs the
 // ordinary WebAuthn calls and the server verifies the signed response.
 export async function addTestPasskey(page: Page) {
   const session = await page.context().newCDPSession(page);
   await session.send("WebAuthn.enable");
-  await session.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
+  return newDevice(session, "internal");
+}
+export async function newDevice(
+  session: CDPSession,
+  transport: "usb" | "internal",
+) {
+  const { authenticatorId } = await session.send(
+    "WebAuthn.addVirtualAuthenticator",
+    {
+      options: {
+        protocol: "ctap2",
+        transport,
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
     },
-  });
+  );
+  return {
+    session,
+    presence: (enabled: boolean) =>
+      session.send("WebAuthn.setAutomaticPresenceSimulation", {
+        authenticatorId,
+        enabled,
+      }),
+  };
 }
 export async function createOperator(page: Page, displayName = "Avery") {
-  await addTestPasskey(page);
+  const device = await addTestPasskey(page);
   await page.goto("/console");
   await page.getByRole("button", { name: "Create operator account" }).click();
   await page.getByLabel("Display name").fill(displayName);
@@ -26,4 +43,5 @@ export async function createOperator(page: Page, displayName = "Avery") {
     page.getByRole("heading", { name: "Agents", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveTitle("Agents · Agent");
+  return device;
 }
