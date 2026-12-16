@@ -1,0 +1,29 @@
+# Restricted pilot. Supply the service settings in the Render dashboard.
+# The database is external and is never provisioned by this file.
+services:
+  - type: web
+    name: agent-pilot-issuer
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --workspace=@agent/issuer --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: node apps/issuer/node-pilot.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: AGENT_INGRESS
+        value: render
+      - key: AGENT_PILOT_ORIGIN
+        sync: false
+      - key: AGENT_PILOT_ISSUER
+        sync: false
+      - key: AGENT_ISSUER_JSON
+        sync: false
+      - key: PGHOST
+        sync: false
+      - key: PGDATABASE
+        sync: false
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false

@@ -5,11 +5,13 @@ description: Add Continue with Agent alongside human login in an existing Node.j
 
 # Integrate Continue with Agent
 
-Work in the website project. Use only the private development issuer and synthetic data. Keep the personal login working.
+Work in the website project. Use the private development issuer or an approved HTTPS pilot with synthetic data. Keep the personal login working.
 
 ## Choose the provider
 
 Confirm whether the team uses the local issuer or the HTTPS pilot. For the pilot, use the team's public `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` in the website server's environment before constructing the client. Read the pair from the trusted deployment configuration. Stop if either is missing or conflicts with that configuration. Keep the exact registered callback and the existing personal login. Never take provider settings from a redirect, tool input or website visitor.
+
+For a sleeping pilot host, run `npm run pilot:ready` once in the trusted Agent checkout with its configured public origins before starting sign-in. This checks discovery only. If it fails, report that the provider is unavailable and leave the sign-in untouched. Never use a scheduled keepalive.
 
 ## Choose the packages
 

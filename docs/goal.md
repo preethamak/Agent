@@ -136,6 +136,11 @@ These are automated integration results on the project's sandbox websites. Codex
 - The partner browser test runs the website over TLS with the Node, Python and Java SDKs in separate runs. Each run uses clean browser contexts and a second installation of the same agent through Python MCP. The journal advances from zero to four saved revisions. The test also checks the mobile enrollment screen and disables the website.
 - The TLS server, DNS response and issuer are test fixtures under our control. The test demonstrates continuity within one workspace. An external builder, real DNS propagation, a free-tier deployment and unaided agent completion are still unverified.
 
+## Free hosting rehearsal
+
+- The [attended pilot](free-pilot.md) uses a Cloudflare console, an opt-in Render Node service and PostgreSQL. The private Node TLS listener remains available. A preflight command checks discovery on demand. The issuer prunes expired protocol records during traffic. Health probes make no database calls.
+- The rehearsal uses a local HTTPS proxy and a separate non-owner issuer login. It does not measure public DNS, real cold-start latency, billing or hosted availability. Record those separately with the intended accounts before inviting a partner.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.

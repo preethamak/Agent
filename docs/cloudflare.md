@@ -6,6 +6,8 @@ The console runs on a Cloudflare Worker with Hyperdrive. The OIDC issuer runs on
 
 **Scope.** Node and Python MCP installations can sign in to registered loopback apps and verified HTTPS websites using the Node, Python or Java website SDK. Keep loopback apps on the browser's computer. A partner server keeps its own private key, accounts and application data. See [website setup](website-packages.md#connect-to-the-hosted-pilot) for the TXT record and callback requirements. Keep the pilot restricted to approved agents in the same workspace and synthetic data.
 
+For an attended pilot without an existing Node host, see the [Render and Neon setup](free-pilot.md). The private TLS listener below remains the default.
+
 ## Rehearse without an account
 
 Use Node 24, npm, PostgreSQL 16 client and server tools, Chromium for Playwright, Bash and OpenSSL. Follow the [local setup](run.md) for the checkout. Run these commands from the repository root, one at a time. They share test ports.
@@ -68,7 +70,7 @@ Use a dedicated Linux account on the Node host. Install the pinned workspace dep
 
 Use a service secret store for the password. The issuer JSON and TLS private key must be regular files owned solely by the service account with no group or other access. Use separate signing and TLS keys. Keep both outside the checkout. If PostgreSQL needs a private root, supply the trusted CA through `NODE_EXTRA_CA_CERTS` when starting Node.
 
-Run `npm run issuer:pilot` from the checkout. For a supervisor use `node apps/issuer/node-pilot.mjs` directly. The service verifies its configuration, loads the current key schedule and checks the database before listening on `https://127.0.0.1:4310`. It prunes expired state at startup and every five minutes. Allow at least 15 seconds for SIGTERM. Restart after updating the key plan or renewing the TLS certificate. Retain the original storage key.
+Run `npm run issuer:pilot` from the checkout. For a supervisor use `node apps/issuer/node-pilot.mjs` directly. The service verifies its configuration, loads the current key schedule and checks the database before listening on `https://127.0.0.1:4310`. It prunes expired state at startup and on the first request after five minutes of activity or idleness. Idle time alone does not trigger a database query. Allow at least 15 seconds for SIGTERM. Restart after updating the key plan or renewing the TLS certificate. Retain the original storage key.
 
 Use a private HTTPS ingress on the same host. For [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/), route only the issuer hostname to the loopback HTTPS service. Set `originServerName` and the forwarded Host to the issuer hostname without a scheme or port. Set `caPool` for a private origin CA. Keep certificate verification enabled. Do not cache issuer responses or log request bodies, full URLs or authorization headers.
 

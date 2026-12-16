@@ -9,6 +9,7 @@ import { pairPython, visitPython } from "./python-client.mjs";
 import { pairReaderInstallation, pairForWebsite } from "./pair-website.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { browserOptions } from "../scripts/browser-options.mjs";
+import { preparePilot } from "../scripts/prepare-pilot.mjs";
 import { registeredCallback } from "../packages/runtime/local.mjs";
 
 test("An exact partner host proves DNS and its key before a real HTTPS return", async ({
@@ -105,6 +106,7 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
   let issuer, website, browser;
   try {
     issuer = await restartExample("tests/worker-issuer.mjs", null, home);
+    expect(await preparePilot(issuer.origin)).toBe(1);
     website = await restartExample("tests/partner-server.mjs", id, home);
     expect(await registeredCallback(id)).toBe(callback);
     browser = await chromium.launch({
