@@ -17,7 +17,7 @@ Follow [local setup](run.md) first. Use synthetic accounts. Keep all ports priva
 
 3. Open [Margin](http://margin.localhost:4321/) in Chromium on the same machine as the server. A forwarded github.dev URL changes the passkey origin. For a browser-only Codespace, use the automated walkthrough below to exercise both methods inside the Codespace.
 4. Choose **Create an account**, enter **Reader** and save a passkey. Add a book, mark it finished and sign out. Choose **Sign in with a passkey** and check that the book is still finished. The operator console and Margin have separate passkeys.
-5. In the console, create an agent and [pair a runtime](runtime.md) with **Margin** selected. Compare the displayed fingerprints before approval. Use the installation ID from that pairing.
+5. In Margin’s website settings, choose **Pair a runtime**. Create or select an agent, check the host and [approve the runtime](runtime.md) after comparing fingerprints. Use the installation ID from that pairing.
 6. In another terminal at the repository root, run the following command twice.
 
    ```sh

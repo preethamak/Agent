@@ -141,6 +141,13 @@ These are automated integration results on the project's sandbox websites. Codex
 - The [attended pilot](free-pilot.md) uses a Cloudflare console, an opt-in Render Node service and PostgreSQL. The private Node TLS listener remains available. A preflight command checks discovery on demand. The issuer prunes expired protocol records during traffic. Health probes make no database calls.
 - The rehearsal uses a local HTTPS proxy and a separate non-owner issuer login. It does not measure public DNS, real cold-start latency, billing or hosted availability. Record those separately with the intended accounts before inviting a partner.
 
+## Website pairing checkpoint · 16 December 2026
+
+- Owners can start from a registered website, choose or create an agent, approve one installation for that host and return to the selected website. General runtime settings still support explicit multi-site enrollment.
+- Website settings list approved installations by agent and runtime. Refresh shows suspension and revocation. Pending requests and approvals for other websites stay separate. A provider approval does not establish website membership or a successful visit.
+- In the Codespace, 64 database and unit tests and 39 Chromium tests passed. The two-site regression confirmed single-site scope, a conflicting pending request, suspension, revocation and layout at 360 and 1280 pixels. The local managed-TLS rehearsal passed seven scenarios with Node, Python and Java website integrations, Python MCP and Codex.
+- The rehearsal used test hosts, controlled DNS and synthetic operators. Public deployment, independent adoption and actual onboarding time remain unmeasured.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.

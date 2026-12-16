@@ -349,6 +349,11 @@ test("Public navigation reaches the console, studio and setup guides", async ({
   await expect(page.locator("#website h2")).toBeInViewport();
   await link(page, "Pair an agent").first().click();
   await expect(page.locator("#runtime h2")).toBeInViewport();
+  await expect(link(page, "website settings")).toHaveAttribute(
+    "href",
+    "/websites",
+  );
+  await expect(page.locator("#runtime")).toContainText("View website access");
   await link(page, "Python and MCP").click();
   await expect(page.locator("#python h2")).toBeInViewport();
   await expect(page.locator("#python pre code")).toHaveText([

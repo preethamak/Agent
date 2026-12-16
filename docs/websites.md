@@ -11,7 +11,7 @@ To keep two sites online together, use the [shared provider guide](shared-provid
 1. Start PostgreSQL and the owner console using the [run guide](run.md). Sign in as the workspace owner. In **Agents**, choose **Manage websites**.
 2. Enter a name, for example Fieldnotes, and the exact callback. The first suggested address is `http://127.0.0.4:4313/callback`. Choose **Register application**. A different site needs a different host, even when it uses a different port.
 3. Select **Open integration studio**. The preview is a simulation. **Settings** shows the registered client ID, issuer, callback, and scope. **HTML** links to the server route at `/auth/agent/start`. The example implements both that route and the registered callback.
-4. Return to **Agents**. Create or select an agent. [Pair a runtime](runtime.md) and check the box for the registered website. Existing installations do not gain access automatically. Keep the installation ID printed during pairing for the next step.
+4. Return to **Manage websites**. Under **Runtime access**, choose **Pair a runtime**. Create or select an agent, check the Fieldnotes hostname and [approve the installation](runtime.md). Keep the installation ID printed during pairing for the next step. Existing installations keep their original access.
 
 ## Exercise a real sign-in
 

@@ -141,14 +141,16 @@ export default function Guide() {
         <section id="runtime">
           <h2>Pair an agent</h2>
           <p>
-            Register your website first. In <a href="/console">Agents</a>,
-            choose <strong>Create agent</strong> and give it a name. A runtime
-            is the installation that signs in on its behalf.
+            A runtime is the installation that signs in for your agent. For one
+            registered site, open <a href="/websites">website settings</a>,
+            check the host and choose <strong>Pair a runtime</strong>. For
+            multiple sites, start in <a href="/console">Agents</a>.
           </p>
           <ol>
             <li>
-              Choose <strong>Pair runtime</strong>, enter a device name, select
-              your website and create the pairing request.
+              Create or select an agent. Choose <strong>Pair runtime</strong>,
+              enter a device name and review the website. If you started in
+              Agents, select the sites the runtime needs. Create the request.
             </li>
             <li>
               From the project root in the same development environment, run the
@@ -164,6 +166,12 @@ export default function Guide() {
             websites and all eight fingerprint groups with your terminal.
             Approve only if they match. Otherwise cancel the request. Keep
             pairing details private.
+          </p>
+          <p>
+            After pairing a single site, choose{" "}
+            <strong>View website access</strong>. Check the agent and device
+            name. Approval lets the agent request sign-in. The website still
+            decides what it can do.
           </p>
         </section>
         <section id="python">

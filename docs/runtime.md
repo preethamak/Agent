@@ -4,11 +4,11 @@ Use a private Codespace and synthetic agents. This development connector support
 
 ## Pair
 
-1. Follow the [run guide](run.md). Open the console in a browser tab, sign in as the workspace owner and create or select an agent. Editors can manage agent details but cannot grant runtime access.
-2. Select **Pair runtime**. Enter a device name, choose the sites it needs and select **Create pairing request**. A request lasts five minutes. Only one request can be active for an agent.
+1. Follow the [run guide](run.md). Sign in as the workspace owner. For one registered site, open **Manage websites**, select its name and choose **Pair a runtime**. For multiple websites or the built-in Board and Notes demos, start in **Agents**. Editors can manage agent details but cannot grant runtime access.
+2. Create or select an agent and choose **Pair runtime**. Enter a device name. Check the displayed hostname for a single website, or select the sites the agent needs in the general console. Choose **Create pairing request**. Each agent can have one open request for five minutes. If another request is open, review it in the agent’s runtime settings before continuing.
 3. In another terminal at the repository root in the same Codespace, run `npm run runtime:pair`. Enter the request ID at the prompt. Keep IDs and proof details out of chat, tickets and shared logs.
 4. In the console select **Check for proof**. Compare all eight fingerprint groups with the trusted terminal output. Also check the agent, runtime and sites. If anything differs, cancel and start over. Approve only after they match.
-5. The console lists the installation. The CLI finishes when the key is awaiting approval. It does not sign the operator into a website.
+5. For a single site, choose **View website access**. Under **Runtime access**, check the agent, device name and approval state. Select **Refresh** to see changes made in another tab. **Manage** takes you to the relevant agent for suspension, rotation or revocation. Approval allows the agent to request sign-in. The website makes its own membership decision.
 
 ## Replace or revoke
 
