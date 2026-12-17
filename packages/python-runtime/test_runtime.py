@@ -119,30 +119,40 @@ class Cancellation(unittest.IsolatedAsyncioTestCase):
         server = StdioServerParameters(
             command=sys.executable, args=[str(Path(__file__).resolve()), "--paused"]
         )
-        async with Client(server, read_timeout_seconds=20) as client:
+        async with Client(server, read_timeout_seconds=35) as client:
             self.assertEqual(
                 {t.name for t in (await client.list_tools()).tools},
                 {"agent_status", "agent_sign_in", "agent_sign_out"},
             )
 
-            async def wait_for_status(expected):
-                async with asyncio.timeout(12):
-                    while True:
-                        result = await client.call_tool("agent_status", {})
-                        if result.structured_content == {"status": expected}:
-                            return
-                        if expected == "waiting_for_test" and task.done():
-                            self.fail("The paused fixture exited before cancellation")
-                        await asyncio.sleep(0.05)
+            async def wait_for_status(expected, timeout):
+                last = "unknown"
+                try:
+                    async with asyncio.timeout(timeout):
+                        while True:
+                            result = await client.call_tool("agent_status", {})
+                            last = result.structured_content["status"]
+                            if last == expected:
+                                return
+                            if expected == "waiting_for_test" and task.done():
+                                self.fail("Sign-in ended before the fixture paused")
+                            await asyncio.sleep(0.05)
+                except TimeoutError:
+                    self.fail(f"Expected {expected}, last browser state was {last}")
 
-            task = asyncio.create_task(
-                client.call_tool("agent_sign_in", {"site": SITE})
-            )
-            await wait_for_status("waiting_for_test")
-            task.cancel()
-            with self.assertRaises(asyncio.CancelledError):
-                await task
-            await wait_for_status("idle")
+            # Reuse the same transport after cancellation. A stale context or
+            # an unreleased sign-in lock would make the second attempt busy.
+            for _ in range(2):
+                async with asyncio.TaskGroup() as group:
+                    task = group.create_task(
+                        client.call_tool("agent_sign_in", {"site": SITE})
+                    )
+                    # Allow the runtime's 25s sign-in deadline to fire first.
+                    await wait_for_status("waiting_for_test", 30)
+                    task.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await task
+                await wait_for_status("idle", 12)
 
 
 if __name__ == "__main__":
