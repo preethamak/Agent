@@ -81,9 +81,14 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     for (const [index, name] of ["Margin", "Fieldnotes"].entries()) {
       await button(page, name).click();
       await button(page, "Continue with Agent").click();
-      await expect(page.locator("aside code")).toHaveText(ids[index]!);
+      const disclosure = page.getByRole("complementary", {
+        name: "What the website sees",
+      });
+      await expect(disclosure).toContainText("Not shared");
+      await expect(disclosure).not.toContainText(ids[index]!);
       await layout(page);
       await button(page, "Allow preview").click();
+      await expect(disclosure.locator("code")).toHaveText(ids[index]!);
       if (name === "Margin") {
         await button(page, "Save book").click();
         await expect(page.getByText("Saved to your list")).toBeVisible();
@@ -124,6 +129,7 @@ test("The playground cancels, switches sites, reopens a list and resets without 
   const cookies = await context.cookies();
   const press = async (name: string) => button(page, name).press("Enter");
   await press("Continue with Agent");
+  await expect(page.locator("aside code")).toHaveCount(0);
   await press("Cancel");
   await expect(button(page, "Continue with Agent")).toBeFocused();
   await expect(page.locator("aside code")).toHaveCount(0);
@@ -139,6 +145,7 @@ test("The playground cancels, switches sites, reopens a list and resets without 
   await visit();
   await press("Save book");
   await press("Sign out");
+  await expect(page.locator("aside code")).toHaveCount(0);
   await expect(page.getByText("Saved to your list")).toHaveCount(0);
   await press("Fieldnotes");
   await visit();

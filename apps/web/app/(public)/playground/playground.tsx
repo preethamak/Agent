@@ -151,7 +151,7 @@ export function Playground() {
           </div>
           <div>
             <dt>Site ID</dt>
-            <dd>{step === "entry" ? "Not shared" : <code>{site.id}</code>}</dd>
+            <dd>{open ? <code>{site.id}</code> : "Not shared"}</dd>
           </div>
           <div>
             <dt>Access</dt>
@@ -160,9 +160,9 @@ export function Playground() {
         </dl>
         <p>
           {reviewing
-            ? "This ID belongs to Atlas on " +
+            ? "Allow the preview to show Atlas’s ID for " +
               site.name +
-              " only. Cancel to keep it private."
+              ". Cancel to keep it private."
             : !open
               ? "Select Continue with Agent to see which details Atlas would share."
               : !margin
