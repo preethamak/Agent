@@ -162,6 +162,12 @@ These are automated integration results on the project's sandbox websites. Codex
 - During the installed Node and Codex test, the isolated Fieldnotes project took 13.024 seconds from starting the guide command to the first verified Fieldnotes session. The harness checked the suggested archive, installed it, registered both sites, automated the owner's key approvals and runtime pairing, visited Margin and restarted the issuer twice. The first change was verified after reload. Codex exercised the second installation later in the run. The timer excludes independent developer work and live DNS. A separate managed-ingress rerun measured 13.966 seconds with the Node and direct Python pair. All six scenarios in that focused rerun passed with the startup check and session assertions enabled.
 - The playground now waits for consent before displaying example IDs. Chromium checked both sites at 320, 375, 768, 1024 and 1440 pixels and covered keyboard cancellation, switching, sign-out and reset. This remains a simulation.
 
+## Website integration guide · 17 December 2026
+
+- Aligned the developer page, packaged builder instructions, SDK README and [website guide](website-packages.md#same-tab-browser-handoff) with the routes and visible session markers used by both connectors. The server remains responsible for permission checks.
+- After the guide change, `npm run format:check`, `node --test tests/setup-website.test.mjs` (8), `npm run test:skills` (1), the focused Render rehearsal (6), `npm run check:pilot` (11), the build, type check and `npm test -- tests/homepage.spec.ts` (16) passed. The final example Worker dry run reported 484.78 KiB compressed. These checks overlap the release suite.
+- Verified the private forwarded homepage, consent review, cancellation, approved example, developer guide and signed-out console in Chrome. The automated operator tests used virtual authenticators. Real partner DNS, physical passkey recovery, free-tier capacity and unaided use remain open.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.

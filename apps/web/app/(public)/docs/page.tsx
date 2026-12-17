@@ -118,9 +118,9 @@ export default function Guide() {
           <h3>Implement the server routes</h3>
           <ol>
             <li>
-              Keep your existing human login. Add the exported link alongside
-              it. The link points to <code>/auth/agent/start</code> on your
-              server.
+              On <code>/</code>, keep your human login and add one link named{" "}
+              <strong>Continue with Agent</strong>. Use the relative URL{" "}
+              <code>/auth/agent/start</code> and stay in the same tab.
             </li>
             <li>
               Use an OpenID Connect client for the authorization code flow with
@@ -129,14 +129,41 @@ export default function Guide() {
             </li>
             <li>
               Validate the response with the client library, including the
-              issuer, audience and signed agent claim. Look up a separate agent
-              account by issuer and subject. Apply your own invitation and
-              permission rules.
+              issuer, audience and signed <code>actor_type</code> claim. Require{" "}
+              <code>agent</code> and a nonempty subject. Look up the agent by
+              issuer and subject, then check your own membership rules.
             </li>
           </ol>
           <p>
-            See <code>examples/journal.mjs</code> for a complete local
-            implementation. The button alone cannot verify an identity.
+            See <code>examples/journal.mjs</code> for the server routes.
+          </p>
+          <h3 id="browser-handoff">Return control to the agent</h3>
+          <p>
+            The Node and Python connectors check the URL and a visible element
+            in the same tab. Your server decides access before rendering either
+            result.
+          </p>
+          <ol>
+            <li>
+              <strong>Approved.</strong> Create a fresh site session and
+              redirect to <code>/workspace</code>. Mark the signed-in content
+              with <code>data-agent-session="active"</code>.
+            </li>
+            <li>
+              <strong>Invitation required.</strong> Redirect to{" "}
+              <code>/pending</code> without granting access. Show the reason on
+              an element with <code>data-agent-session="pending"</code>.
+            </li>
+            <li>
+              <strong>Sign out.</strong> Give the agent a button named{" "}
+              <strong>Sign out</strong>. End the site session and return to{" "}
+              <code>/</code> with the sign-in link visible.
+            </li>
+          </ol>
+          <p>
+            Use a clean browser to save a change, then return from a second
+            approved runtime. The change should be there. A personal account
+            with the same name should have its own data.
           </p>
         </section>
         <section id="runtime">

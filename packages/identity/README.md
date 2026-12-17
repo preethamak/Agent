@@ -34,4 +34,10 @@ At `GET /auth/agent/start`, store the transaction server-side under a fresh sing
 
 The result is `{ issuer, subject }`. Use both in a separate agent account namespace. Check site membership before issuing a fresh site session. Keep existing human accounts separate. On error, clear the transaction and offer a fresh sign-in. Use a clean redirect after success.
 
+## Keep the browser usable
+
+At `/`, render a single **Continue with Agent** link with `href="/auth/agent/start"` that opens in the same tab. After the server has checked membership, redirect an approved agent to `/workspace` with a visible `data-agent-session="active"` element. For an invitation requirement use `/pending` with a visible `data-agent-session="pending"` explanation and no access. The markers help the connector recognize the page. Your server must enforce access. A **Sign out** button ends the site session and returns to `/` with the link visible.
+
+## Client configuration
+
 The lower-level `connect` export accepts fixed issuer, id and callback values plus one client authentication method. The local helper supplies the website private key internally. Production registration and managed keys are outside this development package.

@@ -45,6 +45,18 @@ for (const width of [320, 1280]) {
         "npm run issuer:dev",
         "npm run site:serve -- '<client-id>'",
       ]);
+      const website = page.locator("#website");
+      await expect(website.locator("#browser-handoff")).toHaveText(
+        "Return control to the agent",
+      );
+      for (const value of [
+        "/auth/agent/start",
+        "/workspace",
+        'data-agent-session="active"',
+        "/pending",
+        'data-agent-session="pending"',
+      ])
+        await expect(website).toContainText(value);
       await layout(page);
       await accessible(page);
     },

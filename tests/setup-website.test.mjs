@@ -77,6 +77,11 @@ test("Standalone project guidance installs without npm and refuses existing skil
     "ContinueWithAgent",
     "connectLocal",
     "Maven",
+    "/auth/agent/start",
+    "/workspace",
+    'data-agent-session="active"',
+    "/pending",
+    'data-agent-session="pending"',
   ])
     assert.ok(contents.includes(keyword));
   await writeFile(file, "local customizations");
