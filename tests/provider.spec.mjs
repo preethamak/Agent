@@ -116,6 +116,7 @@ async function visit(browser, runtime, id, origin, previous, prepare) {
     await prepare?.(page);
     await page.goto(origin);
     expect(await runtime.signIn(page, id)).toBe("signed_in");
+    const signedInAt = performance.now();
     if (origin === new URL(marginCallback).origin) {
       const books = page.getByRole("listitem");
       await expect(books).toHaveCount(previous);
@@ -138,6 +139,7 @@ async function visit(browser, runtime, id, origin, previous, prepare) {
       await page.reload();
       await expect(saved).toHaveText("Saved revisions: " + (previous + 1));
     }
+    return signedInAt;
   } finally {
     await context.close();
   }
@@ -358,9 +360,25 @@ test("One agent returns through two installations on two websites across issuer 
       };
     });
     expect(restarts).toBe(1);
-    await visit(browser, runtime, journal, notes.origin, 0, async (tab) => {
-      await pauseOnReturn(tab, issuer.origin, restart);
-    });
+    const signedInAt = await visit(
+      browser,
+      runtime,
+      journal,
+      notes.origin,
+      0,
+      async (tab) => {
+        await pauseOnReturn(tab, issuer.origin, restart);
+      },
+    );
+    if (consumer && backend === "node") {
+      // Includes automated approvals, the Margin visit and two issuer restarts.
+      const elapsed = Math.round(signedInAt - consumer.setupStarted);
+      console.log(
+        "First callback · scripted Fieldnotes setup to verified session · " +
+          elapsed +
+          " ms",
+      );
+    }
     expect(restarts).toBe(2);
     const readerAccount = account(home, "margin", margin),
       writerAccount = account(journalHome, "journals", journal);
@@ -478,7 +496,13 @@ test("One agent returns through two installations on two websites across issuer 
     // issuer after approval, revoke through the console, then allow the website
     // to complete its normal exchange with the replacement issuer.
     const pending = await browser.newContext();
+    const active = await browser.newContext();
     try {
+      // Keep an existing site session separate from the pending exchange.
+      const signedIn = await active.newPage();
+      await signedIn.goto(reading.origin);
+      expect(await runtime.signIn(signedIn, margin)).toBe("signed_in");
+      await expect(signedIn.getByRole("listitem")).toHaveCount(4);
       const blocked = await pending.newPage();
       await blocked.goto(reading.origin);
       let revoked = false;
@@ -500,8 +524,17 @@ test("One agent returns through two installations on two websites across issuer 
       expect((await blocked.goto(reading.origin + "/workspace")).status()).toBe(
         403,
       );
+      // Revocation stops future proofs. Margin controls its own session.
+      await signedIn.reload();
+      await expect(signedIn.getByRole("listitem")).toHaveCount(4);
+      await button(signedIn, "Sign out").click();
+      await expect(signedIn).toHaveURL(reading.origin + "/");
+      expect(await runtime.signIn(signedIn, margin)).toBe("denied");
+      expect(
+        (await signedIn.goto(reading.origin + "/workspace")).status(),
+      ).toBe(403);
     } finally {
-      await pending.close();
+      await Promise.all([active.close(), pending.close()]);
     }
     await page.goto("/websites");
     await page.getByRole("button", { name: /Fieldnotes/ }).click();

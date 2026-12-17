@@ -10,9 +10,26 @@ export async function installPackage(directory, includeUI = false) {
   await mkdir(directory, { mode: 0o700 });
   await writeFile(
     join(directory, "package.json"),
-    '{"private":true,"type":"module"}',
+    JSON.stringify({
+      name: "website-consumer",
+      private: true,
+      type: "module",
+      engines: { node: ">=24.15 <25" },
+    }),
   );
   const archive = resolve(".local/sdk/agent-identity-" + pkg.version + ".tgz");
+  // Run the documented read-only guide from the consumer. Never execute its
+  // stdout as shell code, even when the checkout path contains special characters.
+  const setupStarted = performance.now();
+  const { stdout } = await run(
+    process.execPath,
+    [resolve("scripts/setup-website.mjs")],
+    { cwd: directory, timeout: 5000 },
+  );
+  if (!stdout.includes("Node.js · server") || !stdout.includes(archive))
+    throw new Error(
+      "The website guide did not recommend the installed server SDK",
+    );
   await run(
     "npm",
     [
@@ -36,10 +53,11 @@ export async function installPackage(directory, includeUI = false) {
   const installed = join(directory, "node_modules/@agent/identity");
   if ((await realpath(installed)) !== installed)
     throw new Error("Expected a standalone SDK installation");
+  return setupStarted;
 }
 
 export async function installWebsite(directory) {
-  await installPackage(directory, true);
+  const setupStarted = await installPackage(directory, true);
   for (const dir of ["scripts", "examples"]) await mkdir(join(directory, dir));
   for (const name of [
     "scripts/listen-local.mjs",
@@ -88,6 +106,7 @@ export async function installWebsite(directory) {
     { cwd: directory, timeout: 20000 },
   );
   return {
+    setupStarted,
     setup: join(directory, "node_modules/.bin/agent-client-setup"),
     launcher: join(directory, "examples/installed-journal.mjs"),
   };
