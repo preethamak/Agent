@@ -1,4 +1,4 @@
--- Run with psql as the migration owner, after migrations 001 through 008.
+-- Run with psql as the migration owner, after applying all registry migrations.
 -- Supply an existing dedicated login via -v issuer_role=... .
 -- Use a fresh non-owner role. Grants here do not remove pre-existing privileges.
 \set ON_ERROR_STOP on

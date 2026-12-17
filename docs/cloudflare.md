@@ -27,7 +27,7 @@ npm run check:pilot
 ## Prepare the environment
 
 1. Pick permanent, distinct HTTPS origins for the web app and issuer in a Cloudflare zone you control. Passkeys use the operator hostname. Website accounts use the exact issuer and subject. Moving either host later can interrupt access. Check for existing DNS records and routes before claiming the names.
-2. Use a dedicated empty PostgreSQL database with TLS, a migration owner and a separate application role. Use the provider's secure connection settings. From an authenticated migration shell on this database, run all migrations in order, including migration 008 for partner websites. Each file owns its transaction. Stop on the first error.
+2. Use a dedicated empty PostgreSQL database with TLS, a migration owner and a separate application role. Use the provider's secure connection settings. From an authenticated migration shell on this database, run all migrations in order, including 008 for partner websites and 009 for operator passkey changes. Each file owns its transaction. Stop on the first error.
 
 ```sh
 for migration in packages/registry/migrations/*.sql; do
@@ -35,7 +35,7 @@ for migration in packages/registry/migrations/*.sql; do
 done
 ```
 
-3. Allow the runtime role to connect, use the schema, read and change application records, and use the required sequences. Include SELECT on the `active_agent_sites` view. Keep schema ownership with the migration role. Connect Hyperdrive to the database using the runtime role and its direct database endpoint. **Disable [query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)** for this binding. Session status and revocations must be fresh. Hyperdrive provides pooling and requires a separate database.
+3. Allow the runtime role to connect, use the schema, read and change application records, and use the required sequences. Include SELECT on the `active_agent_sites` view. The console needs access to `operator_passkeys`, `operator_key_changes` and `operator_sessions`. Keep those tables inaccessible to the issuer login. Keep schema ownership with the migration role. Connect Hyperdrive to the database using the runtime role and its direct database endpoint. **Disable [query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)** for this binding. Session status and revocations must be fresh. Hyperdrive provides pooling and requires a separate database.
 4. Set the three public deployment parameters together in the build shell. Use the actual origins without paths or trailing slashes. Keep the Hyperdrive ID in the build environment. The website and runtime need only the first two values.
 
 ```sh

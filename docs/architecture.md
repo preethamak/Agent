@@ -85,11 +85,19 @@ The console at /console uses passkeys for people. The test issuer authenticates 
 3. Operators who still have their development cookie can elect to transfer that workspace during registration. Transfer locks the original record and clears the old lookup value. A later request cannot repeat the transfer. Without that cookie, the original records stay unclaimed. This migration is limited to synthetic development workspaces.
 4. A returning operator selects a discoverable passkey. The server checks the user handle and credential, updates its counter and issues a new session. Only the digest of the 12-hour session cookie is stored. Sign-out deletes the current session. Expired rows are ignored and cleaned up on subsequent challenges.
 
+### Operator passkey changes
+
+A passkey belongs to its operator across workspaces. The settings page displays a separate handle, label and UTC creation date. It never renders credential IDs or key bytes. The browser receives credential descriptors only for the WebAuthn ceremony.
+
+Adding a key requires a fresh assertion from an active key on the current account. After verifying the expected challenge, RP ID, origin, user verification and counter, the server issues a separate registration challenge. The registration uses the existing operator handle and excludes previously saved credentials. Each challenge is bound to the console session and consumed once. Signing out clears pending changes. Registration checks the authorizing key again before storing the new public credential.
+
+Removal requires a fresh proof from a different active key. Changes serialize on the operator row before locking sessions. Removal marks the lost key revoked and ends other console sessions in the same transaction. Checking revocation on both credential lookup and session issuance closes the race with sign-in. The current session remains valid after re-verification. No passkey change transfers ownership or rotates agent keys.
+
 ### Team and site access
 
 An owner adds an existing operator by exact ID as an editor. Editors can manage agents. Only the owner can grant or remove workspace membership. Everyone can switch to a workspace where they are a member. Agent writes lock the current membership and session and check the workspace selected when the form opened. Removing a membership invalidates the associated active sessions through the database foreign key. A former member must sign in again to return to their personal workspace. A loaded page can still show its previous contents until the next request.
 
-Operator sign-out and membership changes leave independent website sessions unchanged. New agent sign-ins are subject to the agent and installation status. The console has no recovery flow or additional passkeys yet. Keep it private pending recovery, rate limits, reviewed invitation policy, durable issuer state and independent security review.
+Operator sign-out and membership changes leave independent website sessions unchanged. New agent sign-ins are subject to the agent and installation status. Operators can [prepare a backup passkey](run.md#add-a-backup-and-rehearse-a-lost-device). Losing all keys still locks the operator out. Keep the console private pending real-device recovery drills, rate limits, an invitation policy review and independent security review.
 
 [WebAuthn](https://www.w3.org/TR/webauthn-3/) · [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server) · [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 

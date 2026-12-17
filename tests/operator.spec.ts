@@ -58,7 +58,18 @@ test("A backup passkey recovers the same agent and retires the lost device", asy
   const before = await copy.getAttribute("title");
   expect(before).toBeTruthy();
   const settings = page.getByRole("link", { name: "Passkeys", exact: true });
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().resourceType() === "document" &&
+      new URL(r.url()).pathname === "/console/passkeys",
+  );
   await settings.click();
+  const headers = (await response).headers();
+  expect(headers["cache-control"]).toContain("no-store");
+  expect(headers["content-security-policy"]).toContain(
+    "frame-ancestors 'none'",
+  );
+  expect(headers["referrer-policy"]).toBe("no-referrer");
   const dialog = page.getByRole("dialog");
   const add = button(page, "Add passkey");
   const save = button(page, "Save backup passkey");

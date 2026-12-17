@@ -14,7 +14,12 @@ export AGENT_TEST_NODE_ISSUER=1 AGENT_TEST_HTTPS=1 AGENT_TEST_SDK=1 AGENT_SECOND
 # Each run gets a new database, browser contexts, TLS certificate and installation keys.
 for sdk in node python java; do
   echo "HTTPS | Fieldnotes $sdk | Margin Node | Node and Python MCP installations"
-  AGENT_WEBSITE_SDK="$sdk" bash scripts/check-worker.sh tests/provider.spec.mjs tests/partner.spec.mjs
+  scenarios=(tests/provider.spec.mjs tests/partner.spec.mjs)
+  # Account recovery depends on the console and origin, not the website SDK.
+  if [[ "$sdk" = node ]]; then
+    scenarios+=(tests/operator.spec.ts)
+  fi
+  AGENT_WEBSITE_SDK="$sdk" bash scripts/check-worker.sh "${scenarios[@]}"
 done
 echo "HTTPS | Fieldnotes and Margin Node | Node and Codex app-server with Python MCP"
 AGENT_MCP_HOST=codex bash scripts/check-worker.sh tests/provider.spec.mjs

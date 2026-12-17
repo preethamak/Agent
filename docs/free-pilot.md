@@ -5,6 +5,7 @@ The console stays on Cloudflare Workers. One Render web service runs the Node 24
 ## Before creating resources
 
 - Confirm the final console and issuer names. Passkeys and returning accounts depend on these names. Do not issue accounts under a temporary host.
+- After migration 009 and before inviting a team, [test backup sign-in and lost-device removal](run.md#add-a-backup-and-rehearse-a-lost-device) on the final console host using separate authenticators and a designated test account. Verify the previous browser session ends and agent identities persist.
 - Check [Render Free](https://render.com/docs/free), [Neon Free](https://neon.com/pricing), [Workers](https://developers.cloudflare.com/workers/platform/limits/) and [Hyperdrive](https://developers.cloudflare.com/hyperdrive/platform/pricing/) against the workspace's remaining quotas. For a strict zero-spend test use a workspace with no payment method and no paid add-ons. Stop if signup, deployment, a quota extension or a plan change requires payment. Domain registration is separate.
 - The Blueprint uses Singapore. Use a nearby Neon region when available. Use only the approved repository revision. Rehearse with `npm run test:pilot:render` and `npm run check:pilot` before connecting accounts. The first uses a local proxy and disposable database. The second checks configuration and performs a Cloudflare dry run.
 
@@ -12,7 +13,7 @@ The console stays on Cloudflare Workers. One Render web service runs the Node 24
 
 1. Create a dedicated Neon Free project with a database owner and two separate, non-owner logins. Use SQL-created restricted roles for the application services. Do not grant either role administrative memberships. Keep passwords in the services’ secret settings.
 2. Follow the [migration and console instructions](cloudflare.md#prepare-the-environment) through step 4. Use a direct Neon host with Hyperdrive and disable query caching. The migration owner performs schema changes. Only the console uses the Hyperdrive binding.
-3. Run the following from the checkout in an authenticated migration shell. Replace `pilot_issuer` with the restricted issuer role. This script adds the required grants. It cannot remove excess privileges from a reused account.
+3. Run the following from the checkout in an authenticated migration shell. Replace `pilot_issuer` with the restricted issuer role. This script adds the required grants. It cannot remove excess privileges from a reused account. The Node issuer checks its effective permissions before opening the listener. If the login can read or change operator accounts, challenges, passkeys, pending key changes or sessions, startup fails. Check inherited roles and column grants too. Restart after changing permissions.
 
 ```sh
 psql -X -v ON_ERROR_STOP=1 -v issuer_role=pilot_issuer -f deploy/issuer-grants.sql

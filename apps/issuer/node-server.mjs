@@ -42,6 +42,19 @@ export async function startIssuer({
   }
   const close = () => (closed ??= stop());
   try {
+    // Test the effective login before handling requests, including privileges
+    // inherited through group roles and individual column grants.
+    const access = await pool.query(`
+      SELECT 1 FROM (VALUES
+        ('public.operators'), ('public.operator_challenges'),
+        ('public.operator_passkeys'), ('public.operator_key_changes'),
+        ('public.operator_sessions')
+      ) AS protected(name)
+      WHERE has_any_column_privilege(current_user, name, 'SELECT,INSERT,UPDATE,REFERENCES')
+         OR has_table_privilege(current_user, name, 'DELETE,TRUNCATE,TRIGGER')
+      LIMIT 1
+    `);
+    if (access.rowCount) throw new Error("Issuer has operator privileges");
     const registry = new Registry(() => pool);
     const service = hostedIssuer(registry, {
       ISSUER: issuer,

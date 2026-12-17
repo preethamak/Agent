@@ -46,6 +46,38 @@ assert.equal(
   mismatch.stderr.trim(),
   "Issuer startup failed during issuer and TLS files",
 );
+// Exercise the deployed entry point with an accidental column grant.
+const sql = (statement) =>
+  execFileSync("psql", [
+    "-Xq",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-h",
+    dir,
+    "-p",
+    "55437",
+    "-d",
+    "agent_test",
+    "-c",
+    statement,
+  ]);
+sql("GRANT SELECT (label) ON public.operator_key_changes TO pilot_issuer");
+try {
+  const unsafe = spawnSync(process.execPath, entry, {
+    ...launcher,
+    stdio: "pipe",
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(unsafe.status, 1);
+  assert.equal(unsafe.stdout, "");
+  assert.equal(
+    unsafe.stderr.trim(),
+    "Issuer startup failed during database, key schedule and listener",
+  );
+} finally {
+  sql("REVOKE SELECT (label) ON public.operator_key_changes FROM pilot_issuer");
+}
 const child = spawn(process.execPath, entry, launcher);
 const exited = once(child, "exit");
 function request(path, host = "id.pilot.example") {

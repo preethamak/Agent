@@ -24,9 +24,18 @@ Open private port 3000 in a separate browser tab. For editing use `npm run dev` 
 ### Sign in as an operator
 
 - In Codespaces the WebAuthn origin is the HTTPS URL for the private port 3000 derived from the Codespace environment. For local development use http://localhost:3000. A separate HTTPS deployment must set OPERATOR_ORIGIN to its canonical origin. Passkeys are scoped to the host. Replacing a Codespace changes that host.
-- Open `/console` or choose **Open console**. Choose **Create operator account**, enter a display name and create a passkey on a device you control. In the original development browser, select the transfer option to retain your existing agents. Do this before clearing its old cookies. The console currently supports one passkey per operator and has no recovery process.
+- Open `/console` or choose **Open console**. Choose **Create operator account**, enter a display name and create a passkey on a device you control. In the original development browser, select the transfer option to retain your existing agents. Do this before clearing its old cookies. Keep the original passkey until you have tested your backup.
 - Select **Team** to find your operator ID. The owner can add a second operator as an editor using that exact ID. After joining, refresh and select the shared workspace under **Team**. Removing an editor ends their active sessions for that workspace. Their personal workspace stays intact.
 - Sign out and return with the same passkey. Clearing cookies ends access from that browser until the next sign-in. No personal credentials are needed for automated tests.
+
+### Add a backup and rehearse a lost device
+
+1. Open **Passkeys** from the console. Choose **Add passkey** and enter a name you will recognize. Choose **Verify existing passkey**, then **Save backup passkey**. Use a separate device or a hardware security key. Each step expires after three minutes. You can keep up to eight active passkeys.
+2. From another browser on the same console hostname, sign in with the backup. Confirm you see the same agent and workspace. A second credential in a single password manager may be lost with the same account.
+3. If you lose a device, use a remaining passkey to sign in. Under **Passkeys**, choose **Remove** on the missing entry. Verify with a different key. This ends your other console sessions, including ones in shared workspaces. The current session stays open.
+4. Review the agents and their runtimes. Removing an operator passkey leaves agent credentials and existing website sessions alone. Revoke any lost runtime separately. Enroll another backup while you still have a working key.
+
+The console refuses to remove the final passkey. There is no email reset, team override or recovery after all passkeys are lost. Replacing the hostname also changes the scope of these credentials. Use synthetic accounts in a Codespace.
 
 ## Runtime enrollment
 

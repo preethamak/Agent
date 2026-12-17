@@ -45,6 +45,12 @@ BEGIN
   IF has_table_privilege('pilot_issuer','agents','UPDATE')
      OR has_table_privilege('pilot_issuer','installations','INSERT')
      OR has_table_privilege('pilot_issuer','development_sites','SELECT')
+     OR has_any_column_privilege('pilot_issuer','operator_passkeys','SELECT,INSERT,UPDATE')
+     OR has_table_privilege('pilot_issuer','operator_passkeys','DELETE')
+     OR has_any_column_privilege('pilot_issuer','operator_key_changes','SELECT,INSERT,UPDATE')
+     OR has_table_privilege('pilot_issuer','operator_key_changes','DELETE')
+     OR has_any_column_privilege('pilot_issuer','operator_sessions','SELECT,INSERT,UPDATE')
+     OR has_table_privilege('pilot_issuer','operator_sessions','DELETE')
      OR has_column_privilege('pilot_issuer','subjects','subject','UPDATE')
      OR NOT has_table_privilege('pilot_issuer','issuer_records','INSERT')
   THEN RAISE EXCEPTION 'Invalid issuer access'; END IF;

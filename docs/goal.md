@@ -4,7 +4,7 @@ A team enrolls one agent and changes the software running it without losing eith
 
 ## Milestones and evidence
 
-**Current focus · Private Cloudflare pilot.** The [two-Worker rehearsal](cloudflare.md) covers the console, shared issuer, installed website SDKs and two runtimes over HTTPS. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
+**Current focus · [Attended private pilot](free-pilot.md).** The console runs on a Cloudflare Worker with Hyperdrive. The Node 24 issuer connects directly to PostgreSQL over verified TLS with a restricted login. Rehearse both the private TLS listener and the optional Render proxy locally. The older two-Worker experiment is outside this release path. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
 | Stage | Deliverable | Evidence required to close |
 | --- | --- | --- |
@@ -147,6 +147,12 @@ These are automated integration results on the project's sandbox websites. Codex
 - Website settings list approved installations by agent and runtime. Refresh shows suspension and revocation. Pending requests and approvals for other websites stay separate. A provider approval does not establish website membership or a successful visit.
 - In the Codespace, 64 database and unit tests and 39 Chromium tests passed. The two-site regression confirmed single-site scope, a conflicting pending request, suspension, revocation and layout at 360 and 1280 pixels. The local managed-TLS rehearsal passed seven scenarios with Node, Python and Java website integrations, Python MCP and Codex.
 - The rehearsal used test hosts, controlled DNS and synthetic operators. Public deployment, independent adoption and actual onboarding time remain unmeasured.
+
+## Operator recovery and issuer access · 17 December 2026
+
+- In the original Codespace on Node 24.22.2 and PostgreSQL 16.16, the local Render rehearsal (`npm run test:pilot:render`) passed all 11 Chromium scenarios on rerun, including the Java website and scripted Codex host. Four operator scenarios exercised virtual passkeys, backup enrollment after re-verification, recovery of the same agent, lost-key removal, previous session invalidation and the settings page headers.
+- The direct TLS run (`npm run test:pilot`) also checked startup with a temporary column grant on the pending key changes table. The issuer refused to listen until the grant was removed. With the restricted login it served discovery, normal sign-ins and saved visits. This check runs at startup, not on every request.
+- The console packaging check (`npm run check:pilot`) passed 11 configuration tests and a prebuilt dry run with example origins. Live CPU, quotas, DNS, real passkeys and recovery after losing every key remain unverified or unsupported.
 
 ## Next checkpoint · independent pilot
 
