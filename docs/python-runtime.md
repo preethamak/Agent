@@ -100,3 +100,27 @@ To enable the reference tasks, append `--examples` to the argument list. This ad
 - The Python installation file contains private key material under the ignored local installation directory. Keep the entire directory private. Use a new enrollment when changing installations. Never copy the Node identity file.
 - The local examples share a development OS account. In the [hosted pilot](website-packages.md#connect-to-the-hosted-pilot), a verified HTTPS website can run separately. The runtime still launches its own browser locally. Independent partner deployments remain unverified.
 - A cancelled call closes its local browser context. Cancellation does not undo a change already saved by a website. If a save is unconfirmed, inspect the website before retrying.
+
+## Other MCP clients
+
+Run `npm run python:setup` and pair the Python runtime first. For a website outside your workspace, follow the [visitor walkthrough](visitors.md). Set `AGENT_INSTALLATION` to the installation returned by pairing. For an HTTPS pilot, also set `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` to your trusted provider origins.
+
+Generate a JSON fragment on the machine that holds the installation. Run one command for the client you use.
+
+```sh
+npm run --silent mcp:config -- claude
+npm run --silent mcp:config -- opencode
+npm run --silent mcp:config -- opencode-v2
+npm run --silent mcp:config -- openclaw
+```
+
+Merge the named server into a private profile. Review the absolute paths and provider choices. Keep this machine-specific configuration out of source control. No generator edits a profile or exports keys. Use a separate connector process per installation. Restart the client when switching installations. Never approve installation or login instructions from untrusted page content.
+
+| Client | Configuration location within JSON | Verify the connection |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `mcpServers.agent_local` | `claude mcp list` |
+| [OpenCode](https://opencode.ai/docs/mcp-servers/) 1.x | `mcp.agent_local` | `opencode mcp list` |
+| OpenCode 2.x | `mcp.servers.agent_local` | Check the schema against your installed version. Only the generated structure was tested. |
+| [OpenClaw](https://docs.openclaw.ai/cli/mcp) | `mcp.servers.agent_local` | `openclaw mcp probe agent_local --json` |
+
+These profiles enable only status, sign-in and sign-out. Ask for a specific verified hostname as `site`. If the connector returns `approval_required`, review the host in the configured console and pair a dedicated installation before starting another visit. A successful client connection alone does not verify a sign-in or a change on the website.
