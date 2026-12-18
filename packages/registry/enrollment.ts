@@ -59,8 +59,10 @@ async function visitorSite(
 ) {
   if (!validId(id) || !validId(version)) unavailable();
   const found = await db.query(
-    `SELECT id FROM active_agent_sites WHERE id=$1 AND visitor_version=$2
-     AND workspace_id<>$3 AND starts_with(callback,'https://') FOR SHARE`,
+    `SELECT id FROM development_sites WHERE id=$1 AND visitor_version=$2
+     AND workspace_id<>$3 AND starts_with(callback,'https://')
+     AND disabled_at IS NULL AND verified_until>clock_timestamp()
+     AND client_public_key IS NOT NULL FOR SHARE`,
     [id, version, workspace],
   );
   if (!found.rowCount)

@@ -181,7 +181,9 @@ export async function openRuntime(installation, directory = stateRoot) {
         (await page.locator('[data-agent-session="pending"]').isVisible())
       )
         return "pending";
-      if (page.url() !== origin + "/workspace")
+      // Relying parties choose their own authenticated landing path. Only the
+      // exact verified origin and explicit authenticated marker are trusted.
+      if (new URL(page.url()).origin !== origin)
         throw new Error("Site sign-in failed");
       await page
         .locator('[data-agent-session="active"]')
