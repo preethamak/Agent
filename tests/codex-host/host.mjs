@@ -39,7 +39,11 @@ function config(installation) {
     join(homedir(), ".cache/ms-playwright");
   return [
     ...base,
-    installation.examples ? snippet("--examples") : snippet(),
+    installation.examples
+      ? snippet("--examples")
+      : installation.workspace
+        ? snippet("--workspace")
+        : snippet(),
     // Redirect storage to the test installation without touching the user's files.
     "[mcp_servers." + server + ".env]",
     'AGENT_TEST_DB = "1"',
@@ -124,7 +128,7 @@ export async function withHost(installation, run) {
         HOME: home,
         CODEX_HOME: home,
         ...pilotEnv(),
-        ...(installation && { AGENT_INSTALLATION: installation.id }),
+        ...(installation?.id && { AGENT_INSTALLATION: installation.id }),
       },
     });
     const closed = new Promise((resolve) => child.once("close", resolve));

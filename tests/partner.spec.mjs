@@ -193,6 +193,17 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
     expect((await visitor.request.get(lookup + "&host=" + host)).status()).toBe(
       404,
     );
+    if (second) {
+      await withHost({ home: guestPython }, async (_tools, call) => {
+        const required = {
+          status: "approval_required",
+          review: "https://localhost:3210" + review,
+        };
+        expect(await call("agent_status", { site: host })).toEqual(required);
+        expect(await call("agent_sign_in", { site: host })).toEqual(required);
+        expect(await call("agent_status")).toEqual({ status: "idle" });
+      });
+    }
     console.log("Visitor · Review host");
     await visitor.goto(review);
     await expect(
@@ -241,6 +252,10 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
       await withHost(
         { home: guestPython, id: other.installation, examples: true },
         async (_tools, call) => {
+          expect(await call("agent_status", { site: host })).toEqual({
+            status: "ready",
+            identity: "selected",
+          });
           expect(await call("agent_sign_in", { site: host })).toEqual({
             status: "signed_in",
           });

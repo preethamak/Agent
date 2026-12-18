@@ -132,6 +132,29 @@ class LocalContract(unittest.TestCase):
 
 
 class VisitorDiscovery(unittest.IsolatedAsyncioTestCase):
+    async def test_discovery_never_signs_or_starts_a_browser(self):
+        host = "partner.example.org"
+        unknown = Runtime(discovery_only=True)
+        listing = {"host": host, "id": SITE}
+        callback = {"id": SITE, "callback": "https://" + host + "/auth/agent/callback"}
+        with (
+            patch("runtime.ISSUER", "https://id.example.org"),
+            patch("runtime.call_provider", return_value=listing) as lookup,
+            patch("runtime.async_playwright") as browser,
+        ):
+            self.assertEqual(await unknown.discover(host), "approval_required")
+            self.assertEqual(await unknown.sign_in(host), "approval_required")
+            self.assertEqual(await unknown.discover(SITE), "unsupported")
+            self.assertEqual(unknown.status, "idle")
+            with patch("runtime.load_installation", return_value=(SITE, None, {SITE})):
+                selected = Runtime()
+            lookup.side_effect = [listing, callback, ValueError()]
+            self.assertEqual(await selected.discover(host), "ready")
+            self.assertEqual(await selected.sign_in(host), "unavailable")
+            self.assertIsNone(selected.target)
+            self.assertEqual(selected.status, "idle")
+            browser.assert_not_called()
+
     async def test_unpaired_site_stays_idle_and_prompts_for_review(self):
         with patch("runtime.load_installation", return_value=(SITE, None, frozenset())):
             runtime = Runtime()

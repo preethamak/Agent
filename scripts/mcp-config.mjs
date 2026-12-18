@@ -6,27 +6,28 @@ import { pilotOrigins } from "@agent/identity/development";
 
 const [client, ...extra] = process.argv.slice(2);
 if (
-  extra.length ||
+  (extra.length && (extra.length !== 1 || extra[0] !== "--workspace")) ||
   !["claude", "opencode", "opencode-v2", "openclaw"].includes(client)
 ) {
   console.error(
-    "Use npm run --silent mcp:config -- claude|opencode|opencode-v2|openclaw",
+    "Use npm run --silent mcp:config -- claude|opencode|opencode-v2|openclaw [--workspace]",
   );
   process.exit(2);
 }
 const root = resolve(import.meta.dirname, "../packages/python-runtime");
 const command = join(root, ".venv/bin/python");
-const args = [join(root, "server.py")];
+const args = [join(root, "server.py"), ...extra];
 const id = process.env.AGENT_INSTALLATION;
 let origins;
 try {
   accessSync(command, constants.X_OK);
   accessSync(args[0], constants.R_OK);
-  if (!validId(id)) throw Error();
+  if (id !== undefined && !validId(id)) throw Error();
   origins = pilotOrigins(
     process.env.AGENT_PILOT_ORIGIN,
     process.env.AGENT_PILOT_ISSUER,
   );
+  if (!id && !origins) throw Error();
 } catch {
   console.error(
     "Run python:setup, select a paired AGENT_INSTALLATION and check both public pilot origins.",

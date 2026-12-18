@@ -3,8 +3,13 @@ import { accessSync, constants } from "node:fs";
 import { join, resolve } from "node:path";
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && args[0] !== "--examples")) {
-  console.error("Usage: npm run --silent python:codex [-- --examples]");
+if (
+  args.length > 1 ||
+  (args.length === 1 && !["--examples", "--workspace"].includes(args[0]))
+) {
+  console.error(
+    "Usage: npm run --silent python:codex [-- --examples|--workspace]",
+  );
   process.exit(2);
 }
 

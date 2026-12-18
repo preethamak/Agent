@@ -47,6 +47,21 @@ test("MCP host profiles select a single installation and only the identity tools
     );
   }
 });
+test("Hosted discovery without a key and workspace actions both require explicit configuration", () => {
+  const settings = print(["claude", "--workspace"], {
+    AGENT_INSTALLATION: undefined,
+  }).mcpServers.agent_local;
+  assert.equal(settings.args.at(-1), "--workspace");
+  assert.ok(!Object.hasOwn(settings.env, "AGENT_INSTALLATION"));
+  assert.throws(() =>
+    print(["claude"], {
+      AGENT_INSTALLATION: undefined,
+      AGENT_PILOT_ISSUER: undefined,
+      AGENT_PILOT_ORIGIN: undefined,
+    }),
+  );
+});
+
 test("Invalid clients, origin pairs and installation selectors emit no profile", () => {
   for (const [args, changes] of [
     [["other"], {}],

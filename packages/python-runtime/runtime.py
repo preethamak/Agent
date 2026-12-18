@@ -92,8 +92,13 @@ def checked_challenge(payload, target, site, callback):
 
 
 class Runtime:
-    def __init__(self):
-        self.installation, self._key, self.sites = load_installation()
+    def __init__(self, *, discovery_only=False):
+        if discovery_only:
+            self.installation, self._key, self.sites = None, None, frozenset()
+        else:
+            self.installation, self._key, self.sites = load_installation()
+        self.target = None
+        self.review_code = None
         self.driver = self.browser = self.context = self.page = None
         self.origin = None
         self.status = "idle"
@@ -112,41 +117,63 @@ class Runtime:
                     except BrowserError:
                         pass
             self.driver = self.browser = self.context = self.page = None
-            self.origin = None
+            self.review_code = None
+            self.origin = self.target = None
             self.status = "idle"
+
+    async def resolve(self, site):
+        """Look up public support and local scope without opening a browser or signing."""
+        if not isinstance(site, str):
+            return "unsupported", None
+        expected = None
+        if site not in self.sites:
+            if not ISSUER.startswith("https://"):
+                return "unsupported", None
+            expected = partner_origin("https://" + site + "/auth/agent/callback")
+            if not expected:
+                return "unsupported", None
+            result = await asyncio.to_thread(
+                call_provider, CONSOLE, "/api/visitors?host=" + site
+            )
+            if not isinstance(result, dict) or result.get("host") != site:
+                return "unavailable", None
+            site = require_id(result.get("id"))
+            if site not in self.sites:
+                return "approval_required", None
+        registration = await asyncio.to_thread(
+            call_provider, ISSUER, "/development/clients/" + site
+        )
+        if not isinstance(registration, dict) or registration.get("id") != site:
+            return "unsupported", None
+        callback = registration["callback"]
+        origin = site_origin(callback)
+        if expected and origin != expected:
+            return "unavailable", None
+        return "ready", (site, callback, origin)
+
+    async def discover(self, site):
+        if self.lock.locked() or self.context:
+            return "busy"
+        async with self.lock:
+            try:
+                async with asyncio.timeout(14):
+                    status, _ = await self.resolve(site)
+                    return status
+            except (ValueError, KeyError, TypeError, OSError):
+                return "unavailable"
 
     async def sign_in(self, site):
         if self.lock.locked() or self.context:
             return "busy"
-        expected = None
-        if site not in self.sites:
-            if not isinstance(site, str) or not ISSUER.startswith("https://"):
-                return "unsupported"
-            expected = partner_origin("https://" + site + "/auth/agent/callback")
-            if not expected:
-                return "unsupported"
         async with self.lock:
             self.status = "connecting"
             try:
                 async with asyncio.timeout(25):
-                    if expected:
-                        result = await asyncio.to_thread(
-                            call_provider, CONSOLE, "/api/visitors?host=" + site
-                        )
-                        if result.get("host") != site:
-                            return "unavailable"
-                        site = require_id(result.get("id"))
-                        if site not in self.sites:
-                            return "approval_required"
-                    registration = await asyncio.to_thread(
-                        call_provider, ISSUER, "/development/clients/" + site
-                    )
-                    if registration.get("id") != site:
-                        return "unsupported"
-                    callback = registration["callback"]
-                    self.origin = site_origin(callback)
-                    if expected and self.origin != expected:
-                        return "unavailable"
+                    status, resolved = await self.resolve(site)
+                    if not resolved:
+                        return status
+                    self.target = site
+                    site, callback, self.origin = resolved
                     self.driver = await async_playwright().start()
                     self.browser = await self.driver.chromium.launch(
                         channel="chromium", args=browser_args()
@@ -207,6 +234,11 @@ class Runtime:
             page.url == self.origin + "/pending"
             and await page.locator('[data-agent-session="pending"]').is_visible()
         ):
+            marker = page.locator("[data-agent-review]")
+            if await marker.count() == 1 and await marker.is_visible():
+                code = await marker.inner_text()
+                if re.fullmatch("[A-F0-9]{12}", code):
+                    self.review_code = code
             return "pending"
         if page.url != self.origin + "/workspace":
             return "denied"
