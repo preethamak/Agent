@@ -4,7 +4,23 @@ import re
 
 from playwright.async_api import Error as BrowserError
 
-from runtime import MARGIN
+from provider import browser_args
+from runtime import MARGIN, site_origin
+
+
+def reference_kind(origin):
+    if origin == MARGIN:
+        return "margin"
+    # Only the isolated TLS rehearsal maps this reserved host to loopback.
+    if origin == "https://partner.example.org" and browser_args():
+        return "journal"
+    if isinstance(origin, str) and origin.startswith("http://127.0.0."):
+        try:
+            if site_origin(origin + "/callback") == origin:
+                return "journal"
+        except ValueError:
+            pass
+    return None
 
 
 async def add_book(page):
@@ -44,7 +60,7 @@ def mount(app, runtime):
         async with runtime.lock:
             if (
                 runtime.status != "signed_in"
-                or (runtime.origin == MARGIN) != margin
+                or reference_kind(runtime.origin) != ("margin" if margin else "journal")
                 or runtime.page.url != runtime.origin + "/workspace"
             ):
                 return {"status": "unavailable"}
@@ -62,7 +78,7 @@ def mount(app, runtime):
         if runtime.lock.locked():
             return {"status": "busy"}
         async with runtime.lock:
-            if runtime.status != "signed_in":
+            if runtime.status != "signed_in" or not reference_kind(runtime.origin):
                 return {"status": "unavailable"}
             page = runtime.page
             expected = runtime.origin + "/workspace"

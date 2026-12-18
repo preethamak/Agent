@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from mcp import Client
@@ -15,6 +16,7 @@ from mcp.client.stdio import StdioServerParameters
 
 from enrollment import encode, load_installation
 from provider import origins
+from reference_apps import mount, reference_kind
 from runtime import ISSUER, MARGIN, Runtime, checked_challenge, site_origin
 from server import build_server
 
@@ -23,6 +25,21 @@ CALLBACK = MARGIN + "/auth/agent/callback"
 
 
 class LocalContract(unittest.TestCase):
+    def test_reference_actions_are_local_only(self):
+        self.assertEqual(reference_kind(MARGIN), "margin")
+        self.assertEqual(reference_kind("http://127.0.0.97:4397"), "journal")
+        with patch("reference_apps.browser_args", return_value=[]):
+            for origin in (
+                None,
+                "https://partner.example.org",
+                "https://service.example.org",
+                "http://127.0.0.1:3000",
+            ):
+                self.assertIsNone(reference_kind(origin))
+        with patch("reference_apps.browser_args", return_value=["test"]):
+            self.assertEqual(reference_kind("https://partner.example.org"), "journal")
+            self.assertIsNone(reference_kind("https://service.example.org"))
+
     def test_operator_configured_origins(self):
         console = "https://app.example.org"
         issuer = "https://id.example.org"
@@ -112,6 +129,31 @@ class LocalContract(unittest.TestCase):
             path.chmod(0o644)
             with self.assertRaisesRegex(ValueError, "Private installation"):
                 load_installation()
+
+
+class ReferenceActions(unittest.IsolatedAsyncioTestCase):
+    async def test_no_example_operation_touches_a_partner_page(self):
+        tools = {}
+
+        def register(fn):
+            tools[fn.__name__] = fn
+            return fn
+
+        # Deliberately no page. Refuse all three tools before any browser access.
+        runtime = SimpleNamespace(
+            lock=asyncio.Lock(),
+            status="signed_in",
+            origin="https://service.example.org",
+        )
+        mount(SimpleNamespace(tool=lambda: register), runtime)
+        self.assertEqual(
+            set(tools),
+            {"reference_state", "margin_add_book", "fieldnotes_save_revision"},
+        )
+        for name, operation in tools.items():
+            with self.subTest(tool=name):
+                self.assertEqual(await operation(), {"status": "unavailable"})
+        self.assertEqual(runtime.status, "signed_in")
 
 
 class Cancellation(unittest.IsolatedAsyncioTestCase):
