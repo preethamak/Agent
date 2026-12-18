@@ -101,6 +101,8 @@ test("A backup passkey recovers the same agent and retires the lost device", asy
   const verify = button(page, "Verify existing passkey");
   const field = page.getByLabel("Passkey name");
   const fit = async () => {
+    // A server-action refresh can briefly replace the metadata after the list updates.
+    await expect(page).toHaveTitle(/Passkeys/);
     await accessible(page);
     expect(
       await page.evaluate(
