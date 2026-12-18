@@ -4,7 +4,12 @@ const https = process.env.AGENT_TEST_HTTPS === "1";
 const baseURL = https ? "https://localhost:3210" : "http://localhost:3210";
 export default defineConfig({
   testDir: "tests",
-  testIgnore: https ? [] : ["**/partner.spec.mjs"],
+  testIgnore: [
+    ...(https ? [] : ["**/partner.spec.mjs"]),
+    ...(process.env.AGENT_TEST_NEXT === "1"
+      ? []
+      : ["**/next-consumer.spec.mjs"]),
+  ],
   testMatch: "**/*.spec.{ts,mjs}",
   timeout: 30000,
   workers: 1,

@@ -1,0 +1,81 @@
+# Install Continue with Agent in Next.js
+
+Give your coding agent the website prompt on **Get started → Add to a website**. The agent needs the website project and a trusted Agent checkout. In a private preview use **Copy full guide** if the agent cannot fetch Markdown. This pilot uses local packages. Do not download an installer from a website you are trying to sign in to.
+
+## What gets installed
+
+The automatic path supports a standalone npm project using Next.js 16 App Router, React 19, Linux and Node 24.15–24.x on **one persistent server**. It adds a real site account alongside personal login. No access to existing customer data is granted. The caller chooses the host and the owner controls membership. For an existing membership system, adapt the routes to that system using [the server contract](website-packages.md). Never merge by email, display name or model.
+
+| Location | Purpose |
+| --- | --- |
+| `app/page.*` or `src/app/page.*` | An accessible React link at the end of the single main element. Place `{/* continue-with-agent */}` directly inside main to select a position. |
+| `/auth/agent/start`, `/auth/agent/callback` | Start and consume a two-minute browser-bound login. Only the exact configured callback is accepted. |
+| `/pending` | Show a private review reference. This page grants no access. |
+| `/workspace`, `/auth/agent/logout` | Read and update a per-account layout and end the site session. Sessions expire after 15 minutes. |
+| `app/_agent/` | Server handlers, SQLite store and owner CLI. For src projects use `src/app/_agent/`. |
+| `agent-sdk/` | Local package archives referenced by the npm lockfile. Keep these with the website source. |
+| `.local/` | Private client key and database. Keep out of Git, logs, build artifacts, static assets and chat. |
+
+Check for custom rewrites, route groups, base paths, alternate package managers, serverless filesystems and existing authentication. Use the manual guide if these interfere. Use a trusted development branch. Inspect the page diff and put the link next to personal login. The installer refuses conflicting files and skips npm lifecycle scripts. It will not migrate a customized installation. Inspect changes before restoring or updating a project. Do not run in the provider monorepo.
+
+## 1. Detect and install
+
+Set `AGENT` and `SITE` to the absolute checkout paths. Start with the read-only detector. Only apply to an eligible site. For Python, Java, frontend-only React or a different Node stack use its [SDK instructions](website-packages.md) and the website’s own routing and database.
+
+```sh
+cd "$SITE"
+node "$AGENT/scripts/setup-website.mjs"
+cd "$AGENT"
+npm run sdk:pack
+cd "$SITE"
+node "$AGENT/scripts/setup-website.mjs" --apply
+git diff --check
+node_modules/.bin/next build --webpack
+```
+
+An installed or unchanged result covers the files only. If installation fails, inspect the dependency diff and node_modules. Never delete a login route to force installation.
+
+## 2. Ask the owner for the exact registration
+
+Open **Websites** in the trusted console. Register the app with `http://127.0.0.96:4396/auth/agent/callback` for a private local trial, or `https://app.example.org/auth/agent/callback` with the exact real host substituted. For HTTPS, publish the displayed TXT record under the exact displayed name. Check whether the DNS provider adds the zone suffix. Choose **Check DNS** within 24 hours. Renew before the 30-day verification expires. Pause if the registration or DNS belongs to someone else.
+
+Set `AGENT_CLIENT_ID` and `AGENT_CALLBACK` in the website server environment using that registration. For HTTPS also configure both provider origins as documented in [website packages](website-packages.md). Leave pilot origins unset locally. Check that `.local/` is ignored and private before setting up the key.
+
+```sh
+cd "$SITE"
+node_modules/.bin/agent-client-setup "$AGENT_CLIENT_ID" "$AGENT_CALLBACK"
+```
+
+The owner transfers only the public setup line from their terminal to **Use a shared provider → Connect website**. Reuse an existing connected registration. Keep the server key on the website machine. Locally, run `npm run issuer:dev` from the Agent root after connecting, and in a separate website terminal run the following. Preserve the exact host header behind an HTTPS proxy and keep callback queries out of access logs.
+
+```sh
+cd "$SITE"
+node_modules/.bin/next start --hostname 127.0.0.96 --port 4396
+```
+
+## 3. Verify membership and return
+
+Use a dedicated synthetic agent. Pair a Node installation to this registration through the console. Compare the device, site and all eight fingerprint groups before approval. In a trusted Agent terminal select its `AGENT_INSTALLATION` and the matching `AGENT_CLIENT_ID` and `AGENT_CALLBACK`. Use the same provider origins.
+
+```sh
+cd "$AGENT"
+node scripts/verify-website.mjs
+```
+
+Expect `pending` and a nonzero exit on first use. The verifier opens no existing personal browser. A site owner reviews a request through a trusted channel, matches the 12-character `reviewCode` from the verifier or MCP with the corresponding review row in the private member list and explicitly decides whether to approve. The code expires in 15 minutes and grants no access. Confirm the requester independently. Use the account reference in the first column of the matching row. If the account cannot be identified safely, stop. In the website terminal use the appropriate app directory and the value the owner confirmed privately.
+
+```sh
+cd "$SITE"
+node app/_agent/members.mjs list
+node app/_agent/members.mjs approve "$ACCOUNT_REFERENCE"
+```
+
+Run the verifier again after approval. Require `{"status":"verified","visits":2,"logout":2,"returningAccount":true}`. It checks two clean contexts, equal local account references, real logout and blocked workspace access after each logout. It does not write a preference, test personal sign-in or prove a third-party deployment. Run the website’s own login tests as well. Use `node app/_agent/members.mjs revoke "$ACCOUNT_REFERENCE"` to revoke site membership and remove existing sessions. Revoking only a provider installation stops future sign-ins separately.
+
+## 4. Continue in the same browser
+
+The owner may opt in to **Open visitor access** for a verified HTTPS registration. See [visitor setup](visitors.md). Only the owner selects the installation. Default MCP tools cover identity. For the two layout tools explicitly add `--workspace` to the server arguments. For Codex generate the settings with `npm run --silent python:codex -- --workspace`. The JSON generators accept the same flag after the client name. Keep the settings in a private client profile. Other website actions require their own adapters.
+
+Ask for a sign-in by hostname. On an explicit request to switch layouts, read `workspace_layout`, then call `workspace_set_layout` once with the exact same site and either `compact` or `comfortable`. Require a verified result after reload. Sign out. Sign in again with the same agent and read the saved setting. Never repeat an unconfirmed change automatically.
+
+For an independent local regression in the Agent checkout, run the normal setup, build the console, prepare Python and the Codex test host, then run `npm run test:next`. It creates a separate Next project and opens real isolated browser contexts. Use the HTTPS partner rehearsal separately to test visitor discovery with simulated DNS. Neither test establishes public availability.

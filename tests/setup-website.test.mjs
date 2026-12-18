@@ -95,3 +95,35 @@ test("Manifest inspection refuses linked and unreadable manifests", async (t) =>
   await symlink("broken", join(cwd, "package.json"));
   await assert.rejects(run(), { code: 1 });
 });
+
+test("Automatic install stops before touching ambiguous backends, existing routes or linked paths", async (t) => {
+  const pkg = JSON.stringify({
+    dependencies: { next: "16.5.1", react: "19.3.1", "react-dom": "19.3.1" },
+  });
+  const { cwd, run } = await project(t, { "package.json": pkg });
+  const { mkdir, unlink } = await import("node:fs/promises");
+  await mkdir(join(cwd, "app"));
+  const page = join(cwd, "app/page.tsx");
+  const good = "export default function Login(){return <main>Hello</main>}";
+  const stop = async (msg) => {
+    await assert.rejects(
+      run("--apply"),
+      (e) => e.code === 1 && e.stderr.includes(msg),
+    );
+    assert.equal(await readFile(join(cwd, "package.json"), "utf8"), pkg);
+    assert.ok(!(await readdir(cwd)).includes("node_modules"));
+  };
+  await writeFile(page, good);
+  await writeFile(join(cwd, "pom.xml"), "");
+  await stop("standalone");
+  await unlink(join(cwd, "pom.xml"));
+  await writeFile(page, good.replaceAll("main", "section"));
+  await stop("one main");
+  await writeFile(page, good);
+  await symlink(cwd, join(cwd, "app/auth"));
+  await stop("linked");
+  await unlink(join(cwd, "app/auth"));
+  await mkdir(join(cwd, "app/workspace"));
+  await stop("Existing workspace");
+  assert.equal(await readFile(page, "utf8"), good);
+});
