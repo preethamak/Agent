@@ -25,6 +25,12 @@ export class Shelf {
         finished INTEGER NOT NULL DEFAULT 0 CHECK(finished IN (0,1))
       ) STRICT;
       CREATE INDEX IF NOT EXISTS by_owner ON books(owner,id);
+      CREATE TABLE IF NOT EXISTS account_links (
+        id TEXT PRIMARY KEY,
+        person TEXT NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+        agent TEXT NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+        CHECK(person<>agent)
+      ) STRICT;
     `);
   }
   close() {
@@ -63,6 +69,33 @@ export class Shelf {
       DO UPDATE SET subject=excluded.subject RETURNING id,kind,name`,
       )
       .get(randomUUID(), issuer, subject);
+  }
+  // This local association is never used to resolve a login or authorize a book.
+  linkFor(owner) {
+    return this.#db
+      .prepare("SELECT id FROM account_links WHERE person=? OR agent=?")
+      .get(owner, owner)?.id;
+  }
+  link(person, agent) {
+    return (
+      this.#db
+        .prepare(
+          `INSERT INTO account_links(id,person,agent)
+      SELECT ?,p.id,a.id FROM accounts p,accounts a
+      WHERE p.id=? AND p.kind='human' AND a.id=? AND a.kind='agent'
+      ON CONFLICT DO NOTHING`,
+        )
+        .run(randomUUID(), person, agent).changes === 1
+    );
+  }
+  unlink(owner, link) {
+    return (
+      this.#db
+        .prepare(
+          "DELETE FROM account_links WHERE id=? AND (person=? OR agent=?)",
+        )
+        .run(link, owner, owner).changes === 1
+    );
   }
   books(owner) {
     return this.#db

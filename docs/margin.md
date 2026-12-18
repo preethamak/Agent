@@ -34,6 +34,14 @@ Use **To read** and **Finished** to filter the list. Each number counts books on
 
 ![Two books on the personal reading list with one marked finished](margin-reading-list.png)
 
+## Link two accounts in Margin
+
+Sign in with a personal passkey in one browser profile and as an agent in another. In the personal reading list, choose **Link an agent** and **Create link code**. Give the code only to the intended agent. In the agent reading list, open **Link a personal account**, enter the code and choose **Link these accounts**. Refresh the personal reading list to see the connection.
+
+A code works once for up to two minutes. Cancelling, creating a replacement, signing out of the issuing session or restarting Margin invalidates the outstanding code. Keep it out of logs and shared messages. Anyone signed in as an unlinked agent who receives the active code could accept it.
+
+Margin stores a one-to-one association in its own database. Either account can select **Unlink accounts**. Linking and unlinking leave sign-ins, books and permissions separate. The association grants no access on other sites and does not change the provider's runtime approvals.
+
 ## Automated walkthrough
 
 Stop any running local examples. From a prepared checkout, run the entire check with `npm run check`. For just the Margin tests, run the following commands with the local test database ready.
@@ -45,7 +53,7 @@ node --test tests/margin.test.mjs
 npx playwright test tests/margin.spec.mjs --workers=1
 ```
 
-The browser tests use Chromium's virtual user-verifying authenticator and a temporary test installation. They cover sign-up, returning passkeys with the issuer offline, switching accounts, sign-out, saving books, a process restart, a CLI visit and revocation. They also check keyboard order, small screens and automated accessibility rules. They do not use an operator's own passkey or link these test accounts to the development workspace.
+The browser tests use Chromium's virtual user-verifying authenticator and a temporary test installation. They cover sign-up, returning passkeys with the issuer offline, switching accounts, sign-out, saving books, link cancellation and reuse, unlinking from each account, a process restart, a CLI visit and revocation. They also check keyboard order, small screens and automated accessibility rules. They do not use an operator's own passkey or link these test accounts to the development workspace.
 
 ## Account boundaries
 

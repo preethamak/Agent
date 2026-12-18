@@ -68,7 +68,29 @@ function bookRow(book, filter) {
    </form></li>`;
 }
 
-export function shelfView(account, books, { error = "", filter } = {}) {
+function relationship(human, { link, offer, linkError }) {
+  const start = '<form method="post" action="/account-link">';
+  const legend = link
+    ? "Linked on Margin"
+    : human
+      ? "Link an agent"
+      : "Link a personal account";
+  let action;
+  if (link)
+    action = `${start}<input type="hidden" name="link" value="${escape(link)}"><button class="text" name="action" value="unlink">Unlink accounts</button></form>`;
+  else if (offer)
+    action = `<p>Give this one-time code only to the agent you want to link. It expires in two minutes or when you sign out.</p><code aria-label="Link code">${escape(offer)}</code>${start}<button class="text" name="action" value="cancel">Cancel link</button></form>`;
+  else if (human)
+    action = `${start}<button class="text" name="action" value="offer">Create link code</button></form>`;
+  else
+    action = `${start}<label for="linkcode">Personal link code</label><input id="linkcode" name="code" required autocomplete="off" spellcheck="false" maxlength="64">${linkError ? '<p role="alert">Code unavailable. Ask the account holder for a new code.</p>' : ""}<button class="text" name="action" value="accept">Link these accounts</button></form>`;
+  return `<details class="relationship" ${link || offer || linkError ? "open" : ""}>
+ <summary>${legend}</summary>
+ <p>Only Margin records this connection. Your books, permissions and sign-ins stay separate. Either account can unlink.</p>
+ ${action}</details>`;
+}
+export function shelfView(account, books, options = {}) {
+  const { error = "", filter } = options;
   const human = account.kind === "human";
   const unread = books.filter((b) => !b.finished).length;
   const current = filter === "finished" || filter === "unread" ? filter : "all";
@@ -107,6 +129,7 @@ export function shelfView(account, books, { error = "", filter } = {}) {
      ${tabs.map(([id, label, total]) => `<a href="/workspace${id === "all" ? "" : "?filter=" + id}" ${current === id ? 'aria-current="page"' : ""}>${label} <span>${total}</span></a>`).join("")}
    </nav>
    ${visible.length ? `<ul>${visible.map((book) => bookRow(book, current)).join("")}</ul>` : `<p class="empty">${empty}</p>`}
+   ${relationship(human, options)}
  </main>`,
   );
 }

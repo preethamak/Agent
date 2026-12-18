@@ -597,3 +597,36 @@ input::placeholder {
     margin: 32px auto 10px;
   }
 }
+
+.relationship {
+  border-top: 1px solid var(--line, #dad8ce);
+  padding: 22px 0;
+  margin-top: 36px;
+  font-size: 14px;
+}
+.relationship summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.relationship p {
+  margin: 12px 0;
+}
+.relationship label,
+.relationship code {
+  display: block;
+}
+.relationship code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.relationship input {
+  width: 100%;
+  max-width: 30rem;
+  display: block;
+  margin-top: 6px;
+}
+.relationship button {
+  margin: 12px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

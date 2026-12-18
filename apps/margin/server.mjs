@@ -45,6 +45,9 @@ export function marginServer({ filename, client, origin = callback.origin }) {
   const db = new Shelf(filename);
   const sessions = ephemeralStore(15 * 60);
   const attempts = ephemeralStore(120);
+  const offers = ephemeralStore(120);
+  const cancelOffers = (person) =>
+    offers.discard((offer) => offer.person === person);
   const secure = site.protocol === "https:";
   const prefix = (secure ? "__Host-" : "") + "margin_";
   const server = createServer(async (req, res) => {
@@ -130,8 +133,53 @@ export function marginServer({ filename, client, origin = callback.origin }) {
             200,
             shelfView(account, db.books(account.id), {
               filter: url.searchParams.get("filter"),
+              link: db.linkFor(account.id),
             }),
           );
+        if (post && path === "/account-link") {
+          const form = new URLSearchParams(
+            await body(req, "application/x-www-form-urlencoded"),
+          );
+          if (sessions.read(sid) !== account) return fail();
+          const action = form.get("action");
+          const link = db.linkFor(account.id);
+          const show = (options, status = 200) =>
+            send(
+              status,
+              shelfView(account, db.books(account.id), { link, ...options }),
+            );
+          if (
+            action === "unlink" &&
+            link &&
+            db.unlink(account.id, form.get("link"))
+          )
+            return redirect("/workspace");
+          if (link) return fail(409);
+          if (
+            account.kind === "human" &&
+            (action === "offer" || action === "cancel")
+          ) {
+            cancelOffers(account.id);
+            if (action === "cancel") return redirect("/workspace");
+            const offer = offers.put({
+              person: account.id,
+              active: sessions.active(sid),
+            });
+            return show({ offer });
+          }
+          if (account.kind === "agent" && action === "accept") {
+            const invite = offers.read(form.get("code")?.trim(), true);
+            if (
+              !invite ||
+              !invite.active() ||
+              !db.link(invite.person, account.id)
+            )
+              return show({ linkError: true }, 400);
+            cancelOffers(invite.person);
+            return redirect("/workspace");
+          }
+          return fail();
+        }
         if (post && (path === "/books" || path === "/books/status")) {
           const form = new URLSearchParams(
             await body(req, "application/x-www-form-urlencoded"),
@@ -142,6 +190,7 @@ export function marginServer({ filename, client, origin = callback.origin }) {
               return send(
                 400,
                 shelfView(account, db.books(account.id), {
+                  link: db.linkFor(account.id),
                   error: "Enter a title of up to 120 characters.",
                 }),
               );
@@ -227,6 +276,7 @@ export function marginServer({ filename, client, origin = callback.origin }) {
     }
   });
   server.once("close", () => {
+    offers.close();
     attempts.close();
     sessions.close();
     db.close();

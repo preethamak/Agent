@@ -21,6 +21,15 @@ export function ephemeralStore(seconds, clock = Date.now) {
   return {
     read,
     seconds,
+    // Hold only the digest when another, shorter-lived action needs a live session.
+    active(token) {
+      const id = digest(token);
+      return () => (records.get(id)?.until ?? 0) > clock();
+    },
+    discard(predicate) {
+      for (const [id, item] of records)
+        if (predicate(item.value)) records.delete(id);
+    },
     put(value) {
       const token = randomBytes(32).toString("hex");
       records.set(digest(token), { until: clock() + seconds * 1000, value });

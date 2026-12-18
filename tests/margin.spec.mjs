@@ -212,7 +212,38 @@ test("Margin keeps the same-named human and agent separate across logout, restar
       await expect(agent.getByRole("listitem")).toHaveCount(0);
       await addBook(agent, agentTitle);
       await accessible(agent);
+      await reader.setViewportSize({ width: 360, height: 790 });
+      const offer = async () => {
+        await reader.getByText("Link an agent", { exact: true }).click();
+        await button(reader, "Create link code").click();
+        return reader.locator(".relationship code").innerText();
+      };
+      const accept = async (code) => {
+        if (!(await agent.getByLabel("Personal link code").isVisible()))
+          await agent
+            .getByText("Link a personal account", { exact: true })
+            .click();
+        await agent.getByLabel("Personal link code").fill(code);
+        await button(agent, "Link these accounts").click();
+      };
+      const cancelled = await offer();
+      await button(reader, "Cancel link").click();
+      await accept(cancelled);
+      await expect(agent.getByRole("alert")).toContainText("Code unavailable");
+      const live = await offer();
+      await accessible(reader);
+      await accept(live);
+      await expect(button(agent, "Unlink accounts")).toBeVisible();
+      await reader.goto(origin + "/workspace");
+      await expect(button(reader, "Unlink accounts")).toBeVisible();
+      await expect(agent.getByText(personalTitle)).toHaveCount(0);
+      await button(agent, "Unlink accounts").click();
+      await accept(live);
+      await expect(agent.getByRole("alert")).toContainText("Code unavailable");
       await reader.reload();
+      await accept(await offer());
+      await expect(button(agent, "Unlink accounts")).toBeVisible();
+      await reader.goto(origin + "/workspace");
       await expect(reader.getByText(agentTitle)).toHaveCount(0);
       await expect(reader.getByText(personalTitle)).toBeVisible();
       await logout(agent);
@@ -228,6 +259,11 @@ test("Margin keeps the same-named human and agent separate across logout, restar
     await expect(reader.getByText(personalTitle)).toHaveCount(0);
     await personal.clearCookies();
     await personalLogin(reader);
+    await expect(button(reader, "Unlink accounts")).toBeVisible();
+    await button(reader, "Unlink accounts").click();
+    await expect(
+      reader.getByText("Link an agent", { exact: true }),
+    ).toBeVisible();
     await expect(reader.getByText(personalTitle)).toBeVisible();
     await expect(reader.getByRole("listitem")).toHaveCount(1);
     await logout(reader);
