@@ -284,6 +284,17 @@ export default function RegistryView({
               {target
                 ? "Pair a runtime for this website only. You’ll review its fingerprint before approval."
                 : "Manage the identities your agents use to sign in to websites."}
+              {!target && context.actor.role === "owner" && (
+                <>
+                  {" "}
+                  <a
+                    className="font-medium text-zinc-900 underline underline-offset-4"
+                    href="/console/activity"
+                  >
+                    View activity
+                  </a>
+                </>
+              )}
             </p>
           </div>
           {agents.length > 0 && (

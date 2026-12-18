@@ -22,6 +22,31 @@ async function accessible(page: Page) {
   ).toEqual([]);
 }
 
+test("Owner activity is private and fits small screens", async ({ page }) => {
+  await page.goto("/console/activity");
+  await expect(page).toHaveURL(/\/console$/);
+  await createOperator(page);
+  const name = "Z".repeat(60);
+  await addAgent(page, name);
+  await page.getByRole("link", { name: "View activity" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("listitem")).toContainText("Agent created");
+  await expect(page.getByRole("listitem")).toContainText(name);
+  await expect(page.locator("dd")).toHaveText(["1", "0", "0"]);
+  expect((await page.reload())?.headers()["cache-control"]).toContain(
+    "no-store",
+  );
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 780 });
+    await accessible(page);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
 test("Operator returns with a passkey after sign-out and clearing browser data", async ({
   page,
   context,
@@ -167,6 +192,10 @@ test("An owner can grant and revoke an editor while an edit is open", async ({
   try {
     await createOperator(other, "Robin");
     await expect(other.getByText("Sable")).toHaveCount(0);
+    await other.goto("/console/activity");
+    await expect(other.getByText("No agent changes yet.")).toBeVisible();
+    await expect(other.getByText("Sable")).toHaveCount(0);
+    await other.goto("/console");
     await button(other, "Team").click();
     const id = await other.getByRole("dialog").locator("code").innerText();
     await button(page, "Team").click();
@@ -182,6 +211,12 @@ test("An owner can grant and revoke an editor while an edit is open", async ({
       .getByRole("option", { name: /Devon/ })
       .getAttribute("value");
     await switcher.selectOption(team!);
+    await expect(button(other, "Rename Sable")).toBeVisible();
+    await expect(
+      other.getByRole("link", { name: "View activity" }),
+    ).toHaveCount(0);
+    await other.goto("/console/activity");
+    await expect(other).toHaveURL(/\/console$/);
     await expect(button(other, "Rename Sable")).toBeVisible();
     await button(other, "Team").click();
     await expect(button(other, "Add editor")).toHaveCount(0);

@@ -148,6 +148,41 @@ export class Operators {
     );
   }
 
+  async ownerActivity(session: string) {
+    return this.registry.transaction(async (db) => {
+      await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      const actor = await lookup(db, session, false);
+      if (actor?.role !== "owner") return null;
+      const agents = await this.registry.listById(actor.workspace_id, db);
+      const { rows } = await db.query<{
+        name: string;
+        action: string;
+        at: Date;
+      }>(
+        `SELECT a.name,e.action,e.created_at AS at FROM agents a
+         CROSS JOIN LATERAL (
+           (SELECT id,action,created_at,1 AS source FROM agent_events
+            WHERE agent_id=a.id ORDER BY id DESC LIMIT 25)
+           UNION ALL
+           (SELECT id,action,created_at,2 AS source FROM installation_events
+            WHERE agent_id=a.id ORDER BY id DESC LIMIT 25)
+         ) e
+         WHERE a.workspace_id=$1
+         ORDER BY e.created_at DESC,e.source DESC,e.id DESC LIMIT 25`,
+        [actor.workspace_id],
+      );
+      return {
+        enabled: agents.filter((a) => a.enabled).length,
+        suspended: agents.filter((a) => !a.enabled).length,
+        installations: agents.reduce((count, a) => count + a.installations, 0),
+        events: rows.map(({ name, action, at }) => ({
+          name,
+          action,
+          at: at.toISOString(),
+        })),
+      };
+    });
+  }
   async dashboard(session: string) {
     return this.registry.transaction(async (db) => {
       const actor = await lookup(db, session, false);
