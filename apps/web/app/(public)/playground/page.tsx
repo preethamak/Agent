@@ -1,8 +1,16 @@
+import { discover } from "../../discovery";
 import { ArrowRight } from "lucide-react";
 import { Playground } from "./playground";
 import "./playground.css";
 
-export const metadata = { title: "Sign-in playground" };
+export const metadata = {
+  title: "Sign-in playground",
+  ...discover(
+    "/playground",
+    "Sign-in playground \u00b7 Agent",
+    "Try the Continue with Agent sign-in flow. Review the website and requested access, then approve or decline a sample sign-in.",
+  ),
+};
 
 export default function PlaygroundPage() {
   return (

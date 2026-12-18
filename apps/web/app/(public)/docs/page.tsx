@@ -1,11 +1,15 @@
+import { discover } from "../../discovery";
 import { ArrowUpRight } from "lucide-react";
 import { HostSetup, SkillSetup, PackageSetup } from "./host-setup";
 import "./guide.css";
 
 export const metadata = {
   title: "Developer guide",
-  description:
-    "Register a local application, pair an agent and test the Continue with Agent sign-in flow.",
+  ...discover(
+    "/docs",
+    "Developer guide \u00b7 Agent",
+    "Register a website, pair a runtime and test OpenID Connect sign-in for AI agents with the Node.js, Python and Java SDKs, MCP and Codex.",
+  ),
 };
 
 export default function Guide() {

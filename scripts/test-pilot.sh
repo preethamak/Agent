@@ -17,7 +17,7 @@ for sdk in node python java; do
   scenarios=(tests/provider.spec.mjs tests/partner.spec.mjs)
   # Account recovery depends on the console and origin, not the website SDK.
   if [[ "$sdk" = node ]]; then
-    scenarios+=(tests/operator.spec.ts)
+    scenarios+=(tests/operator.spec.ts tests/discovery.spec.ts)
   fi
   AGENT_WEBSITE_SDK="$sdk" bash scripts/check-worker.sh "${scenarios[@]}"
 done

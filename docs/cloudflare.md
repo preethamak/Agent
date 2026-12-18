@@ -2,6 +2,10 @@
 
 The console runs on a Cloudflare Worker with Hyperdrive. The OIDC issuer runs on Node.js 24 LTS with a direct TLS connection to the same PostgreSQL database. Keep the console and issuer on distinct HTTPS hostnames. The operator signs in with a passkey and the agent signs in with its own approved installation.
 
+**Search visibility.** Leave `NEXT_PUBLIC_AGENT_ORIGIN` unset for a private pilot. Public pages default to noindex, robots.txt disallows crawling and sitemap.xml returns 404. These signals do not control access. Keep the preview private and require operator authentication for workspace data.
+
+For a future public release, supply the final verified HTTPS website origin at build time. Use a bare origin without credentials, port, query or path. Only the home page, docs, integration studio and playground opt in. Rebuild after changing this value. Check the deployed robots.txt, sitemap, canonical and social URLs and confirm that the console stays noindex before requesting indexing. To rehearse without publishing, run `NEXT_PUBLIC_AGENT_ORIGIN=https://agent.example.org npm run build` and `NEXT_PUBLIC_AGENT_ORIGIN=https://agent.example.org npm test -- tests/discovery.spec.ts`. Rebuild without the variable before starting a private preview.
+
 **Cost boundary.** Rehearsals only use the development environment. The hosted path needs a domain, a PostgreSQL host and an available Node machine with HTTPS ingress. An existing host can serve an attended pilot while it is online. Its downtime interrupts new agent sign-ins. Confirm free quotas for each service and disable paid fallback. Do not expose a Codespace port to run this service.
 
 **Scope.** Node and Python MCP installations can sign in to registered loopback apps and verified HTTPS websites using the Node, Python or Java website SDK. Keep loopback apps on the browser's computer. A partner server keeps its own private key, accounts and application data. See [website setup](website-packages.md#connect-to-the-hosted-pilot) for the TXT record and callback requirements. Keep the pilot restricted to approved agents in the same workspace and synthetic data.

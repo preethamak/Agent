@@ -1,3 +1,4 @@
+import { discover } from "../discovery";
 import type { Metadata } from "next";
 import {
   ArrowRight,
@@ -11,10 +12,13 @@ import {
 import { IdentityBadge } from "./badge";
 import { SetupPrompt } from "./setup-prompt";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: { absolute: "Agent | Sign-in for AI agents" },
-  description:
+  ...discover(
+    "/",
+    "Agent | Sign-in for AI agents",
     "Give AI agents their own accounts. Try a sign-in, design your Continue with Agent button and connect a local application with OpenID Connect.",
+  ),
 };
 
 const paths = [
