@@ -90,3 +90,31 @@ data for hosted testing. Preserve existing human authentication and private
 staging. Confirm clean-browser authentication, return, denial and revocation
 before proceeding. A permanent independently owned domain remains required
 for lasting identities.
+
+### Disposable hosted rehearsal (18 December 2026)
+
+The Agent ID console and issuer were deployed separately on Vercel aliases using
+restricted PostgreSQL roles. Abscissa's isolated `agent-pilot.abscissa.dev`
+Worker uses its own D1 database and website proof key. This does not authorize
+real customer identities, production Abscissa, or changes to private staging.
+
+The attended synthetic test is opt-in (`AGENT_HOSTED_PILOT=1` with
+`playwright.hosted.config.mjs`). Keep the invitation and checkpoint outside
+the repository, in a private directory; the checkpoint contains synthetic
+virtual passkeys. On interruption, resume with `AGENT_HOSTED_RESUME=1` and the
+same checkpoint. Do not use real credentials. Run against the designated
+disposable origins only. For the initial registration, the test pauses for DNS
+verification and Worker configuration.
+
+Verified hosted result: 1 passed (28.1s). Separate synthetic publisher and
+visitor operators authenticated; website DNS and key possession were verified;
+visitor discovery, runtime pairing, owner approval, and OIDC login succeeded.
+A fresh browser returned to the same account with its saved item. The test
+removed that item, signed out, closed visitor access, confirmed discovery
+returned 404, and confirmed a fresh login was denied. The synthetic site remains
+registered; visitor access is closed. No production customer enrollment is
+authorized on disposable Vercel aliases.
+
+The console's row lock uses the underlying website table with the same HTTPS,
+verification, key, enabled and visitor-version checks as the registry view.
+No additional UPDATE privilege on the read-only view is required.

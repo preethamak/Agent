@@ -185,9 +185,15 @@ export async function openRuntime(installation, directory = stateRoot) {
       // exact verified origin and explicit authenticated marker are trusted.
       if (new URL(page.url()).origin !== origin)
         throw new Error("Site sign-in failed");
-      await page
-        .locator('[data-agent-session="active"]')
-        .waitFor({ state: "visible", timeout: 3000 });
+      try {
+        await page
+          .locator('[data-agent-session="active"]')
+          .waitFor({ state: "visible", timeout: 3000 });
+      } catch {
+        throw new Error("Site sign-in failed");
+      }
+      if (new URL(page.url()).origin !== origin)
+        throw new Error("Site sign-in failed");
       return "signed_in";
     },
   };

@@ -99,9 +99,20 @@ test("attended disposable hosted website registration", async ({
     await operatorPage
       .getByRole("button", { name: "Sign in with passkey" })
       .click();
-    await expect(
-      operatorPage.getByRole("heading", { name: "Agents", exact: true }),
-    ).toBeVisible({ timeout: 30000 });
+    try {
+      await expect(
+        operatorPage.getByRole("heading", { name: "Agents", exact: true }),
+      ).toBeVisible({ timeout: 30000 });
+    } finally {
+      const updated = await session.send("WebAuthn.getCredentials", {
+        authenticatorId,
+      });
+      await writeFile(
+        join(dir, filename),
+        JSON.stringify(updated.credentials),
+        { mode: 0o600 },
+      );
+    }
   };
   let id;
   if (resume) {
