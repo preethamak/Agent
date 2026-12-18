@@ -96,6 +96,22 @@ for (const width of [320, 1280])
       await expect(
         page.getByRole("link", { name: "Markdown", exact: true }),
       ).toHaveAttribute("href", "/get-started.md?path=runtime&target=claude");
+      const host = page.getByLabel("Website hostname");
+      const copyRequest = page.getByRole("button", {
+        name: "Copy sign-in request",
+      });
+      await host.fill("https://bad.example.org/?continue=private");
+      await expect(copyRequest).toHaveCount(0);
+      await host.fill("Partner.Example.ORG");
+      await copyRequest.click();
+      const requestText = await page.evaluate(() =>
+        navigator.clipboard.readText(),
+      );
+      expect(requestText).toContain(
+        "Go to partner.example.org and sign in using your existing agent identity",
+      );
+      expect(requestText).not.toContain("private");
+      await verifyLayout(page);
       await page.getByRole("link", { name: "Try it locally" }).click();
       await expect(page.locator("article h2")).toHaveText("Run a local trial");
       await expect(page.locator("article")).toContainText("margin:visit");

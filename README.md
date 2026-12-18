@@ -25,6 +25,7 @@ Omit the last argument to compare options. Website backends are `node`, `python`
 - [Register a verified HTTPS website](docs/website-packages.md#connect-to-the-hosted-pilot) · DNS verification and server setup for the restricted pilot
 - [Prepare an attended free-tier pilot](docs/free-pilot.md) · Render, Neon and the Cloudflare console
 - [Rehearse the dynamic Cloudflare pilot](docs/cloudflare.md) · Cloudflare console, Node 24 issuer, PostgreSQL and local HTTPS tests
+- [Install Next.js login and verify a returning account](docs/next.md) · npm App Router projects on a persistent Node server
 - [Choose a website SDK and set up a project skill](docs/website-packages.md) · Node.js, Python, Java and React
 - [Node.js server API](packages/identity/README.md)
 - [Pair Python over MCP and verify a return visit](docs/python-runtime.md)

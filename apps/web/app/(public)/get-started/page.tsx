@@ -16,7 +16,7 @@ import {
   stepChoices,
   tracks,
 } from "../../onboarding";
-import { CopyText, Handoff } from "../handoff";
+import { CopyText, Handoff, VisitPrompt } from "../handoff";
 import "./start.css";
 
 export const metadata = {
@@ -132,6 +132,7 @@ export default async function GetStarted({
             href={"/get-started.md" + suffix}
             guide={markdown(path, target)}
           />
+          {path === "runtime" && <VisitPrompt />}
           <p className="notice">{boundary}</p>
           {steps[path].map((s, i) => (
             <section key={s.title} id={path + "-" + (i + 1)}>

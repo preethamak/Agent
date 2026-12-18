@@ -133,6 +133,54 @@
     border: 1px solid #45444f;
     border-radius: 13px;
   }
+  & .visit-prompt {
+    margin-block: 16px 28px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    padding: clamp(16px, 3vw, 24px);
+  }
+  & .visit-prompt h3 {
+    font-size: 20px;
+    letter-spacing: -0.025em;
+  }
+  & .visit-prompt input {
+    display: block;
+    background: #fff;
+    color: #232329;
+    margin: 6px 0;
+    width: 100%;
+    max-width: 26rem;
+    border: 1px solid #797887;
+    border-radius: 7px;
+    padding: 10px;
+    font-size: 16px;
+  }
+  & .visit-prompt input[aria-invalid="true"] {
+    border-color: #a63123;
+  }
+  & .visit-prompt label {
+    display: block;
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  & .visit-prompt #visit-help {
+    font-size: 14px;
+    color: var(--quiet);
+  }
+  & .visit-prompt .visit-copy {
+    margin: 16px 0;
+    padding-block: 14px;
+    border-top: 1px solid var(--line);
+    font:
+      14px/1.65 var(--font-geist-mono),
+      monospace;
+    user-select: all;
+  }
+  & .visit-prompt :is(button, input):focus-visible {
+    outline: 3px solid #6e51ba;
+    outline-offset: 3px;
+  }
   & .handoff h3 {
     font-size: 20px;
     letter-spacing: -0.025em;

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { partnerCallback } from "@agent/registry/callback";
 import { origin } from "../discovery";
 import type { Path } from "../onboarding";
 
 const requests = {
   website:
-    "Add Continue with Agent alongside personal login. See docs/websites.md for registration.",
+    "Add Continue with Agent to my website alongside personal login. Detect the framework, install the matching SDK, add the routes and button, guide domain verification and test a return visit. See docs/websites.md for registration.",
   runtime:
     "Connect my agent to a website I choose. See docs/runtime.md for pairing.",
   trial: "Verify two local Margin visits with test data. See docs/margin.md.",
@@ -68,7 +69,7 @@ export function CopyText({
     <>
       <button type="button" aria-label={label} title={label} onClick={copy}>
         <Icon size={16} aria-hidden="true" />
-        {!compact && (result === "ok" ? "Copied" : label)}
+        {!compact && label}
       </button>
       <span
         role="status"
@@ -89,6 +90,46 @@ export function CopyText({
         />
       )}
     </>
+  );
+}
+
+export function VisitPrompt() {
+  const [input, setInput] = useState("");
+  const host = input.trim().toLowerCase();
+  const valid = partnerCallback("https://" + host + "/auth/agent/callback");
+  const prompt =
+    "Go to " +
+    host +
+    " and sign in using your existing agent identity. Check support with agent_status first. Ask me if approval is required. Keep the same browser for my task and tell me whether sign-in succeeded.";
+  return (
+    <div className="visit-prompt">
+      <h3>Already connected?</h3>
+      <label htmlFor="visit-host">Website hostname</label>
+      <input
+        id="visit-host"
+        type="text"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        autoComplete="off"
+        autoCapitalize="none"
+        placeholder="app.example.org"
+        spellCheck={false}
+        aria-describedby="visit-help"
+        aria-invalid={Boolean(host && !valid)}
+        maxLength={180}
+      />
+      <p id="visit-help">
+        {host && !valid
+          ? "Enter only the exact hostname. Leave out https://, ports and paths."
+          : "Your agent checks the verified directory when you send this prompt. Typing here contacts no website."}
+      </p>
+      {valid && (
+        <div key={host}>
+          <p className="visit-copy">{prompt}</p>
+          <CopyText label="Copy sign-in request" text={prompt} />
+        </div>
+      )}
+    </div>
   );
 }
 

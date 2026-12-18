@@ -2,6 +2,12 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Website setup and return visits · 18 December 2026
+
+The [Next.js installer](next.md) and [visitor connector](visitors.md) have local evidence. Run `npm run test:next` after building the provider and preparing the test host. A disposable npm app installed both SDKs, preserved its personal login link on a second run and built with Next.js. The browser verified pending membership, matching invitation references, two clean sign-ins and logouts to one account, a Codex-hosted layout change and readback, and termination of an active session when membership was revoked. The separate HTTPS partner test exercised an unpaired connector, owner review, selected identity, browser continuation and closure with simulated DNS.
+
+These fixtures share a development environment. Independent company installations, real DNS and external agent use remain open. The generated workspace requires persistent local storage. Other frameworks use guided SDK integration. The baseline ratings in [the release review](production-readiness.md) predate these changes.
+
 ## Milestones and evidence
 
 **Current focus · [Attended private pilot](free-pilot.md).** The console runs on a Cloudflare Worker with Hyperdrive. The Node 24 issuer connects directly to PostgreSQL over verified TLS with a restricted login. Rehearse both the private TLS listener and the optional Render proxy locally. The older two-Worker experiment is outside this release path. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).

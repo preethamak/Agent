@@ -77,6 +77,8 @@ test("Documented npm commands exist and the pilot stops at operator and membersh
   assert.match(trial[server + 1].check, /Books 1 → 2/);
   const runtime = markdown("runtime");
   for (const literal of [
+    "workspace_set_layout",
+    "agent_status",
     "approval_required",
     "signed_in",
     "signed_out",
@@ -92,6 +94,8 @@ test("Documented npm commands exist and the pilot stops at operator and membersh
     "/auth/agent/start",
     'data-agent-session="active"',
     'data-agent-session="pending"',
+    "--apply",
+    "verify-website.mjs",
     "PKCE S256",
     "issuer and subject",
     "Open visitor access",

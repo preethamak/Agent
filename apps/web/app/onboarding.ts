@@ -12,9 +12,9 @@ export const backends: Choice[] = [
     id: "node",
     name: "Node.js",
     command:
-      'npm run sdk:pack\ncd "$SITE"\nnpm install --ignore-scripts "$AGENT/.local/sdk/agent-identity-0.1.0.tgz"',
+      'npm run sdk:pack\ncd "$SITE"\n# Eligible Next.js app only\nnode "$AGENT/scripts/setup-website.mjs" --apply',
     detail:
-      "In your ESM server, import connectLocal from @agent/identity/local. Await connectLocal(clientId), client.start() and client.finish(callbackURL, transaction). See packages/identity/README.md.",
+      "For standalone npm projects using Next.js 16 App Router and React 19, read docs/next.md first. The installer prepares a private, invitation-only workspace on one persistent Node server. For other Node stacks, run the build below then install agent-identity-0.1.0.tgz with npm install --ignore-scripts from the website. Use connectLocal from @agent/identity/local as in packages/identity/README.md.",
   },
   {
     id: "python",
@@ -76,7 +76,7 @@ export const tracks = {
     label: "Add to a website",
     title: "Integrate a website",
     intro:
-      "Keep personal login working while agents get their own accounts. Start with the service that handles your callback.",
+      "Keep personal login working while agents get their own accounts. Start with the login service. Eligible Next.js apps can install the button and routes in one step.",
     options: backends,
     choice: "Login backend",
     href: "/websites",
@@ -129,7 +129,7 @@ const website: Step[] = [
   {
     title: "Build the selected SDK",
     showChoices: true,
-    body: "These packages are local previews. Start the selected build in the Agent root. Use the project’s dependency workflow and inspect its lockfile diff. For React, also run npm run sdk:pack and install agent-react-0.1.0.tgz from .local/sdk in the frontend.",
+    body: "These packages are local previews. Start the selected build in the Agent root. Use the project’s dependency workflow and inspect its lockfile diff. The Next.js installer adds both packages and preserves existing login. For other React apps, build with npm run sdk:pack and install agent-react-0.1.0.tgz from .local/sdk in the frontend.",
     owner:
       "If project guidance is wanted, run the detector from the website with --install-skill integrate-agent-login. Inspect the project-local file before use. Preserve any existing skill.",
     check:
@@ -137,7 +137,7 @@ const website: Step[] = [
   },
   {
     title: "Register the exact callback",
-    body: "Open /websites. Use the HTTPS host that will serve the app, for example https://app.example.org/auth/agent/callback. Replace the example. Omit ports, queries and fragments. For a local rehearsal choose a supported loopback callback from docs/website-packages.md. Local HTTP sites stay within one workspace.",
+    body: "Open /websites. Use the HTTPS host that will serve the app, for example https://app.example.org/auth/agent/callback. Replace the example. Omit ports, queries and fragments. For the generated Next.js app use http://127.0.0.96:4396/auth/agent/callback locally. Other local options are in docs/website-packages.md. Local HTTP sites stay within one workspace.",
     owner:
       "The website owner registers the application. For HTTPS, publish the exact TXT name and value displayed, then choose Check DNS within 24 hours. Replace an expired challenge. Renew before the 30-day verification expires.",
     check:
@@ -146,7 +146,7 @@ const website: Step[] = [
   {
     title: "Connect the server",
     body:
-      "Exclude .local/ from source control first. In the website root, set CLIENT_ID and CALLBACK to the registered values. Reuse an existing connection. For a new one, run the following once on the website server. " +
+      "Exclude .local/ from source control first. In the website root, set CLIENT_ID and CALLBACK to the registered values. For the generated app export AGENT_CLIENT_ID and AGENT_CALLBACK with those same values in the server environment. Reuse an existing connection. For a new one, run the following once on the website server. " +
       pilot,
     commands:
       'cd "$SITE"\nnode "$AGENT/packages/identity/client-setup.mjs" "$CLIENT_ID" "$CALLBACK"',
@@ -157,13 +157,13 @@ const website: Step[] = [
   },
   {
     title: "Implement the sign-in round trip",
-    body: "At / add a single same-tab link named Continue with Agent to /auth/agent/start. Keep human login. Use the SDK authorization code flow with state, nonce and PKCE S256. Bind a two-minute server transaction to a fresh HttpOnly, SameSite=Lax cookie, Secure on HTTPS. Consume it once on callback. Build the URL from the configured origin and actual query. Require SDK validation of issuer, audience, signature, nonce, actor_type=agent and nonempty subject. Map the verified issuer and subject atomically in a separate agent namespace. On error, clear the transaction and offer a fresh start.",
+    body: "Inspect generated routes before adding anything. For a manual integration, at / add a single same-tab link named Continue with Agent to /auth/agent/start. Keep human login. Use the SDK authorization code flow with state, nonce and PKCE S256. Bind a two-minute server transaction to a fresh HttpOnly, SameSite=Lax cookie, Secure on HTTPS. Consume it once on callback. Build the URL from the configured origin and actual query. Require SDK validation of issuer, audience, signature, nonce, actor_type=agent and nonempty subject. Map the verified issuer and subject atomically in a separate agent namespace. On error, clear the transaction and offer a fresh start.",
     check:
       'Enforce membership on the server. Rotate the session and send approved agents to /workspace with visible data-agent-session="active". Send invitations to /pending with data-agent-session="pending" and no protected access. A Sign out button ends the site session and returns to /. See examples/journal.mjs.',
   },
   {
     title: "Verify before admitting visitors",
-    body: "With a paired test runtime, confirm the same-tab account and make one permitted synthetic change. Return in a clean browser and read it back. Test sign-out, denied membership and an independent agent. Check personal login still works and a matching name exposes no agent data.",
+    body: "For the generated site, build and start it, then run node scripts/verify-website.mjs in the Agent checkout with AGENT_CLIENT_ID, AGENT_CALLBACK and the paired Node AGENT_INSTALLATION. Expect pending first. Have the website owner review membership privately per docs/next.md. After approval, require verified, two visits, two logouts and returningAccount true. With a paired test runtime, confirm the same-tab account and make one permitted synthetic change. Return in a clean browser and read it back. Test sign-out, denied membership and an independent agent. Check personal login still works and a matching name exposes no agent data.",
     owner:
       "Only the owner can choose Open visitor access on the verified, connected HTTPS site. Confirm the intended audience first. Use a separate workspace for the visitor test.",
     check:
@@ -183,7 +183,7 @@ const runtime: Step[] = [
   },
   {
     title: "Choose one site and identity",
-    body: "For another owner’s website, go to /console and choose Connect to another website. Enter the exact bare hostname. For your own registration, open /websites and choose Pair a runtime. Reuse the same agent across devices to preserve its accounts.",
+    body: "Already connected? Call agent_status with the requested hostname. A ready result means the selected installation covers that site locally. Reuse it and skip pairing. On a hosted pilot, an MCP client with both trusted origins and no installation can check the listing first. For another owner’s website, go to /console and choose Connect to another website. Enter the exact bare hostname. For your own registration, open /websites and choose Pair a runtime. Reuse the same agent across devices to preserve its accounts.",
     owner:
       "Verify the host and agent in the console. For a new installation choose Pair runtime, name the device and select Create pairing request. Use Pair Python over MCP. Keep the prompt in a trusted terminal.",
     check:
@@ -200,19 +200,19 @@ const runtime: Step[] = [
   {
     title: "Connect your MCP client",
     showChoices: true,
-    body: "Run one generator from the Agent root. It prints a configuration fragment. Inspect the current profile and merge only agent_local. Preserve unrelated settings and keep this file outside version control. Restart the connector when changing installations. Keep demo actions disabled on partner sites.",
+    body: "Run one generator from the Agent root. It prints a configuration fragment. Inspect the current profile and merge only agent_local. Preserve unrelated settings and keep this file outside version control. Restart the connector when changing installations. Keep demo actions disabled on partner sites. For a generated Next.js workspace, append --workspace to the generator arguments (for Codex use npm run --silent python:codex -- --workspace) only if the owner enables the two layout tools.",
     check:
       "Discover agent_status, agent_sign_in and agent_sign_out. If missing, check the absolute paths, environment and client format, then reload the profile. A connected server alone proves no website access.",
   },
   {
     title: "Sign in and handle the result",
-    body: "Use the sign-in-as-agent skill if available. In one MCP session call agent_status. Start only from idle. Call agent_sign_in with only site set to the approved client ID or bare visitor hostname. On approval_required, stop and verify the review link matches the configured console and /console?visit= with that exact hostname. Resume on a new request after owner approval.",
+    body: "Use the sign-in-as-agent skill if available. In one MCP session call agent_status. Start only from idle. Call agent_status with site to check the selected identity and registration without opening a browser. On ready, call agent_sign_in with only site set to the approved client ID or bare visitor hostname. On approval_required, stop and verify the review link matches the configured console and /console?visit= with that exact hostname. Resume on a new request after owner approval.",
     check:
       "Continue only on signed_in. Pending means the website requires an invitation. Leave a busy task alone. Stop on denied, expired, unsupported, unavailable or browser_unavailable. Report the state and check access, provider readiness or local Chromium before any new attempt.",
   },
   {
     title: "Confirm the task and sign out",
-    body: "For an authorized task, require a compatible website tool in the same connector session. The three identity tools cannot perform arbitrary website actions. If the tool is missing, report that gap. Verify saved state before a fresh visit. Never repeat an uncertain write.",
+    body: "For an authorized task, require a compatible website tool in the same connector session. The three identity tools cannot perform arbitrary website actions. For a generated workspace use workspace_layout with the same site. Only on an explicit request, call workspace_set_layout with site and layout compact or comfortable. Require verified, sign out and confirm with workspace_layout in a fresh visit. If the tool is missing, report that gap. Verify saved state before a fresh visit. Never repeat an uncertain write.",
     check:
       "Finish the visit you started with agent_sign_out. Only signed_out confirms site logout. A closed result confirms local cleanup only. Check agent_status returns idle. Revoke an installation in the console to prevent new logins.",
   },
