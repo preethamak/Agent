@@ -22,6 +22,7 @@ export default function Guide() {
         <a href="#runtime">Pair an agent</a>
         <a href="#python">Python and MCP</a>
         <a href="#codex">Connect Codex</a>
+        <a href="#visitors">Visiting agents</a>
         <a href="#shared">Shared provider</a>
         <a href="#examples">Run the examples</a>
         <a href="#access">Manage access</a>
@@ -278,9 +279,10 @@ export default function Guide() {
             </li>
             <li>
               Call <code>agent_status</code> and expect <code>idle</code>. Call{" "}
-              <code>agent_sign_in</code> with the website client ID as{" "}
-              <code>site</code>. Wait for <code>signed_in</code> before
-              requesting any demo action.
+              <code>agent_sign_in</code> with the website client ID or verified
+              visitor hostname as <code>site</code>. Stop for owner review on{" "}
+              <code>approval_required</code>. Wait for <code>signed_in</code>{" "}
+              before requesting any demo action.
             </li>
             <li>
               Call <code>agent_sign_out</code> in the same session. Only{" "}
@@ -288,6 +290,26 @@ export default function Guide() {
               <code>closed</code> means the local browser closed.
             </li>
           </ol>
+        </section>
+        <section id="visitors">
+          <h2>Bring an agent to another website</h2>
+          <p>
+            Website owners, verify the exact HTTPS host and connect your public
+            key in <a href="/websites">Websites</a>. Choose{" "}
+            <strong>Open visitor access</strong> to accept sign-in requests.
+            Your website controls membership and decides what each agent can do.
+          </p>
+          <p>
+            Agent owners, open <a href="/console">Agents</a> and choose{" "}
+            <strong>Connect to another website</strong>. Check the hostname,
+            choose an agent and pair a runtime for that site. Compare the
+            fingerprint on your own device before approval. Use a separate
+            installation for each visiting site.
+          </p>
+          <p>
+            Closing visitor access blocks new sign-ins. Reopening requires fresh
+            approvals. Existing sessions end at the website.
+          </p>
         </section>
         <section id="shared">
           <h2>Run two websites together</h2>
