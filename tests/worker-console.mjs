@@ -7,9 +7,15 @@ if (process.env.AGENT_TEST_HTTPS !== "1" || !process.env.AGENT_TEST_SOCKET)
   throw new Error("Requires an isolated rehearsal");
 const root = resolve("apps/web/.cloudflare/output/v1/workers/default");
 const bundle = join(root, "bundle");
-const files = readdirSync(bundle, { recursive: true }).filter(
-  (f) => /\.m?js$/.test(f) && f !== "index.mjs",
+// Follow the actual build. Vite emits .js or .mjs based on the web package type.
+const { mainModule } = JSON.parse(
+  readFileSync(join(root, "worker.config.json"), "utf8"),
+).manifest;
+const files = readdirSync(bundle, { recursive: true }).filter((f) =>
+  /\.m?js$/.test(f),
 );
+if (!files.includes(mainModule))
+  throw new Error("Missing console Worker entry in the local bundle");
 const mf = new Miniflare(
   convertV4MiniflareOptions({
     host: "127.0.0.1",
@@ -39,10 +45,12 @@ const mf = new Miniflare(
       });
     },
     modulesRoot: bundle,
-    modules: ["index.mjs", ...files].map((path) => ({
-      type: "ESModule",
-      path: join(bundle, path),
-    })),
+    modules: [mainModule, ...files.filter((f) => f !== mainModule)].map(
+      (path) => ({
+        type: "ESModule",
+        path: join(bundle, path),
+      }),
+    ),
     compatibilityDate: "2026-12-15",
     compatibilityFlags: ["nodejs_compat"],
     assets: {

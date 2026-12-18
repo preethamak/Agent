@@ -1,24 +1,20 @@
 "use client";
 import { useState } from "react";
+import { usePrompt } from "./handoff";
 import { Check, Copy, Terminal } from "lucide-react";
 
 const prompts = [
-  {
-    title: "For my app",
-    text: "Add Continue with Agent alongside the existing human sign-in. Run node /workspaces/Agent/scripts/setup-website.mjs in the website project. Confirm the login backend, choose its Node.js, Python or Java Maven SDK and add the React button if applicable. Follow docs/website-packages.md and docs/websites.md in the Agent checkout. Start OIDC on the server, validate the callback with the client library and keep agent accounts separate by issuer and subject. Test a return visit and denied access.",
-  },
-  {
-    title: "For my agent",
-    text: "In the Agent repository, follow docs/runtime.md and docs/margin.md to prepare a local Margin visit. Pause for me to approve pairing in the operator console. Keep pairing details in the trusted terminal. Once paired, use the approved runtime to save a book and verify it on a fresh visit.",
-  },
-];
+  { title: "For my app", path: "website" },
+  { title: "For my agent", path: "runtime" },
+] as const;
 export function SetupPrompt() {
   const [index, select] = useState(0);
   const [status, setStatus] = useState("Copy prompt");
-  const prompt = prompts[index]!;
+  const path = prompts[index]!.path;
+  const prompt = usePrompt(path);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(prompt.text);
+      await navigator.clipboard.writeText(prompt);
       setStatus("Copied");
     } catch {
       setStatus("Select the text to copy");
@@ -41,12 +37,11 @@ export function SetupPrompt() {
           </button>
         ))}
       </div>
-      <p>{prompt.text}</p>
+      <p>{prompt}</p>
       <div>
-        <span>
-          <Terminal size={16} />
-          Local checkout
-        </span>
+        <a className="prompt-guide" href={"/get-started?path=" + path}>
+          <Terminal size={16} aria-hidden="true" /> Open setup guide
+        </a>
         <button type="button" aria-live="polite" onClick={copy}>
           {status === "Copied" ? <Check size={16} /> : <Copy size={16} />}
           {status}

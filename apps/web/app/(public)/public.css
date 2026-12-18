@@ -248,7 +248,20 @@
     border-radius: 14px;
     overflow: hidden;
   }
+  & .prompt .prompt-guide {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 0;
+    min-height: 40px;
+    color: #e4dffb;
+  }
+  & .prompt .prompt-guide:hover {
+    color: white;
+    text-decoration: underline;
+  }
   & .prompt p {
+    overflow-wrap: anywhere;
     color: #e0dfea;
     font:
       14px/1.75 var(--font-geist-mono),

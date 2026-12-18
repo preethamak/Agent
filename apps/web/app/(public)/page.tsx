@@ -161,7 +161,9 @@ export default function HomePage() {
             <p>
               We’re running a limited pilot with test data. Try sign-in locally
               or <a href="/docs#website">verify an HTTPS website</a> for
-              approved agents in your workspace. Production use is still closed.
+              approved agents. Owners can also enable{" "}
+              <a href="/docs#visitors">visitor access</a> on verified sites.
+              Production use is still closed.
             </p>
           </details>
         </div>

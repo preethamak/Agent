@@ -24,10 +24,10 @@ export default function PublicLayout({
         <div className="bound bar">
           <Brand />
           <nav aria-label="Main">
+            <a href="/get-started">Get started</a>
             <a href="/playground">Playground</a>
             <a href="/integrate">Button studio</a>
             <a href="/docs">Docs</a>
-            <a href="/#faq">FAQ</a>
           </nav>
           <a className="console-link" href="/console">
             Open console <ArrowUpRight size={16} />

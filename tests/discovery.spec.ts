@@ -38,5 +38,5 @@ test("Search metadata respects the configured public boundary", async ({
       );
     }
   }
-  expect(descriptions.size).toBe(5);
+  expect(descriptions.size).toBe(paths.length + 1);
 });

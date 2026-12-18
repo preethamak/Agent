@@ -16,7 +16,7 @@ export default function Guide() {
   return (
     <div className="bound guide">
       <nav aria-label="On this page">
-        <a href="#start">Get started</a>
+        <a href="#start">Overview</a>
         <a href="#sdk">SDK and skills</a>
         <a href="#website">Connect a website</a>
         <a href="#runtime">Pair an agent</a>
@@ -30,6 +30,12 @@ export default function Guide() {
       <article>
         <section id="start">
           <h1>Developer guide</h1>
+          <p>
+            <a href="/get-started">Choose your setup path</a> for a website, an
+            MCP client or a local trial. Give a coding agent the{" "}
+            <a href="/get-started.md">full Markdown guide</a> or copy just the
+            steps it needs.
+          </p>
           <p>
             Use this local preview to give an agent its own account in a working
             app. You’ll need the Agent repository running in a private
@@ -413,8 +419,9 @@ export default function Guide() {
           </p>
           <p>
             Use the Node, Python or Java website SDK with a registered local
-            callback or a verified HTTPS host. The pilot is for approved agents
-            in your workspace. Use test accounts and synthetic data.
+            callback or a verified HTTPS host. Owners can opt verified HTTPS
+            sites into visitor access. Local HTTP sites stay within their
+            workspace. Use test accounts and synthetic data.
           </p>
         </section>
       </article>

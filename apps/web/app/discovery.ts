@@ -1,6 +1,12 @@
 // Only a reviewed build-time origin can opt public pages into indexing.
 // Never construct crawler URLs from a request or a forwarded Host header.
-export const paths = ["/", "/docs", "/integrate", "/playground"] as const;
+export const paths = [
+  "/",
+  "/docs",
+  "/integrate",
+  "/playground",
+  "/get-started",
+] as const;
 type PublicPath = (typeof paths)[number];
 
 export function publicOrigin(input?: string) {
