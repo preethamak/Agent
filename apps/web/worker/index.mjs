@@ -1,7 +1,8 @@
+import { monitorWorker } from "../../../ops/monitoring/worker.mjs";
 import handler from "vinext/server/fetch-handler";
 export * from "vinext/server/fetch-handler";
 
-export default {
+const webWorker = {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     const rehearsal = env.OPERATOR_ORIGIN === "http://localhost:3210";
@@ -21,3 +22,4 @@ export default {
     });
   },
 };
+export default monitorWorker(webWorker, "console");

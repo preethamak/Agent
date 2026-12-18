@@ -1,3 +1,4 @@
+import "../../ops/monitoring/issuer.mjs";
 import { X509Certificate } from "node:crypto";
 import { constants } from "node:fs";
 import { open, readFile } from "node:fs/promises";

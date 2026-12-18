@@ -1,3 +1,4 @@
+import { monitorWorker } from "../../ops/monitoring/worker.mjs";
 import { createServer } from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { env } from "cloudflare:workers";
@@ -31,7 +32,7 @@ const server = createServer((req, res) =>
   scoped(() => issuer().handle(req, res)),
 );
 const adapter = httpServerHandler(server);
-export default {
+const issuerWorker = {
   fetch(request, bindings, ctx) {
     if (new URL(request.url).origin !== bindings.ISSUER)
       return new Response("Unexpected host", { status: 421 });
@@ -41,3 +42,4 @@ export default {
     await scoped(() => issuer().prune());
   },
 };
+export default monitorWorker(issuerWorker, "issuer");
