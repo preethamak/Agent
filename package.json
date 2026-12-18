@@ -44,6 +44,7 @@
     "host:setup": "npm ci --prefix tests/codex-host --ignore-scripts --no-audit --no-fund",
     "test:host": "npm run test:host:smoke && AGENT_MCP_HOST=codex npm run test:portability",
     "test:host:smoke": "node --test tests/codex-host/host.test.mjs",
+    "trial:agent": "AGENT_SECOND_RUNTIME=python AGENT_MCP_HOST=codex playwright test tests/provider.spec.mjs",
     "test:portability": "AGENT_SECOND_RUNTIME=python playwright test tests/provider.spec.mjs",
     "runtime:pair": "node scripts/pair-runtime.mjs",
     "margin": "node scripts/margin.mjs",

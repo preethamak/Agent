@@ -13,6 +13,7 @@ import { createOperator, addTestPasskey } from "./operator-helper.ts";
 import { pairForWebsite, pairReaderInstallation } from "./pair-website.mjs";
 import { pairPython, visitPython } from "./python-client.mjs";
 import { visitWithCodex, checkIdentityOnly } from "./codex-host/visit.mjs";
+import { runTrial } from "./agent-trial.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { installWebsite } from "./installed-sdk.mjs";
 
@@ -109,7 +110,15 @@ async function connectSite(page, home, id, callback, program) {
   ).toBe(true);
 }
 
-async function visit(browser, runtime, id, origin, previous, prepare) {
+async function visit(
+  browser,
+  runtime,
+  id,
+  origin,
+  previous,
+  prepare,
+  trial = false,
+) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -120,7 +129,7 @@ async function visit(browser, runtime, id, origin, previous, prepare) {
     if (origin === new URL(marginCallback).origin) {
       const books = page.getByRole("listitem");
       await expect(books).toHaveCount(previous);
-      if (previous)
+      if (previous && !trial)
         await expect(
           page.getByText("Notebook 1", { exact: true }),
         ).toBeVisible();
@@ -138,6 +147,12 @@ async function visit(browser, runtime, id, origin, previous, prepare) {
       await expect(saved).toHaveText("Saved revisions: " + (previous + 1));
       await page.reload();
       await expect(saved).toHaveText("Saved revisions: " + (previous + 1));
+    }
+    if (trial) {
+      await button(page, "Sign out").click();
+      await expect(
+        page.getByRole("link", { name: "Continue with Agent" }),
+      ).toBeVisible();
     }
     return signedInAt;
   } finally {
@@ -204,11 +219,11 @@ async function cliVisit(home, command, id, installation, expected) {
   expect(stdout.trim()).toBe(expected);
 }
 
-test("One agent returns through two installations on two websites across issuer and website restarts", async ({
-  page,
-  browser,
-  request,
-}) => {
+const trial = process.env.npm_lifecycle_event === "trial:agent";
+const scenario = trial
+  ? "External planner on two websites and two installations"
+  : "One agent returns through two installations on two websites across issuer and website restarts";
+test(scenario, async ({ page, browser, request }) => {
   const runtimeName = process.env.AGENT_SECOND_RUNTIME ?? "node";
   const host = process.env.AGENT_MCP_HOST;
   if (
@@ -227,7 +242,7 @@ test("One agent returns through two installations on two websites across issuer 
           ? "Python SDK"
           : "Node CLI",
   });
-  test.setTimeout(python ? 210000 : 120000);
+  test.setTimeout(trial ? 720000 : python ? 210000 : 120000);
   const home = await mkdtemp(join(tmpdir(), "shared-issuer-"));
   const db = new Registry(resolve(".local/registry/socket"), "agent_test");
   const managed = process.env.AGENT_TEST_KMS === "1";
@@ -324,6 +339,38 @@ test("One agent returns through two installations on two websites across issuer 
     expect(keys).toHaveLength(2);
     reading = await startSite(margin);
     notes = await startSite(journal);
+    if (trial) {
+      await runTrial(
+        async ({ kind, runtime: driver, action, before }) => {
+          const [id, site] =
+            kind === "margin" ? [margin, reading] : [journal, notes];
+          if (driver === "python")
+            await visitWithCodex(
+              secondHome,
+              second.installation,
+              kind,
+              id,
+              before,
+              action,
+            );
+          else
+            await visit(
+              browser,
+              runtime,
+              id,
+              site.origin,
+              before,
+              undefined,
+              true,
+            );
+        },
+        (kind) =>
+          kind === "margin"
+            ? account(home, "margin", margin)
+            : account(journalHome, "journals", journal),
+      );
+      return;
+    }
     let restarts = 0;
     async function restart() {
       await issuer.stop();
