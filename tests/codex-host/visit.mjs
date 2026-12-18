@@ -10,6 +10,7 @@ const tools = [
   "agent_sign_in",
   "agent_sign_out",
   "agent_status",
+  "reference_state",
   ...Object.values(tasks),
 ].sort();
 
@@ -20,9 +21,16 @@ function verify(actual, expected, stage) {
     throw new Error("Codex host failed at " + stage);
 }
 
-export async function visitWithCodex(home, id, kind, site, before) {
-  const task = tasks[kind];
-  if (!task) throw new Error("Unknown reference website");
+export async function visitWithCodex(
+  home,
+  id,
+  kind,
+  site,
+  before,
+  task = tasks[kind],
+) {
+  if (!task || task !== tasks[kind])
+    throw new Error("Unknown reference website");
   const other = kind === "margin" ? tasks.journal : tasks.margin;
   await test.step(
     "Codex · " + kind + " · " + before + " → " + (before + 1),
@@ -37,17 +45,29 @@ export async function visitWithCodex(home, id, kind, site, before) {
           );
         await status("agent_status", "idle");
         await status(task, "unavailable");
+        await status("reference_state", "unavailable");
         await status("agent_sign_in", "unsupported", { site: "unsupported" });
         await status("agent_sign_in", "signed_in", { site });
         try {
           await status("agent_status", "signed_in");
           await status("agent_sign_in", "busy", { site });
           await status(other, "unavailable");
+          const inspect = async (count) =>
+            verify(
+              await call("reference_state"),
+              {
+                status: "verified",
+                [kind === "margin" ? "books" : "revisions"]: count,
+              },
+              "reference state",
+            );
+          await inspect(before);
           verify(
             await call(task),
             { status: "verified", before, after: before + 1 },
             "saved website change",
           );
+          await inspect(before + 1);
         } finally {
           await status("agent_sign_out", "signed_out");
         }

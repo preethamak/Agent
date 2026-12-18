@@ -40,6 +40,7 @@ async def visit(kind, site):
             "agent_status",
             "margin_add_book",
             "fieldnotes_save_revision",
+            "reference_state",
         }:
             raise RuntimeError("Tool discovery failed")
 
@@ -72,12 +73,19 @@ async def visit(kind, site):
                 "margin": "margin_add_book",
                 "journal": "fieldnotes_save_revision",
             }[kind]
+            field = "books" if kind == "margin" else "revisions"
+            state = await call("reference_state")
+            if state.get("status") != "verified" or type(state.get(field)) is not int:
+                raise RuntimeError("Cannot verify initial state")
             result = await call(command)
             if (
                 set(result) != {"status", "before", "after"}
                 or result["status"] != "verified"
                 or type(result["before"]) is not int
+                or result["before"] != state[field]
                 or result["after"] != result["before"] + 1
+                or await call("reference_state")
+                != {"status": "verified", field: result["after"]}
             ):
                 raise RuntimeError("Unverified website task")
         finally:

@@ -19,20 +19,22 @@ async def add_book(page):
     return before, await books.count()
 
 
-async def save_revision(page):
+async def revision_count(page):
     saved = page.locator('[data-agent-session="active"]')
+    match = re.fullmatch(
+        r"Saved revisions: (\d+)", await saved.inner_text(timeout=5000)
+    )
+    if not match:
+        raise ValueError("Cannot verify revision")
+    return int(match[1])
 
-    async def count():
-        match = re.fullmatch(r"Saved revisions: (\d+)", await saved.inner_text())
-        if not match:
-            raise ValueError("Cannot verify revision")
-        return int(match[1])
 
-    before = await count()
+async def save_revision(page):
+    before = await revision_count(page)
     await page.get_by_role("button", name="Save revision", exact=True).click()
     await page.get_by_text(f"Saved revisions: {before + 1}", exact=True).wait_for()
     await page.reload()
-    return before, await count()
+    return before, await revision_count(page)
 
 
 def mount(app, runtime):
@@ -51,6 +53,30 @@ def mount(app, runtime):
                 if after != before + 1:
                     raise ValueError("Save unconfirmed")
                 return {"status": "verified", "before": before, "after": after}
+            except (ValueError, BrowserError):
+                return {"status": "unconfirmed"}
+
+    @app.tool()
+    async def reference_state() -> dict[str, str | int]:
+        """Reload the signed-in example and return only its saved count. Never writes."""
+        if runtime.lock.locked():
+            return {"status": "busy"}
+        async with runtime.lock:
+            if runtime.status != "signed_in":
+                return {"status": "unavailable"}
+            page = runtime.page
+            expected = runtime.origin + "/workspace"
+            if page.url != expected:
+                return {"status": "unavailable"}
+            try:
+                await page.reload(timeout=10000)
+                if page.url != expected:
+                    return {"status": "unavailable"}
+                if runtime.origin == MARGIN:
+                    await page.get_by_label("Book title").wait_for(timeout=5000)
+                    count = await page.get_by_role("listitem").count()
+                    return {"status": "verified", "books": count}
+                return {"status": "verified", "revisions": await revision_count(page)}
             except (ValueError, BrowserError):
                 return {"status": "unconfirmed"}
 
