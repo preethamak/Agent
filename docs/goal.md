@@ -168,6 +168,13 @@ These are automated integration results on the project's sandbox websites. Codex
 - After the guide change, `npm run format:check`, `node --test tests/setup-website.test.mjs` (8), `npm run test:skills` (1), the focused Render rehearsal (6), `npm run check:pilot` (11), the build, type check and `npm test -- tests/homepage.spec.ts` (16) passed. The final example Worker dry run reported 484.78 KiB compressed. These checks overlap the release suite.
 - Verified the private forwarded homepage, consent review, cancellation, approved example, developer guide and signed-out console in Chrome. The automated operator tests used virtual authenticators. Real partner DNS, physical passkey recovery, free-tier capacity and unaided use remain open.
 
+## Planner trials and private pilot checks · 18 December 2026
+
+- Two [planner trials](agent-trial.md) used fresh synthetic agents. ChatGPT read both batches in each run and chose the actions and expected counts. The runner handled enrollment, browser steps and verification. Codex app-server hosted Python MCP without a model turn. Each run verified eight writes, four per site, across Node and Python installations. Both pending jobs in each run were skipped. One run used Node websites. The second used Node Margin and packaged Java Fieldnotes. No additional operator input was needed for the plans. This does not measure independent model or partner success.
+- Default MCP discovery still lists three identity tools. Opting into the examples adds a read-only saved count and two writes. The seven Python tests include refusal of all example operations on a partner page. Workspace owners can now review the latest 25 agent and runtime events under Agents → View activity.
+- The SDK suite passed with 72 unit and database checks, 42 Chromium scenarios, Python and Java website clients, React, Codex, skill discovery, simulated KMS and a restore matching 267 subject mappings. The later guide and history assertions passed in a 20-scenario rerun. The focused HTTPS Render rehearsal passed eight scenarios with simulated partner DNS. All 11 pilot checks passed and the Worker dry run reported 487.27 KiB compressed.
+- Verified private and opt-in metadata locally in Next.js and the Worker. The private preview was rebuilt with indexing disabled. [Public search configuration](cloudflare.md) remains opt-in. No deployment or search submission was made.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
