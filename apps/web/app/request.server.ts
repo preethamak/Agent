@@ -1,5 +1,5 @@
 import "server-only";
-import { workerOrigin } from "./platform.server";
+import { workerOrigin, allowConsole } from "./platform.server";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -41,6 +41,7 @@ export const digest = (s: string) =>
 export const token = () => randomBytes(32).toString("hex");
 export async function requestAllowed() {
   const h = await headers();
+  if (!allowConsole(h)) return false;
   const value = h.get("origin");
   return (
     h.get("sec-fetch-site") === "same-origin" &&
@@ -51,6 +52,7 @@ export async function requestAllowed() {
   );
 }
 export async function readDigest(key: string) {
+  if (!allowConsole(await headers())) return null;
   const s = (await cookies()).get(key)?.value;
   return s && /^[a-f0-9]{64}$/.test(s) ? digest(s) : null;
 }

@@ -33,6 +33,17 @@ export function publicOrigin(input?: string) {
 
 export const origin = publicOrigin(process.env.NEXT_PUBLIC_AGENT_ORIGIN);
 
+// A public Markdown URL does not opt the rest of the deployment into search.
+export function guideOrigin(host?: string) {
+  if (!host || host.length > 253) return null;
+  const url = "https://" + host;
+  if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(host))
+    return url;
+  return publicOrigin(url) === url ? url : null;
+}
+export const guide =
+  origin ?? guideOrigin(process.env.NEXT_PUBLIC_AGENT_GUIDE_HOST);
+
 export function discover(
   path: PublicPath,
   title: string,
@@ -70,10 +81,12 @@ export function sitemap(base = origin) {
   );
 }
 
-export function robots(base = origin) {
+export function robots(base = origin, allowGuide = false) {
   return base
     ? "User-agent: *\nAllow: /\nDisallow: /console\nDisallow: /websites\nDisallow: /api/\nSitemap: " +
         base +
         "/sitemap.xml\n"
-    : "User-agent: *\nDisallow: /\n";
+    : "User-agent: *\n" +
+        (allowGuide ? "Allow: /get-started.md\n" : "") +
+        "Disallow: /\n";
 }

@@ -1,4 +1,7 @@
-import { pilotCommand } from "../platform.server";
+import { headers } from "next/headers";
+import { ArrowUpRight, LockKeyhole } from "lucide-react";
+import { AgentMark } from "../agent-mark";
+import { allowConsole, pilotCommand } from "../platform.server";
 import { operators, websites } from "../registry.server";
 import { canPairWebsite } from "@agent/registry/site-details";
 import { redirect } from "next/navigation";
@@ -15,6 +18,7 @@ export default async function AgentsPage({
     visit?: string | string[];
   }>;
 }) {
+  if (!allowConsole(await headers())) return <ConsolePreview />;
   const session = await readDigest(sessionCookie);
   const dashboard = session ? await operators.dashboard(session) : null;
   if (session && dashboard) {
@@ -50,5 +54,43 @@ export default async function AgentsPage({
       expired={!!session}
       count={legacy ? await operators.legacyCount(legacy) : 0}
     />
+  );
+}
+
+function ConsolePreview() {
+  return (
+    <div className="operator-entry">
+      <header>
+        <a className="op-lockup" href="/" aria-label="Agent home">
+          <AgentMark />
+          Agent
+        </a>
+        <a href="/docs">
+          Docs <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      </header>
+      <main>
+        <section aria-labelledby="preview-title">
+          <div className="passkey-art" aria-hidden="true">
+            <div>
+              <LockKeyhole size={36} strokeWidth={1.5} />
+            </div>
+          </div>
+          <h1 id="preview-title">Console preview</h1>
+          <p>
+            Sign-in and account creation are off on this deployment. You can
+            still try a simulated login or set up a local integration.
+          </p>
+          <nav aria-label="Explore the preview" className="preview-links">
+            <a className="op-submit" href="/playground">
+              Try the playground <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a className="op-other" href="/get-started">
+              Open setup guide
+            </a>
+          </nav>
+        </section>
+      </main>
+    </div>
   );
 }

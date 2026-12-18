@@ -29,6 +29,36 @@ export function agentName(input: unknown) {
   return name;
 }
 export class Registry {
+  // The Next.js function reuses a small pool per warm instance. Pass discrete
+  // fields so a connection-string option cannot override certificate checks.
+  static hosted(config: {
+    host: string;
+    port: number;
+    database: string;
+    user: string;
+    password: string;
+  }) {
+    let pool: Pool | undefined;
+    return new Registry(() => {
+      if (!pool) {
+        const { host, port, database, user, password } = config;
+        pool = new Pool({
+          host,
+          port,
+          database,
+          user,
+          password,
+          ssl: { rejectUnauthorized: true },
+          max: 2,
+          idleTimeoutMillis: 5000,
+          connectionTimeoutMillis: 5000,
+          allowExitOnIdle: true,
+        });
+        pool.on("error", () => console.error("Registry connection closed"));
+      }
+      return pool;
+    });
+  }
   private readonly poolForRequest: () => Pool;
   private get pool() {
     return this.poolForRequest();

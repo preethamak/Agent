@@ -107,6 +107,12 @@
   margin: 0 auto;
   text-wrap: balance;
 }
+.preview-links {
+  margin-top: 24px;
+}
+.operator-entry .preview-links .op-submit {
+  color: white;
+}
 .operator-entry form {
   margin: 26px 0 10px;
   text-align: left;

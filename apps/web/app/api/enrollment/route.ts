@@ -1,4 +1,4 @@
-import { workerOrigin } from "../../platform.server";
+import { workerOrigin, allowConsole } from "../../platform.server";
 import { enrollment } from "../../registry.server";
 
 // The connector submits a public proof. Only the operator can approve it.
@@ -36,6 +36,7 @@ export async function POST(request: Request) {
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   if (
+    !allowConsole(h) ||
     (expected
       ? new URL(request.url).origin !== expected
       : h.get("host") !== host) ||

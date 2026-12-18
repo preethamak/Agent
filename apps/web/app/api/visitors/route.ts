@@ -1,3 +1,4 @@
+import { allowConsole } from "../../platform.server";
 import { websites } from "../../registry.server";
 
 // The connector asks the configured provider. Never fetch a caller-supplied URL.
@@ -7,6 +8,8 @@ export async function GET(request: Request) {
     "Cache-Control": "private, no-store",
     "X-Robots-Tag": "noindex",
   };
+  if (!allowConsole(request.headers))
+    return Response.json({ status: "unavailable" }, { status: 503, headers });
   try {
     const host = params.get("host");
     const site =

@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { get } from "node:https";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Registry } from "@agent/registry";
 
 const dir = process.env.AGENT_TEST_SOCKET;
 if (
@@ -14,6 +15,29 @@ if (
   process.env.PGPORT !== "55437"
 )
   throw new Error("Requires the isolated TLS rehearsal");
+// Reuse the disposable TLS database to exercise the Vercel connection path.
+const registry = Registry.hosted({
+  host: "localhost",
+  port: Number(process.env.PGPORT),
+  user: process.env.PGUSER,
+  database: "agent_test",
+  password: (await readFile(join(dir, "pw"), "utf8")).trim(),
+});
+try {
+  const connection = await registry.transaction(
+    async (client) =>
+      (
+        await client.query(
+          "SELECT ssl, current_database() AS db FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
+        )
+      ).rows[0],
+  );
+  assert.deepEqual(connection, { ssl: true, db: "agent_test" });
+  console.log("Hosted console pool reached disposable PostgreSQL over TLS");
+} finally {
+  await registry.close();
+}
+
 const file = join(dir, "issuer.json");
 execFileSync(process.execPath, ["scripts/init-pilot.mjs", file], {
   stdio: "ignore",

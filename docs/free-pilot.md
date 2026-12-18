@@ -1,6 +1,8 @@
 # Run an attended pilot on free plans
 
-The console stays on Cloudflare Workers. One Render web service runs the Node 24 issuer. Neon hosts a single PostgreSQL database. The console reaches it through Hyperdrive. The issuer connects directly over verified TLS with a separate login. Use synthetic data and invite only the intended teams.
+For the standalone Next.js deployment and the temporary developer site, see [Run Continue with Agent on Vercel](vercel.md).
+
+This setup runs the console on Cloudflare Workers. One Render web service runs the Node 24 issuer. Neon hosts a single PostgreSQL database. The console reaches it through Hyperdrive. The issuer connects directly over verified TLS with a separate login. Use synthetic data and invite only the intended teams.
 
 ## Before creating resources
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { partnerCallback } from "@agent/registry/callback";
-import { origin } from "../discovery";
+import { guide } from "../discovery";
 import type { Path } from "../onboarding";
 
 const requests = {
@@ -13,9 +13,9 @@ const requests = {
   trial: "Verify two local Margin visits with test data. See docs/margin.md.",
 };
 export function usePrompt(path: Path, target?: string) {
-  const [base, setBase] = useState(origin);
+  const [base, setBase] = useState(guide);
   useEffect(() => {
-    if (origin) return;
+    if (guide) return;
     const location = window.location;
     if (
       /^https:\/\/[a-z0-9-]+-3000\.app\.github\.dev$/.test(location.origin) ||
