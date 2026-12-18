@@ -37,12 +37,14 @@ function CopyValue({ text, label }: { text: string; label: string }) {
 export function RuntimePanel({
   pilotCommand,
   targetId,
+  visitor,
   agent,
   workspace,
   close,
 }: {
   pilotCommand?: string;
   targetId?: string;
+  visitor?: { id: string; name: string; sector: string; version: string };
   agent: Agent;
   workspace: string;
   close: () => void;
@@ -99,9 +101,13 @@ export function RuntimePanel({
       })
       .join(" · ");
   const pending = panel?.pending;
-  const target =
-    targetId &&
-    panel?.sites.find((site) => site.id === targetId && canPairWebsite(site));
+  const target = visitor
+    ? { ...visitor, environment: "partner" }
+    : targetId &&
+      panel?.sites.find((site) => site.id === targetId && canPairWebsite(site));
+  const visit = (id: string) =>
+    panel?.visits.find((v) => v.installation === id);
+  const pendingVisit = pending && visit(pending.installation);
   // A pending rotation or a request from another workflow keeps its original scope.
   const otherRequest =
     targetId &&
@@ -161,8 +167,12 @@ export function RuntimePanel({
                   <article key={item.id}>
                     <strong>{item.label}</strong>
                     <p>
-                      {describeSites(item.sites)} ·{" "}
-                      {panel.enabled ? "Active" : "Suspended"}
+                      {visit(item.id)?.host ?? describeSites(item.sites)} ·{" "}
+                      {visit(item.id)?.available === false
+                        ? "Visitor access closed"
+                        : panel.enabled
+                          ? "Active"
+                          : "Suspended"}
                     </p>
                     <code>{item.fingerprint}</code>
                     {remove?.id === item.id ? (
@@ -196,6 +206,7 @@ export function RuntimePanel({
                       <div className="rt-actions">
                         {panel.enabled &&
                           !pending &&
+                          visit(item.id)?.available !== false &&
                           item.sites.some(
                             (id) =>
                               !panel.sites.some(
@@ -243,9 +254,13 @@ export function RuntimePanel({
                 </p>
                 <a
                   className="rt-return"
-                  href={"/websites?client=" + target.id + "#runtime-access"}
+                  href={
+                    visitor
+                      ? "/console"
+                      : "/websites?client=" + target.id + "#runtime-access"
+                  }
                 >
-                  View website access
+                  {visitor ? "Manage runtimes" : "View website access"}
                 </a>
               </section>
             ) : otherRequest ? (
@@ -267,7 +282,17 @@ export function RuntimePanel({
                   {pending.replaces ? "Replace key" : "Pair runtime"} ·{" "}
                   {pending.label}
                 </h3>
-                <p>Allowed sites · {describeSites(pending.sites)}</p>
+                <p>
+                  Allowed sites ·{" "}
+                  {pendingVisit?.host ?? describeSites(pending.sites)}
+                </p>
+                {pendingVisit && (
+                  <p>
+                    {pendingVisit.available
+                      ? "This external website receives a separate agent ID. It controls membership. Your personal account stays separate."
+                      : "Visitor access is closed. Cancel this request and check the website again."}
+                  </p>
+                )}
                 {pending.replaces && (
                   <p>
                     The existing key stays active until you approve its
@@ -326,9 +351,10 @@ export function RuntimePanel({
                           text="npm run runtime:pair"
                           label="pairing command"
                         />
-                        {pending.sites.every((id) =>
-                          panel?.sites.some((site) => site.id === id),
-                        ) && (
+                        {(pendingVisit?.available ||
+                          pending.sites.every((id) =>
+                            panel?.sites.some((site) => site.id === id),
+                          )) && (
                           <details className="rt-python">
                             <summary>Pair Python over MCP</summary>
                             <p>
@@ -365,7 +391,11 @@ export function RuntimePanel({
                       {pending.fingerprint ? (
                         <button
                           className="rt-primary"
-                          disabled={busy || !matched}
+                          disabled={
+                            busy ||
+                            !matched ||
+                            pendingVisit?.available === false
+                          }
                           onClick={() =>
                             void run(
                               {
@@ -402,13 +432,22 @@ export function RuntimePanel({
                 onSubmit={(e) => {
                   e.preventDefault();
                   const data = new FormData(e.currentTarget);
-                  void run({
-                    action: "add",
-                    label: String(data.get("label")),
-                    sites: target
-                      ? [target.id]
-                      : data.getAll("site").map(String),
-                  });
+                  void run(
+                    visitor
+                      ? {
+                          action: "visit",
+                          label: String(data.get("label")),
+                          id: visitor.id,
+                          version: visitor.version,
+                        }
+                      : {
+                          action: "add",
+                          label: String(data.get("label")),
+                          sites: target
+                            ? [target.id]
+                            : data.getAll("site").map(String),
+                        },
+                  );
                 }}
               >
                 <h3>Pair a runtime</h3>
@@ -417,6 +456,12 @@ export function RuntimePanel({
                     <strong>{target.name}</strong>
                     <span>{target.sector}</span>
                     <p>This installation will be limited to this website.</p>
+                    {visitor && (
+                      <p>
+                        Check the exact host. Approve only a fingerprint from
+                        your own device.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p>Choose which websites this installation can sign in to.</p>

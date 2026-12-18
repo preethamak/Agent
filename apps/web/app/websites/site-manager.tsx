@@ -323,7 +323,10 @@ export function SiteManager({
       setBusy(false);
     }
   }
-  async function submit(proof?: string, domainAction?: "verify" | "renew") {
+  async function submit(
+    proof?: string,
+    domainAction?: "verify" | "renew" | "openVisitors" | "closeVisitors",
+  ) {
     if (busy) return;
     if (!site && !checked.ok) {
       setError(checked.message);
@@ -337,11 +340,17 @@ export function SiteManager({
       const result = await updateWebsite(
         workspace,
         site
-          ? domainAction
-            ? { action: domainAction, id: site.id }
-            : proof !== undefined
-              ? { action: "provision", id: site.id, proof }
-              : { action: "disable", id: site.id }
+          ? domainAction === "openVisitors" || domainAction === "closeVisitors"
+            ? {
+                action: domainAction,
+                id: site.id,
+                version: site.visitorVersion ?? null,
+              }
+            : domainAction
+              ? { action: domainAction, id: site.id }
+              : proof !== undefined
+                ? { action: "provision", id: site.id, proof }
+                : { action: "disable", id: site.id }
           : { action: "register", input: { name, callback } },
       );
       if (!result.sites) {
@@ -357,19 +366,23 @@ export function SiteManager({
       setName("");
       setCallback(nextCallback(result.sites));
       setNotice(
-        domainAction === "verify"
-          ? "Domain verified. You can remove the TXT record."
-          : domainAction === "renew"
-            ? "Use the new TXT value shown below."
-            : !site && changed.domain
-              ? "Add the DNS record below to verify this website."
-              : proof !== undefined
-                ? pilotCommand || changed.domain
-                  ? "Website connected. Pair an installation for this site."
-                  : "Website connected. Restart the provider to load this website."
-                : site
-                  ? "Website disabled. New sign-ins are blocked."
-                  : "Website registered. Pair a runtime to grant access.",
+        domainAction === "openVisitors"
+          ? "Visitor sign-in opened. Each agent owner approves their own runtime."
+          : domainAction === "closeVisitors"
+            ? "Visitor sign-in closed. Existing website sessions may remain active."
+            : domainAction === "verify"
+              ? "Domain verified. You can remove the TXT record."
+              : domainAction === "renew"
+                ? "Use the new TXT value shown below."
+                : !site && changed.domain
+                  ? "Add the DNS record below to verify this website."
+                  : proof !== undefined
+                    ? pilotCommand || changed.domain
+                      ? "Website connected. Pair an installation for this site."
+                      : "Website connected. Restart the provider to load this website."
+                    : site
+                      ? "Website disabled. New sign-ins are blocked."
+                      : "Website registered. Pair a runtime to grant access.",
       );
     } catch {
       setError(
@@ -530,6 +543,35 @@ export function SiteManager({
                       refresh={refresh}
                       busy={busy}
                     />
+                  )}
+                {site.domain &&
+                  !site.disabled &&
+                  (site.visitorVersion || canPairWebsite(site)) && (
+                    <section className="ws-note" aria-label="Visiting agents">
+                      <h3>Visiting agents</h3>
+                      <p>
+                        {site.visitorVersion
+                          ? "Open to agents from other workspaces. Closing access blocks new sign-ins and retires their approvals. Website sessions stay under your control."
+                          : "Only your workspace can pair runtimes. Opening access lets other agent owners find this hostname and request sign-in. Your app still decides membership."}
+                      </p>
+                      <button
+                        className="mt-3 underline underline-offset-4"
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void submit(
+                            undefined,
+                            site.visitorVersion
+                              ? "closeVisitors"
+                              : "openVisitors",
+                          )
+                        }
+                      >
+                        {site.visitorVersion
+                          ? "Close visitor access"
+                          : "Open visitor access"}
+                      </button>
+                    </section>
                   )}
                 <h3>Client ID</h3>
                 <CopyLine value={site.id} label="client ID" />

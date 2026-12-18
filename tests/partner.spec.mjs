@@ -10,12 +10,13 @@ import { pairReaderInstallation, approveReader } from "./pair-website.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { browserOptions } from "../scripts/browser-options.mjs";
 import { preparePilot } from "../scripts/prepare-pilot.mjs";
+import { withHost } from "./codex-host/host.mjs";
 import { registeredCallback } from "../packages/runtime/local.mjs";
 
 test("An exact partner host proves DNS and its key before a real HTTPS return", async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(210000);
   const home = process.env.AGENT_TEST_SOCKET;
   if (!home || process.env.AGENT_TEST_HTTPS !== "1")
     throw new Error("Requires HTTPS test Workers");
@@ -159,6 +160,133 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
     await page.goto("/websites");
     await expect(access.getByText("Approved")).toHaveCount(second ? 2 : 1);
     if (second) await expect(access.getByText("Python MCP")).toBeVisible();
+    // A visitor brings their own passkey, agent and keys. No shared team.
+    const visitor = await browser.newPage({
+      baseURL: "https://localhost:3210",
+    });
+    const guestHome = await mkdtemp(join(home, "visitor-"));
+    const guestPython = await mkdtemp(join(home, "visitor-mcp-"));
+    const guestButton = (name) =>
+      visitor.getByRole("button", { name, exact: true });
+    const lookup = "/api/visitors?host=" + host;
+    const review = "/console?visit=" + host;
+    visitor.setDefaultTimeout(10000);
+    await createOperator(visitor, "Riley");
+    await expect(visitor.getByRole("row")).toHaveCount(0);
+    await visitor.setViewportSize({ width: 360, height: 790 });
+    await visitor
+      .getByText("Connect to another website", { exact: true })
+      .click();
+    await visitor.getByLabel("Website hostname").fill(host);
+    await guestButton("Check website").click();
+    await expect(visitor.locator("form").getByRole("alert")).toContainText(
+      "Visitor sign-in is unavailable",
+    );
+    console.log("Visitor · Read private listing");
+    expect((await visitor.request.get(lookup)).status()).toBe(404);
+    console.log("Visitor · Open listing");
+    await button("Open visitor access").click();
+    await expect(button("Close visitor access")).toBeVisible();
+    const listing = await visitor.request.get(lookup);
+    expect(listing.headers()["cache-control"]).toContain("no-store");
+    expect(await listing.json()).toEqual({ id, host });
+    expect((await visitor.request.get(lookup + "&host=" + host)).status()).toBe(
+      404,
+    );
+    console.log("Visitor · Review host");
+    await visitor.goto(review);
+    await expect(
+      visitor.getByRole("heading", { name: "Choose an agent" }),
+    ).toBeVisible();
+    await expect(guestButton("Create agent")).toBeVisible();
+    await guestButton("Create agent").click();
+    await visitor.getByLabel("Agent name").fill("Reader");
+    await visitor
+      .getByRole("dialog")
+      .getByRole("button", { name: "Create agent" })
+      .click();
+    const startPair = async (label) => {
+      await expect(guestButton("Pair runtime for Reader")).toBeVisible();
+      await guestButton("Pair runtime for Reader").click();
+      const panel = visitor.getByRole("dialog");
+      await expect(panel.getByText(host, { exact: true })).toBeVisible();
+      await expect(panel.getByRole("checkbox")).toHaveCount(0);
+      await visitor.getByLabel("Runtime name").fill(label);
+      await guestButton("Create pairing request").click();
+      await expect(panel.getByText("Allowed sites · " + host)).toBeVisible();
+    };
+    console.log("Visitor · Pair visitor");
+    await startPair("Pocket");
+    const guest = await approveReader(visitor, guestHome);
+    const openGuest = async (site) => {
+      const tab = await browser.newPage();
+      tab.setDefaultTimeout(10000);
+      await tab.goto(website.origin);
+      return { tab, status: await guest.runtime.signIn(tab, site) };
+    };
+    console.log("Visitor · Sign in by hostname");
+    const first = await openGuest(host);
+    expect(first.status).toBe("signed_in");
+    await expect(first.tab.getByText("Saved revisions: 0")).toBeVisible();
+    await first.tab.getByRole("button", { name: "Save revision" }).click();
+    await expect(first.tab.getByText("Saved revisions: 1")).toBeVisible();
+    await first.tab.getByRole("button", { name: "Sign out" }).click();
+    await first.tab.close();
+    let saved = 1;
+    if (second) {
+      console.log("Visitor · Pair Python");
+      await startPair("Travel");
+      const other = await approveReader(visitor, guestPython, pairPython);
+      console.log("Visitor · Start host");
+      await withHost(
+        { home: guestPython, id: other.installation, examples: true },
+        async (_tools, call) => {
+          expect(await call("agent_sign_in", { site: host })).toEqual({
+            status: "signed_in",
+          });
+          expect(await call("reference_state")).toEqual({
+            status: "verified",
+            revisions: 1,
+          });
+          expect(await call("fieldnotes_save_revision")).toEqual({
+            status: "verified",
+            before: 1,
+            after: 2,
+          });
+          expect(await call("agent_sign_out")).toEqual({
+            status: "signed_out",
+          });
+        },
+      );
+      saved = 2;
+    }
+    console.log("Visitor · Return in clean context");
+    const back = await openGuest(host);
+    expect(back.status).toBe("signed_in");
+    await expect(back.tab.getByText("Saved revisions: " + saved)).toBeVisible();
+    await back.tab.close();
+    await visitor.goto("/websites");
+    await expect(visitor.getByText(host, { exact: true })).toHaveCount(0);
+    await visitor.close();
+    await page.reload();
+    await expect(access.getByText("Approved")).toHaveCount(second ? 2 : 1);
+    await expect(access).not.toContainText("Pocket");
+    console.log("Visitor · Close listing");
+    await button("Close visitor access").click();
+    await expect(button("Open visitor access")).toBeVisible();
+    expect((await page.request.get(lookup)).status()).toBe(404);
+    console.log("Visitor · Check revocation");
+    const closed = await openGuest(id);
+    expect(closed.status).toBe("denied");
+    await closed.tab.close();
+    console.log("Visitor · Check publisher");
+    const stillOwner = await browser.newPage();
+    await stillOwner.goto(website.origin);
+    expect(await runtime.signIn(stillOwner, id)).toBe("signed_in");
+    await expect(
+      stillOwner.getByText("Saved revisions: " + (second ? 4 : 2)),
+    ).toBeVisible();
+    await stillOwner.close();
     await button("Disable website").click();
     await button("Confirm disable").click();
     await expect(
@@ -166,6 +294,7 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
     ).toBeVisible();
     expect(await registeredCallback(id)).toBeNull();
   } finally {
+    console.log("Visitor · Clean up");
     await browser?.close();
     await website?.stop();
     await issuer?.stop();

@@ -11,8 +11,8 @@ import anyio
 from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
-from enrollment import call_provider, encode, load_installation
-from provider import ISSUER, browser_args
+from enrollment import call_provider, encode, load_installation, require_id
+from provider import CONSOLE, ISSUER, browser_args
 
 MARGIN = "http://margin.localhost:4321"
 JOURNAL = re.compile(
@@ -118,12 +118,26 @@ class Runtime:
     async def sign_in(self, site):
         if self.lock.locked() or self.context:
             return "busy"
+        expected = None
         if site not in self.sites:
-            return "unsupported"
+            if not isinstance(site, str) or not ISSUER.startswith("https://"):
+                return "unsupported"
+            expected = partner_origin("https://" + site + "/auth/agent/callback")
+            if not expected:
+                return "unsupported"
         async with self.lock:
             self.status = "connecting"
             try:
                 async with asyncio.timeout(25):
+                    if expected:
+                        result = await asyncio.to_thread(
+                            call_provider, CONSOLE, "/api/visitors?host=" + site
+                        )
+                        if result.get("host") != site:
+                            return "unavailable"
+                        site = require_id(result.get("id"))
+                        if site not in self.sites:
+                            return "approval_required"
                     registration = await asyncio.to_thread(
                         call_provider, ISSUER, "/development/clients/" + site
                     )
@@ -131,6 +145,8 @@ class Runtime:
                         return "unsupported"
                     callback = registration["callback"]
                     self.origin = site_origin(callback)
+                    if expected and self.origin != expected:
+                        return "unavailable"
                     self.driver = await async_playwright().start()
                     self.browser = await self.driver.chromium.launch(
                         channel="chromium", args=browser_args()

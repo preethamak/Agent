@@ -131,6 +131,45 @@ class LocalContract(unittest.TestCase):
                 load_installation()
 
 
+class VisitorDiscovery(unittest.IsolatedAsyncioTestCase):
+    async def test_unpaired_site_stays_idle_and_prompts_for_review(self):
+        with patch("runtime.load_installation", return_value=(SITE, None, frozenset())):
+            runtime = Runtime()
+        host = "partner.example.org"
+        value = {"host": host, "id": SITE}
+        with (
+            patch("runtime.ISSUER", "https://id.example.org"),
+            patch("runtime.call_provider", return_value=value) as lookup,
+        ):
+            for bad in (
+                "https://" + host,
+                host + "/",
+                host + ":443",
+                host + "?extra",
+                "localhost",
+                "127.0.0.1",
+            ):
+                self.assertEqual(await runtime.sign_in(bad), "unsupported")
+            lookup.assert_not_called()
+            self.assertEqual(await runtime.sign_in(host), "approval_required")
+            self.assertEqual(lookup.call_args.args[1], "/api/visitors?host=" + host)
+            self.assertEqual(runtime.status, "idle")
+            self.assertIsNone(runtime.page)
+            lookup.return_value = {"host": "elsewhere.example.org", "id": SITE}
+            self.assertEqual(await runtime.sign_in(host), "unavailable")
+            runtime.sites = frozenset([SITE])
+            lookup.side_effect = [
+                value,
+                {
+                    "id": SITE,
+                    "callback": "https://elsewhere.example.org/auth/agent/callback",
+                },
+            ]
+            self.assertEqual(await runtime.sign_in(host), "unavailable")
+            self.assertIsNone(runtime.browser)
+            self.assertEqual(runtime.status, "idle")
+
+
 class ReferenceActions(unittest.IsolatedAsyncioTestCase):
     async def test_no_example_operation_touches_a_partner_page(self):
         tools = {}

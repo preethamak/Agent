@@ -231,11 +231,13 @@ function AgentRow({
 export default function RegistryView({
   pilotCommand,
   target,
+  unavailableVisit,
   agents,
   context,
 }: {
   agents: Agent[];
-  target?: Pick<Site, "id" | "name" | "sector">;
+  target?: Pick<Site, "id" | "name" | "sector"> & { visitor?: string };
+  unavailableVisit?: boolean;
   pilotCommand?: string;
   context: ConsoleContext;
 }) {
@@ -267,8 +269,15 @@ export default function RegistryView({
       <main className="wrap">
         {target && (
           <div className="pair-context">
-            <a href={"/websites?client=" + target.id + "#runtime-access"}>
-              <ArrowLeft size={16} /> Back to website
+            <a
+              href={
+                target.visitor
+                  ? "/console"
+                  : "/websites?client=" + target.id + "#runtime-access"
+              }
+            >
+              <ArrowLeft size={16} />{" "}
+              {target.visitor ? "Cancel visit" : "Back to website"}
             </a>
             <div>
               <Globe size={16} />
@@ -282,7 +291,9 @@ export default function RegistryView({
             <h1>{target ? "Choose an agent" : "Agents"}</h1>
             <p>
               {target
-                ? "Pair a runtime for this website only. You’ll review its fingerprint before approval."
+                ? target.visitor
+                  ? "Review the verified host above. Pair one runtime to share a site-specific agent ID. The website decides membership."
+                  : "Pair a runtime for this website only. You’ll review its fingerprint before approval."
                 : "Manage the identities your agents use to sign in to websites."}
               {!target && context.actor.role === "owner" && (
                 <>
@@ -310,6 +321,47 @@ export default function RegistryView({
         <div role="status" className="sr-only">
           {message}
         </div>
+        {!target && context.actor.role === "owner" && (
+          <details
+            open={unavailableVisit || undefined}
+            className="mb-6 rounded-xl border border-zinc-200 bg-white px-5 py-4"
+          >
+            <summary className="cursor-pointer font-medium">
+              Connect to another website
+            </summary>
+            <form action="/console" method="get" className="mt-4">
+              <label htmlFor="visitor-host">Website hostname</label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  autoCapitalize="none"
+                  id="visitor-host"
+                  type="text"
+                  name="visit"
+                  required
+                  maxLength={151}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="app.example.org"
+                  className="min-w-0 grow rounded-lg border border-zinc-300 px-3 py-2"
+                />
+                <button className="primary" type="submit">
+                  Check website
+                </button>
+              </div>
+              {unavailableVisit ? (
+                <p className="mt-3 text-rose-800" role="alert">
+                  Visitor sign-in is unavailable. Check the exact hostname. For
+                  your own sites, open Websites.
+                </p>
+              ) : (
+                <p className="mt-3 text-zinc-600">
+                  Check the registry without contacting the website. Nothing is
+                  shared until you approve a runtime and sign in.
+                </p>
+              )}
+            </form>
+          </details>
+        )}
         {agents.length === 0 ? (
           <section className="empty-state">
             <EmptyArt />
@@ -422,6 +474,16 @@ export default function RegistryView({
       {runtime && (
         <RuntimePanel
           pilotCommand={pilotCommand}
+          visitor={
+            target?.visitor
+              ? {
+                  id: target.id,
+                  name: target.name,
+                  sector: target.sector,
+                  version: target.visitor,
+                }
+              : undefined
+          }
           targetId={target?.id}
           agent={runtime}
           workspace={context.workspaceId}

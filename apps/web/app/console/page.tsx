@@ -10,15 +10,22 @@ import "../operator.css";
 export default async function AgentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pair?: string | string[] }>;
+  searchParams: Promise<{
+    pair?: string | string[];
+    visit?: string | string[];
+  }>;
 }) {
   const session = await readDigest(sessionCookie);
   const dashboard = session ? await operators.dashboard(session) : null;
   if (session && dashboard) {
-    const { pair } = await searchParams;
+    const { pair, visit } = await searchParams;
     const { actor, workspaceId } = dashboard.context;
     let target;
-    if (pair !== undefined) {
+    if (visit !== undefined) {
+      if (actor.role !== "owner" || pair !== undefined) redirect("/console");
+      const listing = await websites.discover(visit, workspaceId);
+      if (listing) target = { ...listing, visitor: listing.version };
+    } else if (pair !== undefined) {
       if (actor.role !== "owner") redirect("/console");
       const sites = await websites.manage(session, workspaceId, {
         action: "list",
@@ -31,6 +38,7 @@ export default async function AgentsPage({
       <RegistryView
         pilotCommand={pilotCommand}
         key={workspaceId + (target?.id ?? "")}
+        unavailableVisit={visit !== undefined && !target}
         target={target}
         {...dashboard}
       />

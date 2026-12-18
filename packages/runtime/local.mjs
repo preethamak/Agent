@@ -75,7 +75,22 @@ export async function pairRuntime(
   };
 }
 
-// Only test origins registered with the local issuer are supported.
+// Resolve an exact host through the configured console, never the supplied host.
+export async function discoverWebsite(host) {
+  if (
+    !pilot ||
+    typeof host !== "string" ||
+    !partnerCallback("https://" + host + "/auth/agent/callback")
+  )
+    return null;
+  const response = await fetch(
+    pilot.consoleOrigin + "/api/visitors?host=" + host,
+    { redirect: "error", signal: AbortSignal.timeout(5000) },
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.host === host && validId(data.id) ? data.id : null;
+}
 const clients = new Map([
   ["board", "http://127.0.0.2:4311"],
   ["notes", "http://127.0.0.3:4312"],
@@ -106,9 +121,16 @@ export async function openRuntime(installation, directory = stateRoot) {
     throw new Error("Unsupported runtime key");
   return {
     async signIn(page, site) {
+      let expected;
+      if (pilot && !validId(site)) {
+        expected = "https://" + site;
+        site = await discoverWebsite(site);
+        if (!site) return "unavailable";
+      }
       const callback = await registeredCallback(site);
       if (!callback) return "unavailable";
       const origin = new URL(callback).origin;
+      if (expected && expected !== origin) return "unavailable";
       if (!origin || page.url() !== origin + "/")
         throw new Error("Open a supported site in the runtime browser first.");
       await page

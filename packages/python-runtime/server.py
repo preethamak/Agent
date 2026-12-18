@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from mcp.server import MCPServer
 
+from provider import CONSOLE
 from runtime import Runtime
 
 
@@ -27,8 +28,11 @@ def build_server(runtime, examples=False):
 
     @app.tool()
     async def agent_sign_in(site: str) -> dict[str, str]:
-        """Start a local browser for an approved registered website client ID."""
-        return {"status": await runtime.sign_in(site)}
+        """Sign in using an approved client ID or exact HTTPS hostname. No URLs. Stop for owner review on approval_required."""
+        status = await runtime.sign_in(site)
+        if status == "approval_required":
+            return {"status": status, "review": CONSOLE + "/console?visit=" + site}
+        return {"status": status}
 
     @app.tool()
     async def agent_sign_out() -> dict[str, str]:
