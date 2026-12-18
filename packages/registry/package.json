@@ -1,0 +1,24 @@
+{
+  "name": "@agent/registry",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": {
+    ".": "./index.ts",
+    "./operators": "./operators.ts",
+    "./passkeys": "./passkeys.ts",
+    "./proof": "./proof.ts",
+    "./callback": "./callback.ts",
+    "./site-details": "./site-details.ts",
+    "./domain-dns": "./domain-dns.ts",
+    "./sites": "./sites.ts",
+    "./enrollment": "./enrollment.ts"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  },
+  "dependencies": {
+    "@agent/identity": "*",
+    "pg": "8.23.1"
+  }
+}

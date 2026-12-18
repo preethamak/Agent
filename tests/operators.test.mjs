@@ -1,0 +1,135 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID, randomBytes } from "node:crypto";
+import { resolve } from "node:path";
+import { Registry, RegistryError } from "@agent/registry";
+import { Operators } from "@agent/registry/operators";
+
+const registry = new Registry(resolve(".local/registry/socket"), "agent_test");
+const accounts = new Operators(registry);
+const digest = () => randomBytes(32).toString("hex");
+after(() => registry.close());
+
+// Exercise persistence with synthetic public bytes. Playwright covers WebAuthn.
+async function register(legacy = null) {
+  const id = randomUUID(),
+    session = digest();
+  await accounts.register(
+    id,
+    "Casey",
+    legacy,
+    { id: randomUUID(), publicKey: randomBytes(32), counter: 0 },
+    session,
+  );
+  const { context } = await accounts.dashboard(session);
+  return { id, session, workspace: context.workspaceId };
+}
+test("Only one transaction consumes an unexpired browser challenge", async () => {
+  const key = digest();
+  const challenge = {
+    challenge: digest(),
+    new_operator: null,
+    display_name: null,
+    legacy_hash: null,
+  };
+  await accounts.begin(key, challenge);
+  const results = await Promise.all([
+    accounts.consume(key),
+    accounts.consume(key),
+  ]);
+  assert.deepEqual(results.filter(Boolean), [challenge]);
+  await accounts.begin(key, challenge);
+  await registry.transaction((db) =>
+    db.query(
+      "UPDATE operator_challenges SET expires_at=now() WHERE digest=$1",
+      [key],
+    ),
+  );
+  assert.equal(await accounts.consume(key), null);
+});
+test("Concurrent development transfer preserves the agent and gives ownership once", async () => {
+  const legacy = digest();
+  const agent = await registry.change(legacy, {
+    action: "create",
+    name: "Orchid",
+  });
+  const results = await Promise.allSettled([
+    register(legacy),
+    register(legacy),
+  ]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.ok(
+    results.find((r) => r.status === "rejected").reason instanceof
+      RegistryError,
+  );
+  const owner = results.find((r) => r.status === "fulfilled").value;
+  assert.equal((await accounts.dashboard(owner.session)).agents[0].id, agent);
+  assert.equal(await accounts.legacyCount(legacy), 0);
+});
+test("Only the owner can manage membership and changes follow the active workspace", async () => {
+  const a = await register(),
+    b = await register(),
+    c = await register();
+  await assert.rejects(
+    accounts.manage(b.session, b.workspace, "switch", a.workspace),
+    RegistryError,
+  );
+  await accounts.manage(a.session, a.workspace, "add", b.id);
+  await accounts.manage(b.session, b.workspace, "switch", a.workspace);
+  await assert.rejects(
+    accounts.manage(b.session, a.workspace, "add", c.id),
+    RegistryError,
+  );
+  await assert.rejects(
+    accounts.manage(b.session, a.workspace, "remove", a.id),
+    RegistryError,
+  );
+  await assert.rejects(
+    accounts.change(b.session, b.workspace, {
+      action: "create",
+      name: "Stale",
+    }),
+    RegistryError,
+  );
+  const agent = await accounts.change(b.session, a.workspace, {
+    action: "create",
+    name: "Scout",
+  });
+  const event = await registry.transaction((db) =>
+    db.query(
+      "SELECT operator_id FROM agent_events WHERE agent_id=$1 AND action='created'",
+      [agent],
+    ),
+  );
+  assert.equal(event.rows[0].operator_id, b.id);
+  await accounts.manage(a.session, a.workspace, "remove", b.id);
+  assert.equal(await accounts.dashboard(b.session), null);
+  await assert.rejects(
+    accounts.change(b.session, a.workspace, {
+      action: "create",
+      name: "Stale",
+    }),
+    RegistryError,
+  );
+  assert.equal((await accounts.dashboard(a.session)).agents.length, 1);
+});
+test("Sign-out and server expiry both terminate access", async () => {
+  const a = await register(),
+    b = await register();
+  await accounts.signOut(a.session);
+  await registry.transaction((db) =>
+    db.query("UPDATE operator_sessions SET expires_at=now() WHERE digest=$1", [
+      b.session,
+    ]),
+  );
+  for (const account of [a, b]) {
+    assert.equal(await accounts.dashboard(account.session), null);
+    await assert.rejects(
+      accounts.change(account.session, account.workspace, {
+        action: "create",
+        name: "Late",
+      }),
+      RegistryError,
+    );
+  }
+});

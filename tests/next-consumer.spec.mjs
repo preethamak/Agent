@@ -1,0 +1,294 @@
+import { test, expect } from "@playwright/test";
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
+import { promisify } from "node:util";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
+import { Registry } from "@agent/registry";
+import { createOperator } from "./operator-helper.ts";
+import { pairPython } from "./python-client.mjs";
+import { withHost } from "./codex-host/host.mjs";
+import { pairReaderInstallation, pairForWebsite } from "./pair-website.mjs";
+import { restartExample } from "./restart-example.mjs";
+import { verifyWebsite } from "../scripts/verify-website.mjs";
+const run = promisify(execFile);
+
+test("Fresh Next app installs, gates membership, remembers preferences and terminates access", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const dir = await mkdtemp(join(tmpdir(), "agent-next-"));
+  const db = new Registry(resolve(".local/registry/socket"), "agent_test");
+  const origin = "http://127.0.0.96:4396",
+    callback = origin + "/auth/agent/callback";
+  const env = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    NEXT_TELEMETRY_DISABLED: "1",
+    AGENT_CALLBACK: callback,
+  };
+  const command = async (...args) =>
+    (
+      await run(process.execPath, args, { cwd: dir, env, timeout: 145000 })
+    ).stdout.trim();
+  const cli = resolve("scripts/setup-website.mjs");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  let issuer, site, id;
+  try {
+    await mkdir(join(dir, "app"));
+    const write = (path, content) => writeFile(join(dir, path), content);
+    await write(
+      "package.json",
+      JSON.stringify({
+        name: "separate-app",
+        private: true,
+        dependencies: {
+          next: "16.5.1",
+          react: "19.3.1",
+          "react-dom": "19.3.1",
+        },
+        scripts: { postinstall: "exit 1" },
+      }),
+    );
+    await write(
+      "app/layout.jsx",
+      'export default function Layout({children}){return <html lang="en"><body>{children}</body></html>}',
+    );
+    await write(
+      "app/page.jsx",
+      '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
+    );
+    expect(await command(cli)).toContain("Next.js App Router");
+    expect(JSON.parse(await command(cli, "--apply"))).toMatchObject({
+      status: "installed",
+      verification: "not_run",
+    });
+    const installed = await readFile(join(dir, "app/page.jsx"), "utf8");
+    expect(JSON.parse(await command(cli, "--apply")).status).toBe("unchanged");
+    expect(await readFile(join(dir, "app/page.jsx"), "utf8")).toBe(installed);
+    const manifest = JSON.parse(
+      await readFile(join(dir, "package.json"), "utf8"),
+    );
+    expect(manifest.dependencies["@agent/identity"]).toBe(
+      "file:agent-sdk/agent-identity-0.1.0.tgz",
+    );
+    console.log(
+      "Independent app · installed both SDKs and preserved the page on rerun",
+    );
+    const next = join(dir, "node_modules/next/dist/bin/next");
+    await command(next, "build", "--webpack");
+    console.log("Independent app · production build passed");
+    page.setDefaultTimeout(10000);
+    console.log("Independent app · creating operator");
+    await createOperator(page);
+    await page.goto("/websites");
+    await page.getByLabel("Application name").fill("Atlas");
+    await page.getByLabel("Callback URL").fill(callback);
+    await button("Register application").click();
+    id = await page
+      .locator(".ws-line")
+      .filter({ has: button("Copy client ID") })
+      .locator("code")
+      .innerText();
+    console.log("Independent app · registering server key");
+    env.AGENT_CLIENT_ID = id;
+    const publicCode = await command(
+      "node_modules/@agent/identity/client-setup.mjs",
+      id,
+      callback,
+    );
+    page.setDefaultTimeout(12000);
+    await page.getByText("Use a shared provider", { exact: true }).click();
+    await page.getByLabel("Public setup code").fill(publicCode);
+    await button("Connect website").click();
+    await expect(
+      page.getByRole("link", { name: "Pair a runtime" }),
+    ).toBeVisible();
+    console.log("Independent app · pairing two installations");
+    const { runtime, installation } = await pairForWebsite(
+      page,
+      dir,
+      /Atlas · 127/,
+    );
+    const pythonHome = await mkdtemp(join(dir, "python-"));
+    const other = await pairReaderInstallation(
+      page,
+      pythonHome,
+      /Atlas · 127/,
+      "Desk",
+      pairPython,
+    );
+    issuer = await restartExample("scripts/issuer-dev.mjs", null, dir);
+    site = spawn(
+      process.execPath,
+      [next, "start", "--hostname", "127.0.0.96", "--port", "4396"],
+      { env, cwd: dir, stdio: "ignore" },
+    );
+    await expect
+      .poll(
+        async () =>
+          fetch(origin).then(
+            (r) => r.status,
+            () => 0,
+          ),
+        { timeout: 20000 },
+      )
+      .toBe(200);
+    console.log("Independent app · routing through generated website");
+    const tab = await browser.newPage();
+    try {
+      tab.setDefaultTimeout(12000);
+      await tab.goto(origin);
+      await expect(
+        tab.getByRole("link", { name: "Personal sign-in" }),
+      ).toHaveAttribute("href", "/personal");
+      await expect(
+        tab.getByRole("link", { name: "Continue with Agent" }),
+      ).toHaveCount(1);
+      expect((await tab.request.get(callback)).status()).toBe(403);
+      expect(await runtime.signIn(tab, id)).toBe("pending");
+      expect((await tab.request.get(origin + "/workspace")).status()).toBe(403);
+      const reference = await tab.locator("[data-agent-review]").innerText();
+      expect(reference).toMatch(/^[0-9A-F]{12}$/);
+      const members = (...args) => command("app/_agent/members.mjs", ...args);
+      const rows = await members("list");
+      const account = rows.split(" ")[0];
+      expect(rows).toContain(account + " review " + reference);
+      await withHost(
+        { home: pythonHome, id: other.installation, workspace: true },
+        async (_tools, call) => {
+          const pending = await call("agent_sign_in", { site: id });
+          expect(pending.status).toBe("pending");
+          expect(pending.reviewCode).toMatch(/^[A-F0-9]{12}$/);
+          expect(await members("list")).toContain(
+            account + " review " + pending.reviewCode,
+          );
+          expect(await call("workspace_layout", { site: id })).toEqual({
+            status: "unavailable",
+          });
+          expect(await call("agent_sign_out")).toEqual({ status: "closed" });
+        },
+      );
+      const firstCheck = await verifyWebsite({
+        id,
+        callback,
+        installation,
+        directory: dir,
+      });
+      expect(firstCheck.status).toBe("pending");
+      expect(firstCheck.reviewCode).toMatch(/^[A-F0-9]{12}$/);
+      expect(await members("list")).toContain(
+        account + " review " + firstCheck.reviewCode,
+      );
+      console.log("Independent app · pending account denied access");
+      await members("approve", account);
+      await tab.goto(origin);
+      expect(await runtime.signIn(tab, id)).toBe("signed_in");
+      const submitted = tab.waitForResponse(
+        (response) =>
+          response.url() === origin + "/workspace?layout=compact" &&
+          response.request().method() === "POST",
+      );
+      await tab.getByRole("button", { name: "Use compact layout" }).click();
+      const result = await submitted;
+      expect(result.request().headers().origin).toBe(origin);
+      expect(result.status()).toBe(303);
+      await expect(tab.locator("[data-agent-layout]")).toHaveText("compact");
+      expect(
+        (
+          await tab.request.post(origin + "/workspace?layout=comfortable", {
+            headers: { Origin: "https://other.example.org" },
+          })
+        ).status(),
+      ).toBe(403);
+      const report = await verifyWebsite({
+        id,
+        callback,
+        installation,
+        directory: dir,
+      });
+      expect(report).toEqual({
+        status: "verified",
+        visits: 2,
+        logout: 2,
+        returningAccount: true,
+      });
+      console.log("Independent app ·", JSON.stringify(report));
+      expect(await members("list")).toBe(account + " active");
+      await withHost(
+        { home: pythonHome, id: other.installation, workspace: true },
+        async (_tools, call) => {
+          const target = { site: id };
+          const ready = { status: "ready", identity: "selected" };
+          expect(await call("agent_status", target)).toEqual(ready);
+          expect(await call("workspace_layout", target)).toEqual({
+            status: "unavailable",
+          });
+          expect(await call("agent_sign_in", target)).toEqual({
+            status: "signed_in",
+          });
+          expect(await call("agent_status", target)).toEqual({
+            status: "busy",
+          });
+          expect(await call("workspace_layout", { site: "another" })).toEqual({
+            status: "unavailable",
+          });
+          expect(await call("workspace_layout", target)).toEqual({
+            status: "verified",
+            layout: "compact",
+          });
+          expect(
+            await call("workspace_set_layout", {
+              ...target,
+              layout: "comfortable",
+            }),
+          ).toEqual({ status: "verified", layout: "comfortable" });
+          expect(await call("agent_sign_out")).toEqual({
+            status: "signed_out",
+          });
+          expect(await call("agent_status", target)).toEqual(ready);
+          expect(await call("agent_sign_in", target)).toEqual({
+            status: "signed_in",
+          });
+          expect(await call("workspace_layout", target)).toEqual({
+            status: "verified",
+            layout: "comfortable",
+          });
+          expect(await call("agent_sign_out")).toEqual({
+            status: "signed_out",
+          });
+        },
+      );
+      console.log("Codex · scoped MCP task and fresh-browser readback passed");
+      await members("revoke", account);
+      expect((await tab.reload()).status()).toBe(403);
+      await members("approve", account);
+      expect((await tab.reload()).status()).toBe(403);
+      await tab.goto(origin);
+      expect(await runtime.signIn(tab, id)).toBe("signed_in");
+      await expect(tab.locator("[data-agent-layout]")).toHaveText(
+        "comfortable",
+      );
+    } finally {
+      await tab.close();
+    }
+  } finally {
+    if (site && site.exitCode === null && site.signalCode === null) {
+      const exit = once(site, "exit");
+      site.kill("SIGTERM");
+      await exit;
+    }
+    await issuer?.stop();
+    if (id)
+      await db.transaction((sql) =>
+        sql.query(
+          "DELETE FROM workspaces WHERE id=(SELECT workspace_id FROM development_sites WHERE id=$1)",
+          [id],
+        ),
+      );
+    await db.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

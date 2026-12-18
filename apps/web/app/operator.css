@@ -1,0 +1,327 @@
+.operator-entry {
+  color: #18181b;
+  background: #f9f8f6;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+.operator-entry header,
+.operator-entry footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 5vw, 80px);
+  height: 68px;
+  font-size: 13px;
+}
+.operator-entry footer {
+  font-size: 12px;
+  color: #62626b;
+  height: 52px;
+}
+.op-lockup,
+.operator-entry a,
+.op-submit,
+.op-other,
+.op-controls,
+.op-controls button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.operator-entry .op-lockup {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  color: #191920;
+}
+.operator-entry a {
+  color: #494950;
+  font-weight: 500;
+}
+.operator-entry a:hover,
+.op-other:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.operator-entry main {
+  display: grid;
+  place-items: center;
+  padding: 32px 22px 64px;
+}
+.operator-entry section {
+  text-align: center;
+  width: min(100%, 360px);
+}
+.passkey-art {
+  height: 110px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.passkey-art:before {
+  content: "";
+  position: absolute;
+  inset: -15px 0;
+  background: radial-gradient(#c4c1d2 0.9px, transparent 1px) center/11px 11px;
+  mask-image: radial-gradient(ellipse, black 8%, transparent 69%);
+}
+.passkey-art div {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: #5448c8;
+  border: 1px solid #dedde9;
+  width: 72px;
+  height: 72px;
+  border-radius: 21px;
+  box-shadow:
+    0 3px 0 #eeedf6,
+    0 9px 16px #21174f0a;
+}
+.passkey-art span {
+  position: absolute;
+  bottom: -5px;
+  right: -6px;
+  padding: 6px;
+  background: #5749cc;
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+.operator-entry h1 {
+  font-weight: 620;
+  font-size: clamp(25px, 4vw, 30px);
+  line-height: 1.17;
+  letter-spacing: -0.055em;
+  margin: 10px 0;
+}
+.operator-entry section > p {
+  font-size: 15px;
+  color: #575760;
+  line-height: 1.55;
+  max-width: 316px;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+.operator-entry form {
+  margin: 26px 0 10px;
+  text-align: left;
+}
+.operator-entry label,
+.member-panel label,
+.member-panel h3 {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+}
+.operator-entry input:not([type="checkbox"]),
+.member-panel input,
+.member-panel select {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 15px;
+  line-height: 22px;
+  display: block;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #cfcfd4;
+  margin: 7px 0 10px;
+  color: #18181b;
+}
+.operator-entry .transfer {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+  align-items: center;
+}
+.operator-entry small,
+.op-note,
+.member-body p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #565661;
+  display: block;
+}
+.operator-entry small {
+  margin-bottom: 19px;
+}
+.op-note {
+  border: 1px solid #dfddeb;
+  background: #f5f4fc;
+  border-radius: 9px;
+  padding: 12px 15px;
+  margin: 20px 0 0;
+  text-align: left;
+}
+.operator-entry button,
+.op-controls button,
+.member-panel button {
+  cursor: pointer;
+}
+.operator-entry button:disabled,
+.registry .member-panel button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.operator-entry :focus-visible,
+.registry .member-panel :focus-visible {
+  outline: 2px solid #6551d7;
+  outline-offset: 3px;
+}
+.op-submit,
+.op-other,
+.registry .member-panel .op-submit {
+  width: 100%;
+  justify-content: center;
+  border-radius: 8px;
+  min-height: 43px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.op-submit,
+.registry .member-panel .op-submit {
+  background: #19191c;
+  color: white;
+}
+.op-submit:hover,
+.registry .member-panel .op-submit:hover {
+  background: #303035;
+}
+.op-other {
+  color: #414147;
+}
+.operator-entry [role="alert"],
+.member-panel [role="alert"] {
+  margin: 12px 0;
+  font-size: 14px;
+  color: #a12034;
+}
+.op-controls button,
+.registry .member-panel button {
+  min-height: 35px;
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.op-controls button:hover,
+.registry .member-panel button:hover {
+  background: #f1f1f4;
+}
+.op-controls button:first-child {
+  border: 1px solid #dddde1;
+}
+.op-label {
+  max-width: 32vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.registry dialog.member-panel {
+  background: white;
+  width: min(445px, calc(100% - 28px));
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid #dddde0;
+  border-radius: 15px;
+  margin: auto;
+  box-shadow: 0 18px 56px #14142524;
+}
+.member-panel::backdrop {
+  background: #18182050;
+}
+.member-title,
+.member-id,
+.member-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.member-title {
+  padding: 15px 18px 15px 23px;
+  border-bottom: 1px solid #eeeef1;
+}
+.member-title h2 {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.member-body {
+  padding: 21px 23px;
+}
+.member-id {
+  margin: 6px 0;
+  padding: 3px 4px 3px 10px;
+  border-radius: 7px;
+  background: #f7f7fa;
+}
+.member-id code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.member-body p {
+  margin: 7px 0 15px;
+}
+.member-panel h3 {
+  margin-top: 20px;
+}
+.member-panel h3:first-child {
+  margin-top: 0;
+}
+.member-panel ul {
+  margin-bottom: 20px;
+}
+.member-panel li {
+  font-size: 14px;
+  border-bottom: 1px solid #ececf0;
+  padding: 11px 0;
+}
+.member-panel li strong {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.member-panel small {
+  display: block;
+  color: #5a5a65;
+  font-size: 12px;
+}
+.registry .member-panel .remove-member {
+  background: #a82036;
+  color: white;
+}
+@media (max-width: 540px) {
+  .registry .brand .project,
+  .registry .brand .divide {
+    display: none;
+  }
+  .operator-entry main {
+    padding-block: 20px 35px;
+  }
+  .operator-entry header {
+    height: 60px;
+  }
+  .operator-entry footer {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 790px) {
+  .operator-entry main {
+    padding-block: 14px 24px;
+  }
+  .operator-entry header {
+    height: 56px;
+  }
+  .operator-entry footer {
+    height: 42px;
+  }
+  .operator-entry section:has(#op-name) .passkey-art {
+    display: none;
+  }
+}

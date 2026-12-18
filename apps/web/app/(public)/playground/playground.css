@@ -1,0 +1,203 @@
+.public-site .lab {
+  padding: 35px 0 48px;
+  max-width: 1040px;
+  & h1 {
+    font-size: clamp(34px, 4vw, 54px);
+  }
+  & > p {
+    margin: 12px 0 24px;
+  }
+  & .experiment {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  & .switcher,
+  & .switcher div,
+  & .switcher button,
+  & .notice,
+  & .mast,
+  & .book,
+  & .book span,
+  & dl div {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  & .switcher {
+    grid-column: 1/-1;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .switcher button {
+    padding: 9px 13px;
+    min-height: 42px;
+    font-size: 14px;
+    color: var(--quiet);
+    border-radius: 8px;
+    font-weight: 520;
+  }
+  & .switcher button:hover {
+    background: #f4f3f8;
+  }
+  & .switcher button[aria-pressed="true"] {
+    background: var(--ink);
+    color: white;
+  }
+  & .stage {
+    background: #e0e7de;
+    display: grid;
+    place-items: center;
+    padding: 36px 20px;
+    min-height: 400px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .stage[data-site="Fieldnotes"] {
+    background: #e7e2f6;
+  }
+  & .mini {
+    background: white;
+    border-radius: 12px;
+    max-width: 360px;
+    width: 100%;
+    padding: 30px 26px 26px;
+    box-shadow:
+      0 1px 4px #2121280d,
+      0 12px 28px #13132d0d;
+    text-align: center;
+  }
+  & .mast {
+    font:
+      600 22px Georgia,
+      serif;
+    letter-spacing: -0.05em;
+    justify-content: center;
+    color: #215441;
+    margin-bottom: 24px;
+  }
+  & [data-site="Fieldnotes"] .mast {
+    color: #52458e;
+  }
+  & h2 {
+    font-size: 23px;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+  & .experiment p {
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  & .solid {
+    width: 100%;
+    margin-top: 24px;
+  }
+  & .solid svg {
+    width: 22px;
+  }
+  & .back {
+    margin-top: 8px;
+    min-height: 40px;
+    font-size: 14px;
+    color: var(--quiet);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & .book {
+    text-align: left;
+    margin-top: 18px;
+    gap: 14px;
+  }
+  & .book > div:first-child {
+    background: #803528;
+    color: #f6c9a6;
+    font:
+      italic 38px/1 Georgia,
+      serif;
+    padding: 15px 9px;
+    border-left: 5px solid #65251f;
+  }
+  & .book p {
+    margin-top: 1px;
+  }
+  & .book span {
+    font-size: 13px;
+    color: #195941;
+    margin-top: 6px;
+    gap: 4px;
+  }
+  & aside {
+    padding: 38px clamp(22px, 3vw, 42px);
+  }
+  & aside h2 {
+    font-size: 21px;
+  }
+  & dl {
+    margin: 18px 0 24px;
+    font-size: 14px;
+  }
+  & dl div {
+    justify-content: space-between;
+    gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  & dt,
+  & .notice {
+    color: var(--quiet);
+  }
+  & dd {
+    font-weight: 540;
+  }
+  & code {
+    font:
+      13px var(--font-geist-mono),
+      monospace;
+  }
+  & .notice {
+    font-size: 13px;
+    margin-top: 28px;
+  }
+}
+@media (max-width: 820px) {
+  .public-site .lab {
+    padding: 38px 0;
+    & .experiment {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & aside {
+      padding: 25px 20px;
+    }
+    & .stage {
+      min-height: 380px;
+      padding: 24px 12px;
+    }
+    & .switcher,
+    & .switcher div {
+      gap: 3px;
+    }
+    & .switcher {
+      padding: 9px;
+    }
+    & .switcher button {
+      gap: 6px;
+      padding: 8px;
+      font-size: 13px;
+    }
+    & .mini {
+      padding: 24px 16px;
+    }
+    & .solid {
+      font-size: 14px;
+      padding-inline: 8px;
+    }
+  }
+}
+@media (max-width: 390px) {
+  .public-site .lab .switcher svg {
+    display: none;
+  }
+}

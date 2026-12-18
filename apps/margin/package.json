@@ -1,0 +1,11 @@
+{
+  "name": "@example/margin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@agent/identity": "*",
+    "@simplewebauthn/server": "14.2.0",
+    "@simplewebauthn/browser": "14.2.0"
+  }
+}

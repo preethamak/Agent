@@ -1,0 +1,269 @@
+import { SiteStore } from "@agent/registry/sites";
+import { validId } from "@agent/registry/proof";
+import { developmentIssuer } from "@agent/identity/development";
+import Provider from "oidc-provider";
+import { generateKeyPairSync, randomBytes, verify } from "node:crypto";
+import { createServer } from "node:http";
+import { idTokenSeconds } from "./signing.mjs";
+
+export { developmentIssuer as issuer };
+
+// One local run gets one server-side secret. The console only exports public metadata.
+export async function developmentClient(registry, id) {
+  const site = await new SiteStore(registry).active(id);
+  if (!site || site.provisioned) throw new Error("Website unavailable.");
+  return {
+    client_id: id,
+    client_secret: randomBytes(32).toString("hex"),
+    redirect_uris: [site.callback],
+    subject_type: "pairwise",
+    token_endpoint_auth_method: "client_secret_post",
+  };
+}
+
+function waitingPage(redirect, payload) {
+  const destination = new URL(redirect);
+  return `<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agent confirmation</title>
+  <style>
+    body { margin:0; background:#fafafa; color:#171717; font:16px/1.6 system-ui,sans-serif }
+    main { margin:14vh auto 0; max-width:26rem; padding:24px }
+    strong { display:flex; align-items:center; gap:9px; font-size:15px }
+    h1 { margin:38px 0 0; font-size:clamp(26px,5vw,32px); letter-spacing:-.04em; line-height:1.2 }
+    p { color:#424242; overflow-wrap:anywhere }
+    a { color:#1c412e; font-weight:600; display:inline-block; margin-top:12px; text-underline-offset:4px }
+  </style>
+</head><body>
+  <main>
+    <strong><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/></svg>Continue with Agent</strong>
+    <h1>Waiting for your agent</h1>
+    <p>An approved agent needs to confirm this sign-in to <b>${destination.host}</b> within 60 seconds.</p>
+    <p>Opened this page yourself? Return to the site to sign in with your personal account, or ask your paired agent to start its own visit.</p>
+    <a href="${destination.origin}/">Return to ${destination.hostname}</a>
+    <output hidden>${payload}</output>
+  </main>
+</body></html>`;
+}
+
+// One-off examples keep their ephemeral signing keys and approvals together.
+function exampleApprovals() {
+  const pending = new Map();
+  const bindings = new Map();
+  return {
+    remember(uid, entry) {
+      pending.set(uid, entry);
+      setTimeout(() => {
+        if (pending.get(uid) === entry) pending.delete(uid);
+      }, 60000).unref();
+    },
+    take(uid) {
+      const entry = pending.get(uid);
+      pending.delete(uid);
+      return entry;
+    },
+    bind(grant, installation) {
+      bindings.set(grant, installation);
+      setTimeout(() => bindings.delete(grant), 300000).unref();
+    },
+    installation: (grant) => bindings.get(grant),
+  };
+}
+
+export function createTestIssuer(clients, registry) {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const key = {
+    ...privateKey.export({ format: "jwk" }),
+    use: "sig",
+    alg: "RS256",
+  };
+  return createServer(issuerHandler(clients, registry, [key]));
+}
+
+export function issuerHandler(
+  clients,
+  registry,
+  keys,
+  storage,
+  issuer = developmentIssuer,
+) {
+  const sites = new SiteStore(registry);
+  async function activeClient(app) {
+    if (!app) return false;
+    if (!validId(app.client_id)) return true; // Fixed integration fixtures.
+    const site = await sites.active(app.client_id);
+    return (
+      site?.callback === app.redirect_uris[0] &&
+      (!site.domain || issuer.startsWith("https://")) &&
+      site.provisioned ===
+        (app.token_endpoint_auth_method === "private_key_jwt")
+    );
+  }
+  const sectors = new Map(
+    clients.map((c) => [
+      c.client_id,
+      validId(c.client_id) ? new URL(c.redirect_uris[0]).hostname : c.client_id,
+    ]),
+  );
+  const approvals = storage ?? exampleApprovals();
+  const op = new Provider(issuer, {
+    clients,
+    jwks: { keys },
+    ...(storage ? { adapter: storage.adapter, clockTolerance: 0 } : {}),
+    cookies: { keys: [storage?.cookieKey ?? randomBytes(32).toString("hex")] },
+    features: {
+      devInteractions: { enabled: false },
+      ...(storage
+        ? { externalSigningSupport: { enabled: true, ack: "experimental-01" } }
+        : {}),
+    },
+    interactions: { url: (_ctx, interaction) => "/confirm/" + interaction.uid },
+    ttl: {
+      Interaction: 90,
+      Grant: 300,
+      Session: 300,
+      AccessToken: 120,
+      IdToken: idTokenSeconds,
+      AuthorizationCode: 60,
+    },
+    responseTypes: ["code"],
+    scopes: ["openid"],
+    subjectTypes: ["pairwise"],
+    pairwiseIdentifier: (_ctx, id, client) =>
+      registry.subject(id, sectors.get(client.clientId)),
+    claims: { openid: ["sub", "actor_type"] },
+    findAccount: async (ctx, id, source) => {
+      // Check again when the site exchanges its code, even if the browser
+      // interaction completed before the owner rotated or revoked a key.
+      if (source || ctx.oidc.route === "token") {
+        if (
+          !(await activeClient(
+            clients.find((c) => c.client_id === ctx.oidc.client.clientId),
+          ))
+        )
+          return undefined;
+        const installation = await approvals.installation(source?.grantId);
+        if (!installation) return undefined;
+        const current = await registry.installation(
+          installation,
+          ctx.oidc.client.clientId,
+        );
+        if (current?.agent !== id) return undefined;
+      }
+      return {
+        accountId: id,
+        claims: async () => ({ sub: id, actor_type: "agent" }),
+      };
+    },
+  });
+  const secure = issuer.startsWith("https://");
+  if (secure) op.proxy = true;
+  const serve = op.callback();
+  return async (req, res) => {
+    const refuse = () => {
+      res.writeHead(403, { "Cache-Control": "no-store" });
+      res.end("Sign-in unavailable");
+    };
+    if (req.headers.host !== new URL(issuer).host) return refuse();
+    if (secure) {
+      req.headers["x-forwarded-proto"] = "https";
+      req.headers["x-forwarded-host"] = new URL(issuer).host;
+    }
+    // The connector consults its pinned issuer, never a callback supplied by the browser.
+    if (req.method === "GET" && req.url.startsWith("/development/clients/")) {
+      const id = req.url.slice("/development/clients/".length);
+      const app = clients.find((c) => c.client_id === id);
+      if (!app || !validId(id)) return refuse();
+      try {
+        if (!(await activeClient(app))) return refuse();
+        res.writeHead(200, {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        });
+        return res.end(JSON.stringify({ id, callback: app.redirect_uris[0] }));
+      } catch {
+        return refuse();
+      }
+    }
+    if (!req.url.startsWith("/confirm/")) return serve(req, res);
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    try {
+      const { uid, params, prompt } = await op.interactionDetails(req, res);
+      const app = clients.find((c) => c.client_id === params.client_id);
+      if (
+        !app ||
+        req.url !== "/confirm/" + uid ||
+        prompt.name !== "login" ||
+        params.scope !== "openid" ||
+        app.redirect_uris[0] !== params.redirect_uri
+      )
+        return refuse();
+      if (!(await activeClient(app))) return refuse();
+      if (req.method === "GET") {
+        const challenge = {
+          issuer,
+          uid,
+          site: params.client_id,
+          redirect: params.redirect_uri,
+          scope: "openid",
+          nonce: randomBytes(24).toString("hex"),
+          expires: Date.now() + 60000,
+        };
+        const payload = Buffer.from(JSON.stringify(challenge)).toString(
+          "base64url",
+        );
+        await approvals.remember(uid, { payload, expires: challenge.expires });
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'",
+        );
+        return res.end(waitingPage(params.redirect_uri, payload));
+      }
+      if (req.method !== "POST") return refuse();
+      const item = await approvals.take(uid);
+      if (!item || item.expires <= Date.now()) return refuse();
+      let body = "";
+      for await (const part of req) {
+        body += part;
+        if (body.length > 2048) return refuse();
+      }
+      const { installation, signature } = JSON.parse(body);
+      const entry = await registry.installation(installation, params.client_id);
+      if (
+        !entry ||
+        item.expires <= Date.now() ||
+        !verify(
+          null,
+          Buffer.from(item.payload),
+          entry.publicKey,
+          Buffer.from(signature, "base64url"),
+        )
+      )
+        return refuse();
+      const grant = new op.Grant({
+        accountId: entry.agent,
+        clientId: params.client_id,
+      });
+      grant.addOIDCScope("openid");
+      const grantId = await grant.save();
+      await approvals.bind(grantId, installation);
+      await op.interactionFinished(
+        req,
+        res,
+        {
+          login: { accountId: entry.agent, remember: false },
+          consent: { grantId },
+        },
+        { mergeWithLastSubmission: false },
+      );
+    } catch (error) {
+      console.error("Fixture interaction:", error.name, error.code);
+      if (!res.headersSent) refuse();
+      else res.end();
+    }
+  };
+}

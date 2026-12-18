@@ -1,0 +1,14 @@
+{
+  "files.exclude": { "**/node_modules": true, "**/.next": true },
+  "remote.portsAttributes": {
+    "3000": { "label": "Agent integration studio", "onAutoForward": "silent" },
+    "3210": { "label": "Playwright test build", "onAutoForward": "ignore" },
+    "4310": { "label": "Local test issuer", "onAutoForward": "ignore" },
+    "4311": { "label": "Board test site", "onAutoForward": "ignore" },
+    "4312": { "label": "Notes test site", "onAutoForward": "ignore" },
+    "4321": { "label": "Margin example", "onAutoForward": "ignore" },
+    "4397": { "label": "Fieldnotes example", "onAutoForward": "ignore" },
+    "4456": { "label": "Local partner rehearsal", "onAutoForward": "ignore" },
+    "55437": { "label": "Isolated test database", "onAutoForward": "ignore" }
+  }
+}
