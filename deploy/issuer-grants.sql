@@ -6,7 +6,7 @@ BEGIN;
 GRANT USAGE ON SCHEMA public TO :"issuer_role";
 GRANT SELECT (id, enabled, workspace_id)
   ON public.agents TO :"issuer_role";
-GRANT SELECT (id, agent_id, public_key, revoked_at, sites)
+GRANT SELECT (id, agent_id, public_key, revoked_at, sites, visitor_version)
   ON public.installations TO :"issuer_role";
 GRANT SELECT ON public.active_agent_sites TO :"issuer_role";
 GRANT SELECT, INSERT (agent_id, sector), UPDATE (sector)

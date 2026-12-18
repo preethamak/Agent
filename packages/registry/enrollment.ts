@@ -19,6 +19,7 @@ export type Installation = {
 };
 export type Panel = {
   sites: Site[];
+  visits: { installation: string; host: string; available: boolean }[];
   active: Installation[];
   pending: (Enrollment & { fingerprint: string | null }) | null;
   enabled: boolean;
@@ -26,6 +27,7 @@ export type Panel = {
 export type Command =
   | { action: "list" }
   | { action: "add"; label: string; sites: string[] }
+  | { action: "visit"; label: string; id: string; version: string }
   | { action: "rotate"; id: string }
   | { action: "revoke"; id: string }
   | { action: "cancel"; id: string }
@@ -45,6 +47,25 @@ function readSites(values: string[], available: string[]) {
   )
     throw new RegistryError("Select at least one supported site.");
   return available.filter((site) => values.includes(site));
+}
+
+// Check the current listing at request, rotation and fingerprint approval.
+// Never expose the site's workspace, DNS challenges or key to the visitor.
+async function visitorSite(
+  db: PoolClient,
+  workspace: string,
+  id: string,
+  version: string,
+) {
+  if (!validId(id) || !validId(version)) unavailable();
+  const found = await db.query(
+    `SELECT id FROM active_agent_sites WHERE id=$1 AND visitor_version=$2
+     AND workspace_id<>$3 AND starts_with(callback,'https://') FOR SHARE`,
+    [id, version, workspace],
+  );
+  if (!found.rowCount)
+    throw new RegistryError("Visitor access changed. Check the website again.");
+  return [id];
 }
 
 async function request(
@@ -77,6 +98,15 @@ async function panel(
     "SELECT id,label,sites,public_key FROM installations WHERE agent_id=$1 AND revoked_at IS NULL ORDER BY created_at",
     [agent],
   );
+  const visits = await db.query<Panel["visits"][number]>(
+    `SELECT i.id AS installation,d.sector AS host,
+       COALESCE(d.visitor_version=i.visitor_version AND d.disabled_at IS NULL AND d.verified_until>clock_timestamp() AND d.client_public_key IS NOT NULL,false) AS available
+     FROM (
+       SELECT id,sites,visitor_version FROM installations WHERE agent_id=$1 AND revoked_at IS NULL
+       UNION ALL SELECT installation_id,sites,visitor_version FROM enrollment_requests WHERE agent_id=$1 AND expires_at>clock_timestamp()
+     ) i JOIN development_sites d ON d.id::text=i.sites[1] WHERE i.visitor_version IS NOT NULL`,
+    [agent],
+  );
   const row = await request(db, "agent_id", agent);
   let pending: Panel["pending"] = null;
   if (row) {
@@ -88,6 +118,7 @@ async function panel(
   }
   return {
     enabled,
+    visits: visits.rows,
     sites,
     active: rows.map(({ public_key, ...rest }) => ({
       ...rest,
@@ -183,23 +214,31 @@ export class EnrollmentStore {
           "DELETE FROM enrollment_requests WHERE agent_id=$1 AND replaces=$2",
           [agent, cmd.id],
         );
-      } else if (cmd.action === "add" || cmd.action === "rotate") {
+      } else if (
+        cmd.action === "add" ||
+        cmd.action === "visit" ||
+        cmd.action === "rotate"
+      ) {
         if (!enabled)
           throw new RegistryError("Resume the agent to pair a runtime.");
+        let version: string | null = null;
         let label: string,
           sites: string[],
           replaces: string | null = null;
         if (cmd.action === "rotate") {
           const old = await db.query(
-            "SELECT label,sites FROM installations WHERE id=$1 AND agent_id=$2 AND revoked_at IS NULL FOR UPDATE",
+            "SELECT label,sites,visitor_version FROM installations WHERE id=$1 AND agent_id=$2 AND revoked_at IS NULL FOR UPDATE",
             [cmd.id, agent],
           );
           if (!old.rowCount) unavailable();
           label = old.rows[0].label;
-          sites = readSites(
-            old.rows[0].sites.filter((s: string) => available.includes(s)),
-            available,
-          );
+          version = old.rows[0].visitor_version;
+          sites = version
+            ? await visitorSite(db, workspace, old.rows[0].sites[0], version)
+            : readSites(
+                old.rows[0].sites.filter((s: string) => available.includes(s)),
+                available,
+              );
           replaces = cmd.id;
         } else {
           if (
@@ -210,12 +249,15 @@ export class EnrollmentStore {
               "Start the runtime name with a letter and use up to 48 characters.",
             );
           label = cmd.label.trim();
-          sites = readSites(cmd.sites, available);
+          if (cmd.action === "visit") {
+            version = cmd.version;
+            sites = await visitorSite(db, workspace, cmd.id, version);
+          } else sites = readSites(cmd.sites, available);
         }
         const added = await db.query(
-          `INSERT INTO enrollment_requests(agent_id,owner_id,label,sites,replaces) VALUES ($1,$2,$3,$4,$5)
+          `INSERT INTO enrollment_requests(agent_id,owner_id,label,sites,replaces,visitor_version) VALUES ($1,$2,$3,$4,$5,$6)
  ON CONFLICT(agent_id) DO NOTHING RETURNING installation_id`,
-          [agent, actor.id, label, sites, replaces],
+          [agent, actor.id, label, sites, replaces, version],
         );
         if (!added.rowCount)
           throw new RegistryError(
@@ -232,11 +274,19 @@ export class EnrollmentStore {
             fingerprint(row.public_key) !== cmd.fingerprint
           )
             unavailable();
-          readSites(row.sites, available);
+          const pending = await db.query(
+            "SELECT visitor_version FROM enrollment_requests WHERE id=$1",
+            [row.id],
+          );
+          const version = pending.rows[0].visitor_version;
+          if (version) {
+            if (row.sites.length !== 1) unavailable();
+            await visitorSite(db, workspace, row.sites[0], version);
+          } else readSites(row.sites, available);
           if (row.replaces) await revoke(row.replaces);
           const inserted = await db.query(
-            `INSERT INTO installations(id,agent_id,label,public_key,sites)
- SELECT installation_id,agent_id,label,public_key,sites FROM enrollment_requests WHERE id=$1 AND expires_at>clock_timestamp()
+            `INSERT INTO installations(id,agent_id,label,public_key,sites,visitor_version)
+ SELECT installation_id,agent_id,label,public_key,sites,visitor_version FROM enrollment_requests WHERE id=$1 AND expires_at>clock_timestamp()
  ON CONFLICT(public_key) DO NOTHING RETURNING id`,
             [cmd.id],
           );

@@ -73,6 +73,103 @@ function bind(site) {
   };
 }
 
+test("Visitor pairing requires both owners and never restores retired grants", async (t) => {
+  const publisher = await owner(t),
+    visitor = await owner(t),
+    third = await owner(t);
+  const host = "visit-" + randomUUID() + ".example.org";
+  const [site] = await publisher.manage(partner(host));
+  const id = site.id;
+  const open = { action: "openVisitors", id, version: null };
+  const discovery = () => sites.discover(host, visitor.workspace);
+  assert.equal(await discovery(), null);
+  await assert.rejects(publisher.manage(open), RegistryError);
+  const dns = new SiteStore(db, async () => true);
+  await dns.manage(publisher.session, publisher.workspace, {
+    action: "verify",
+    id,
+  });
+  await assert.rejects(publisher.manage(open), RegistryError);
+  await publisher.manage(bind(site));
+  assert.equal(await discovery(), null);
+  await assert.rejects(visitor.manage(open), RegistryError);
+  await publisher.manage(open);
+  const listing = await discovery();
+  assert.deepEqual(Object.keys(listing).sort(), [
+    "id",
+    "name",
+    "sector",
+    "version",
+  ]);
+  assert.equal(listing.id, id);
+  assert.equal(await sites.discover(host, publisher.workspace), null);
+  for (const wrong of [
+    "https://" + host,
+    "other." + host,
+    host + "/path",
+    host + ":443",
+    host + "?x",
+  ])
+    assert.equal(await sites.discover(wrong), null);
+  const visit = {
+    action: "visit",
+    label: "Visitor",
+    id,
+    version: listing.version,
+  };
+  await assert.rejects(publisher.pair(visit), RegistryError);
+  await assert.rejects(visitor.pair(pair(id)), RegistryError);
+  await assert.rejects(
+    visitor.pair({ ...visit, version: randomUUID() }),
+    RegistryError,
+  );
+  const row = (await visitor.pair(visit)).pending;
+  assert.deepEqual(row.sites, [id]);
+  assert.equal(await db.installation(row.installation, id), null);
+  await approve(visitor, row);
+  assert.equal(
+    (await db.installation(row.installation, id)).agent,
+    visitor.agent,
+  );
+  assert.equal(await db.installation(row.installation, "board"), null);
+  assert.deepEqual(await visitor.overview(), { sites: [], runtimes: [] });
+  assert.deepEqual((await publisher.overview()).runtimes, []);
+  const next = (await visitor.pair({ action: "rotate", id: row.installation }))
+    .pending;
+  await approve(visitor, next);
+  assert.equal(await db.installation(row.installation, id), null);
+  assert.ok(await db.installation(next.installation, id));
+  const waiting = (await third.pair(visit)).pending;
+  const close = { action: "closeVisitors", id, version: listing.version };
+  await assert.rejects(visitor.manage(close), RegistryError);
+  await publisher.manage(close);
+  assert.equal(await discovery(), null);
+  assert.equal(await db.installation(next.installation, id), null);
+  await publisher.manage(open);
+  const current = await discovery();
+  assert.notEqual(current.version, listing.version);
+  await assert.rejects(publisher.manage(close), RegistryError);
+  await assert.rejects(approve(third, waiting), RegistryError);
+  await assert.rejects(
+    visitor.pair({ action: "rotate", id: next.installation }),
+    RegistryError,
+  );
+  assert.equal(await db.installation(next.installation, id), null);
+  const fresh = (await visitor.pair({ ...visit, version: current.version }))
+    .pending;
+  await approve(visitor, fresh);
+  assert.ok(await db.installation(fresh.installation, id));
+  await db.transaction((sql) =>
+    sql.query(
+      "UPDATE development_sites SET verified_until=now()-interval '1 second' WHERE id=$1",
+      [id],
+    ),
+  );
+  assert.equal(await discovery(), null);
+  assert.equal(await db.installation(fresh.installation, id), null);
+  await visitor.pair({ action: "revoke", id: fresh.installation });
+});
+
 test("Disabling a website while its DNS record is fetched cancels verification", async (t) => {
   const a = await owner(t);
   const [site] = await a.manage(

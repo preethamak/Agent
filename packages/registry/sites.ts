@@ -3,6 +3,7 @@ import { verifyBinding, websiteJwk } from "@agent/identity/site-key";
 import type { PoolClient } from "pg";
 import { Registry, RegistryError } from "@agent/registry";
 import { lookup } from "@agent/registry/operators";
+import { partnerCallback } from "@agent/registry/callback";
 import { validId } from "@agent/registry/proof";
 import {
   validateSite,
@@ -19,11 +20,13 @@ export type DomainStatus = {
 };
 export type Site = SiteDetails & {
   domain?: DomainStatus;
+  visitorVersion?: string;
   id: string;
   disabled: boolean;
   provisioned: boolean;
 };
 type Row = {
+  visitor_version: string | null;
   dns_token: string | null;
   challenge_until: Date | null;
   verified_until: Date | null;
@@ -36,7 +39,7 @@ type Row = {
   provisioned: boolean;
 };
 const fields =
-  "id, name, callback, sector, dns_token, challenge_until, verified_until, coalesce(verified_until>clock_timestamp(),false) AS verified, disabled_at IS NOT NULL AS disabled,client_public_key IS NOT NULL AS provisioned";
+  "id, name, callback, sector, visitor_version, dns_token, challenge_until, verified_until, coalesce(verified_until>clock_timestamp(),false) AS verified, disabled_at IS NOT NULL AS disabled,client_public_key IS NOT NULL AS provisioned";
 
 function hydrate(row: Row): Site {
   const parsed = validateSite(row);
@@ -44,6 +47,7 @@ function hydrate(row: Row): Site {
     throw new RegistryError("Site configuration is unavailable.");
   return {
     ...parsed.site,
+    ...(row.visitor_version ? { visitorVersion: row.visitor_version } : {}),
     ...(parsed.site.environment === "partner"
       ? {
           domain: {
@@ -89,6 +93,11 @@ async function owner(db: PoolClient, session: string, workspace: string) {
 }
 
 export type SiteCommand =
+  | {
+      action: "openVisitors" | "closeVisitors";
+      id: string;
+      version: string | null;
+    }
   | { action: "provision"; id: string; proof: string }
   | { action: "verify" | "renew"; id: string }
   | { action: "list" }
@@ -102,6 +111,28 @@ export class SiteStore {
     this.resolve = resolve;
     this.registry = registry;
   }
+  async discover(host: unknown, workspace?: string) {
+    if (
+      typeof host !== "string" ||
+      !partnerCallback("https://" + host + "/auth/agent/callback")
+    )
+      return null;
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query<{
+        id: string;
+        sector: string;
+        name: string;
+        version: string;
+      }>(
+        `SELECT id,sector,name,visitor_version AS version FROM active_agent_sites
+         WHERE sector=$1 AND starts_with(callback,'https://') AND visitor_version IS NOT NULL
+           AND workspace_id IS DISTINCT FROM $2::uuid`,
+        [host, workspace ?? null],
+      );
+      return rows[0] ?? null;
+    });
+  }
+
   // Keep runtime names out of issuer, enrollment and integration studio payloads.
   async overview(session: string, workspace: string) {
     return this.registry.transaction(async (db) => {
@@ -240,9 +271,27 @@ export class SiteStore {
             );
           throw error;
         }
+      } else if (
+        (cmd?.action === "openVisitors" || cmd?.action === "closeVisitors") &&
+        validId(cmd.id)
+      ) {
+        const open = cmd.action === "openVisitors";
+        if (open ? cmd.version !== null : !validId(cmd.version))
+          throw new RegistryError("Reload the website before changing access.");
+        const result = await db.query(
+          `UPDATE development_sites SET visitor_version=CASE WHEN $1 THEN gen_random_uuid() ELSE NULL END
+           WHERE id=$2 AND workspace_id=$3 AND disabled_at IS NULL AND starts_with(callback,'https://')
+            AND visitor_version IS NOT DISTINCT FROM $4::uuid
+            AND (NOT $1 OR (client_public_key IS NOT NULL AND verified_until>clock_timestamp()))`,
+          [open, cmd.id, workspace, cmd.version],
+        );
+        if (!result.rowCount)
+          throw new RegistryError(
+            "Website status changed. Reload and check domain and key verification.",
+          );
       } else if (cmd?.action === "disable" && validId(cmd.id)) {
         const result = await db.query(
-          `UPDATE development_sites SET disabled_at=clock_timestamp(),disabled_by=$1
+          `UPDATE development_sites SET disabled_at=clock_timestamp(),disabled_by=$1,visitor_version=NULL
           WHERE id=$2 AND workspace_id=$3 AND disabled_at IS NULL`,
           [actor.id, cmd.id, workspace],
         );
