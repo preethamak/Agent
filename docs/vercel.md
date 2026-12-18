@@ -1,6 +1,6 @@
 # Run Continue with Agent on Vercel
 
-Use one Next.js project for the website. The first release can serve the developer guide and interactive playground without a database. Hosted agent login needs a separate Node issuer and a shared PostgreSQL database. Keep the pilot restricted to synthetic data. Check [Hobby plan eligibility](https://vercel.com/legal/terms) before inviting external users. Do not enable paid resources for the rehearsal.
+Use one Next.js project for the website and a separate Node project for the issuer. The first release can serve the developer guide and interactive playground without a database. Hosted agent login needs a separate Node issuer and a shared PostgreSQL database. Keep the pilot restricted to synthetic data. Check [Hobby plan eligibility](https://vercel.com/legal/terms) before inviting external users. Do not enable paid resources for the rehearsal.
 
 ## Publish the developer preview
 
@@ -18,19 +18,40 @@ The browser check confirms the simulated cancel, save and return flows, reads th
 
 ## Keep services separate
 
-| Component                             | Deployment                                                                                                                                |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`                            | Public Next.js pages, server actions and the registry API on one origin                                                                   |
-| `apps/issuer`                         | Independent Node service using `npm run issuer:pilot` on its own HTTPS origin. Its Vite build targets the experimental Cloudflare Worker. |
-| `apps/margin`                         | Standalone example relying site for local acceptance tests                                                                                |
-| Python, Java, Node and React packages | SDKs and clients consumed by integrators                                                                                                  |
+| Component                             | Deployment                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`                            | Public Next.js pages, server actions and the registry API on one origin                                                        |
+| `apps/issuer`                         | Separate Node 24 function on Vercel or an independent server using `npm run issuer:pilot`. Vite targets the Cloudflare Worker. |
+| `apps/margin`                         | Standalone example relying site for local acceptance tests                                                                     |
+| Python, Java, Node and React packages | SDKs and clients consumed by integrators                                                                                       |
 
 No Vercel Services rewrites or bindings are required. Browsers, website backends and connectors must reach the pinned public issuer directly. The console and issuer share the registry with different database permissions. Keep issuer signing material out of the Next.js project. Keep partner callbacks and application data at the relying site.
+
+## Package the issuer on Vercel
+
+Use a separate project rooted at `apps/issuer` with access to the workspace root and Node 24.x. Keep the install command and output directory on their default settings. The checked-in `vercel.json` disables Vite detection and selects `node build-vercel.mjs`. It creates one Node function in Build Output API v3 format. Every issuer path goes to that function with its original query, body and cookies. No static output directory is expected. Keep the Cloudflare build for Worker tests only.
+
+Leave all activation settings unset for a build-only deployment. Requests including `/healthz` and discovery must return 503, with no account, signing or database activity. A Ready deployment verifies packaging only. Avoid pointing the console or a partner at that deployment.
+
+For local verification, start at the monorepo root with Node 24, the locked dependencies and the prerequisites in [Run](run.md). Run browser suites sequentially.
+
+```sh
+node --test tests/vercel-issuer.test.mjs tests/vercel.test.mjs
+node apps/issuer/build-vercel.mjs
+npm run build:pilot
+AGENT_TEST_NODE_ISSUER=1 AGENT_TEST_HTTPS=1 AGENT_TEST_VERCEL=1 bash scripts/check-worker.sh tests/partner.spec.mjs
+```
+
+The test loads the packaged function, supplies an isolated issuer configuration, and emulates Vercel HTTPS headers over loopback. It exercises real signatures and local PostgreSQL. Verify the actual edge separately.
+
+For an attended pilot choose exactly one issuer deployment. To use this project instead of Render, follow the database and signing instructions below. Use only an eligible personal, non-commercial Hobby project. Set production-only `PGHOST`, `PGPORT` (optional), `PGUSER`, `PGDATABASE` and `PGPASSWORD` for the restricted issuer role, plus `AGENT_PILOT_ORIGIN` and `AGENT_PILOT_ISSUER` for the permanent HTTPS hosts. Set `AGENT_ISSUER_JSON` to the private key schedule and storage configuration in the project's secret settings. Never supply these secrets to the web project, preview environments or source control. Leave listener, file and Render settings unset. Activate `AGENT_VERCEL_ISSUER=1` last and redeploy. Each warm instance can open two database connections. Check total connection capacity before use.
+
+Test discovery, signing keys, origin checks, fresh-browser return, and disabled registrations on a separate staging registration before production. Check that aliases cannot sign in. If verification fails, remove the activation variable and redeploy. Keep the identity keys and database intact.
 
 ## Prepare a restricted pilot on permanent hosts
 
 1. Verify DNS and HTTPS for both names. Gate access to the console before enabling it. During the pilot make sure intended operators and connectors can reach the necessary routes and other users cannot register. The console flag alone does not enforce an invitation list. Passkeys depend on the final operator hostname. Website accounts depend on the exact issuer and subject.
-2. Follow the [database preparation](cloudflare.md#prepare-the-environment) through the migrations and role grants. Skip Hyperdrive for Vercel. Use a dedicated console login and direct TLS endpoint or a provider-managed PostgreSQL pool that supports transactions. The Next.js process keeps up to two connections per warm pool. Check aggregate database limits before scaling. Apply the [separate issuer grants](free-pilot.md#connect-postgresql) and follow the [Node service setup](free-pilot.md#connect-the-issuer). Keep all signing keys and backups private.
+2. Follow the [database preparation](cloudflare.md#prepare-the-environment) through the migrations and role grants. Skip Hyperdrive for Vercel. Use a dedicated console login and direct TLS endpoint or a provider-managed PostgreSQL pool that supports transactions. The Next.js process keeps up to two connections per warm pool. Check aggregate database limits before scaling. Apply the [separate issuer grants](free-pilot.md#connect-postgresql) and follow the issuer instructions above or the [Render setup](free-pilot.md#connect-the-issuer). Keep all signing keys and backups private.
 3. Add these **Production-only** variables to the web project. Use the platform's secret settings for credentials. Keep them out of Preview, Development and client variables.
 
 | Variable                                       | Meaning                                                                         |

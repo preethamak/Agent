@@ -83,9 +83,11 @@ async function launch(stage) {
       await readFile(join(process.env.AGENT_TEST_SOCKET, "issuer-pw"), "utf8")
     ).trim();
     const launchNode =
-      process.env.AGENT_TEST_RENDER === "1"
-        ? (await import("./render-ingress.mjs")).startBehindProxy
-        : startIssuer;
+      process.env.AGENT_TEST_VERCEL === "1"
+        ? (await import("./vercel-ingress.mjs")).startVercel
+        : process.env.AGENT_TEST_RENDER === "1"
+          ? (await import("./render-ingress.mjs")).startBehindProxy
+          : startIssuer;
     return launchNode({
       issuer,
       settings: settings(stage),

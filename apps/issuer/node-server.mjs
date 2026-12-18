@@ -6,37 +6,25 @@ import { Pool } from "pg";
 import { Registry } from "@agent/registry";
 import { hostedIssuer } from "./hosted.mjs";
 
-// The private listener remains the default. Only an explicitly configured
-// managed service receives HTTP from its TLS-terminating load balancer.
-export async function startIssuer({
+// The listener and the Vercel function share the privilege checks and OIDC service.
+export async function createIssuerService({
   issuer,
   settings,
   database,
-  tls,
   ingress,
+  maxConnections = 4,
 }) {
-  if (!!tls === !!ingress) throw new Error("Choose one issuer transport");
   const pool = new Pool({
     ...database,
     ssl: { rejectUnauthorized: true },
-    max: 4,
+    max: maxConnections,
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
     statement_timeout: 10000,
   });
   pool.on("error", () => console.error("Issuer database connection lost"));
-  let server, requests, closed;
+  let requests, closed;
   async function stop() {
-    if (server?.listening) {
-      const drained = once(server, "close");
-      server.close();
-      const force = setTimeout(() => server.closeAllConnections(), 10000);
-      try {
-        await drained;
-      } finally {
-        clearTimeout(force);
-      }
-    }
     await requests?.drain();
     await pool.end();
   }
@@ -64,6 +52,47 @@ export async function startIssuer({
     await service.ready();
     await service.prune();
     requests = issuerRequests(service, issuer, ingress);
+
+    return { handle: requests.handle, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+// The private listener remains the default. Only an explicitly configured
+// managed service receives HTTP from its TLS-terminating load balancer.
+export async function startIssuer({
+  issuer,
+  settings,
+  database,
+  tls,
+  ingress,
+}) {
+  if (!!tls === !!ingress) throw new Error("Choose one issuer transport");
+  const requests = await createIssuerService({
+    issuer,
+    settings,
+    database,
+    ingress,
+  });
+  let server, closed;
+  async function stop() {
+    if (server?.listening) {
+      const drained = once(server, "close");
+      server.close();
+      const force = setTimeout(() => server.closeAllConnections(), 10000);
+      try {
+        await drained;
+      } finally {
+        clearTimeout(force);
+      }
+    }
+
+    await requests.close();
+  }
+  const close = () => (closed ??= stop());
+  try {
     const limits = { headersTimeout: 10000, requestTimeout: 30000 };
     server = ingress
       ? httpServer(limits, requests.handle)
