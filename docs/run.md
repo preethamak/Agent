@@ -54,6 +54,8 @@ npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.t
 
 Follow the [website SDK guide](../packages/identity/README.md) for client registration, callbacks and the two other project skills. The [local issuer](shared-provider.md) and a paired runtime are required for a real sign-in. Skill installation grants no access.
 
+To exercise an external planner on randomized tasks, follow the [two-site planner trial](agent-trial.md). It needs a second terminal or an agent that can read the jobs and write plans. It is separate from the automated release suite.
+
 After the Python and Codex setup below, stop the preview and run `npm run check:release` from the Agent checkout. This runs the base and Python suites, installs the skills into a clean project, checks Codex discovery and exercises the installed website SDK through the Codex host. For focused reruns with the database and build ready, use `npm run test:sdk` for direct Python or `npm run test:skills` for discovery.
 
 ### Verify all website packages

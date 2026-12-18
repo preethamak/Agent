@@ -167,6 +167,18 @@ test("Website pairing stays scoped and refresh follows suspension and revocation
     await owner.getByRole("button", { name: "Revoke Travel laptop" }).click();
     await owner.getByRole("button", { name: "Confirm revocation" }).click();
     await expect(owner.getByText("Runtime revoked.")).toBeVisible();
+    await owner.goto("/console/activity");
+    await expect(owner.locator("dd")).toHaveText(["0", "1", "0"]);
+    await expect(
+      owner.getByRole("listitem").locator("span:first-child"),
+    ).toHaveText([
+      "Runtime revoked",
+      "Agent suspended",
+      "Runtime approved",
+      "Pairing requested",
+      "Agent created",
+    ]);
+    await expect(owner.getByRole("main")).not.toContainText(installation);
     await owner.close();
     await button("Refresh website access").click();
     await expect(access).toContainText("No runtimes paired");

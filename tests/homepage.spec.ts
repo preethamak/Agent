@@ -318,7 +318,7 @@ test("Codex setup copies only the selected command using the keyboard", async ({
     if (examples) await page.keyboard.press("Space");
     await expect(toggle).toBeChecked({ checked: examples });
     await expect(page.locator("#tools-summary")).toContainText(
-      examples ? "Five tools" : "Three tools",
+      examples ? "Six tools. Codex can also check saved counts" : "Three tools",
     );
     await expect(page.locator("#codex pre code")).toHaveText(text);
     await expect(copy).toHaveText("Copy");

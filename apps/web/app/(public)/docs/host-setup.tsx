@@ -239,7 +239,7 @@ export function HostSetup() {
       </label>
       <p id="tools-summary" aria-live="polite">
         {examples
-          ? "Five tools. Codex can also add a book in Margin and save a revision in Fieldnotes."
+          ? "Six tools. Codex can also check saved counts, add a book in Margin and save a revision in Fieldnotes."
           : "Three tools. Codex can check status, sign in and sign out."}
       </p>
       <Command key={command} command={command} />
