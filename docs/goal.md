@@ -184,6 +184,10 @@ A website owner can [open visitor access](visitors.md) after verifying an HTTPS 
 - [Margin](margin.md#link-two-accounts-in-margin) demonstrates optional linking inside one website. A live personal session creates a one-use offer, and an agent session accepts it. Either side can unlink. This association confers no permissions.
 - Local verification passed 74 unit and database checks and 42 Chromium scenarios. The restore rehearsal matched 279 subject mappings. The Cloudflare pilot checks ran against a dry run with simulated DNS. No public deployment, independent partner adoption or real-device verification is claimed.
 
+## Guided onboarding and planner verification
+
+The private preview now serves `/get-started` and `/get-started.md`. The [offline command](../README.md#get-started) renders the same instructions from a trusted checkout. The [public launch review](production-readiness.md) records the independent scores, eight verified changes in a model-planned trial, test boundaries and the remaining rollout gates.
+
 ## Next checkpoint · independent pilot
 
 Before inviting builders, confirm the final hostnames, verify the console CPU and database quotas, confirm Node host availability and cost, and repeat the HTTPS recovery and revocation tests against the restricted deployment.
