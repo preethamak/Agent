@@ -6,15 +6,15 @@ A team enrolls one agent and changes the software running it without losing eith
 
 **Current focus · [Attended private pilot](free-pilot.md).** The console runs on a Cloudflare Worker with Hyperdrive. The Node 24 issuer connects directly to PostgreSQL over verified TLS with a restricted login. Rehearse both the private TLS listener and the optional Render proxy locally. The older two-Worker experiment is outside this release path. Live edge limits and domain setup remain unverified. The development provider, two example sites, Node.js, Python and Java server packages, the React component, two runtimes and three skills can be exercised locally. The [AWS KMS integration](managed-signing.md) has passed an offline rehearsal. Live managed signing, domain verification and independent adoption remain open. See the [release checks](run.md#website-sdk-and-project-skills).
 
-| Stage | Deliverable | Evidence required to close |
-| --- | --- | --- |
-| 0. Protocol | Local issuer and website adapter | Real code exchange and saved revisions from clean browser contexts on two fixture origins. Complete at a3a4261. |
-| 1. Identity | PostgreSQL registry and operator experience | Isolation between workspaces, stable subject after restart, enrollment records and effective suspension. Local evidence recorded below. |
-| 2. Trust | Operator accounts, teams and runtime enrollment | Real operator login, team roles, possession proof, owner-confirmed enrollment and key rotation. Revocation must cover pending requests. |
-| 3. Integration | Website registration and SDK | Verified domain ownership, exact callbacks, an independent integration using ordinary OIDC, a second via SDK, approved and denied membership. |
-| 4. Runtime | Direct client and MCP connector | One browser stays usable after login. A second independently enrolled runtime reopens saved work. Validate cancellation and expiry. |
-| 5. Pilot | Independent teams | Two sites × two runtimes × two fresh visits. Eight confirmed actions with different site subjects and stable per-site accounts. Preserve ordinary human sign-in. |
-| 6. Launch | Operations and independent review | Recovery and deletion drills, retention policy, capacity and abuse limits, rollback, accessibility review, multi-browser tests and documented session termination timing. |
+| Stage          | Deliverable                                     | Evidence required to close                                                                                                                                                |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Protocol    | Local issuer and website adapter                | Real code exchange and saved revisions from clean browser contexts on two fixture origins. Complete at a3a4261.                                                           |
+| 1. Identity    | PostgreSQL registry and operator experience     | Isolation between workspaces, stable subject after restart, enrollment records and effective suspension. Local evidence recorded below.                                   |
+| 2. Trust       | Operator accounts, teams and runtime enrollment | Real operator login, team roles, possession proof, owner-confirmed enrollment and key rotation. Revocation must cover pending requests.                                   |
+| 3. Integration | Website registration and SDK                    | Verified domain ownership, exact callbacks, an independent integration using ordinary OIDC, a second via SDK, approved and denied membership.                             |
+| 4. Runtime     | Direct client and MCP connector                 | One browser stays usable after login. A second independently enrolled runtime reopens saved work. Validate cancellation and expiry.                                       |
+| 5. Pilot       | Independent teams                               | Two sites × two runtimes × two fresh visits. Eight confirmed actions with different site subjects and stable per-site accounts. Preserve ordinary human sign-in.          |
+| 6. Launch      | Operations and independent review               | Recovery and deletion drills, retention policy, capacity and abuse limits, rollback, accessibility review, multi-browser tests and documented session termination timing. |
 
 Keep test identities synthetic. Never count a mock, two keys in a single process, or a site controlled by the provider as external adoption. Update this file at each milestone with the checks actually run. Maintain one runnable change per checkpoint. Keep unverified claims out of the preview.
 
@@ -119,12 +119,12 @@ Keep test identities synthetic. Never count a mock, two keys in a single process
 
 Run `npm run test:pilot` from the provider checkout after [setting up the pilot environment](cloudflare.md). Each case uses an HTTPS console in workerd, a Node 24 LTS issuer, a new PostgreSQL cluster and two registered local sandbox websites. Margin uses Node in all cases.
 
-| Fieldnotes backend | Second installation | Evidence |
-| --- | --- | --- |
-| Installed Node package and React | Python MCP SDK over stdio | Passed |
-| Installed Python wheel | Python MCP SDK over stdio | Passed |
-| Installed Java JAR | Python MCP SDK over stdio | Passed |
-| Installed Node package and React | Codex app-server using Python MCP | Passed |
+| Fieldnotes backend               | Second installation               | Evidence |
+| -------------------------------- | --------------------------------- | -------- |
+| Installed Node package and React | Python MCP SDK over stdio         | Passed   |
+| Installed Python wheel           | Python MCP SDK over stdio         | Passed   |
+| Installed Java JAR               | Python MCP SDK over stdio         | Passed   |
+| Installed Node package and React | Codex app-server using Python MCP | Passed   |
 
 Each case starts with one agent and a Node installation. Two visits to each website from each installation verify eight fresh-browser tasks. The same website account and subject must survive a runtime change. The test also checks a separate human account, issuer restarts, signing key changes, rejection after installation revocation and continued access to the other site after one site is disabled.
 
@@ -174,6 +174,15 @@ These are automated integration results on the project's sandbox websites. Codex
 - Default MCP discovery still lists three identity tools. Opting into the examples adds a read-only saved count and two writes. The seven Python tests include refusal of all example operations on a partner page. Workspace owners can now review the latest 25 agent and runtime events under Agents → View activity.
 - The SDK suite passed with 72 unit and database checks, 42 Chromium scenarios, Python and Java website clients, React, Codex, skill discovery, simulated KMS and a restore matching 267 subject mappings. The later guide and history assertions passed in a 20-scenario rerun. The focused HTTPS Render rehearsal passed eight scenarios with simulated partner DNS. All 11 pilot checks passed and the Worker dry run reported 487.27 KiB compressed.
 - Verified private and opt-in metadata locally in Next.js and the Worker. The private preview was rebuilt with indexing disabled. [Public search configuration](cloudflare.md) remains opt-in. No deployment or search submission was made.
+
+## Visitor sign-in · local verification
+
+A website owner can [open visitor access](visitors.md) after verifying an HTTPS hostname and registering a client key. An agent owner in a separate workspace can look up that host, review the website and approve a site-specific runtime. An unpaired MCP request returns a review link. Closing access blocks new visitor sign-ins. Reopening requires a fresh approval. The website controls existing sessions and membership.
+
+- The synthetic HTTPS partner accepted a visitor through the Node.js, Python and Java backends. The test used separate owner and visitor workspaces. A Node runtime and scripted Codex calls through Python MCP returned to the same visitor account. The publisher's account stayed separate.
+- Claude Code and OpenCode connected to the local MCP server. OpenClaw discovered all three identity tools. These checks cover connection or discovery only. Model-driven completion by a new user remains an independent pilot measure.
+- [Margin](margin.md#link-two-accounts-in-margin) demonstrates optional linking inside one website. A live personal session creates a one-use offer, and an agent session accepts it. Either side can unlink. This association confers no permissions.
+- Local verification passed 74 unit and database checks and 42 Chromium scenarios. The restore rehearsal matched 279 subject mappings. The Cloudflare pilot checks ran against a dry run with simulated DNS. No public deployment, independent partner adoption or real-device verification is claimed.
 
 ## Next checkpoint · independent pilot
 
