@@ -67,3 +67,26 @@ Test discovery, signing keys, origin checks, fresh-browser return, and disabled 
 6. Keep `NEXT_PUBLIC_AGENT_ORIGIN` unset until the public site is approved for search. At release, configure the final verified HTTPS origin at build time and redirect the temporary alias to it. Check the canonical URLs, robots policy and sitemap. Console pages must remain noindex.
 
 See the [launch review](production-readiness.md) for outstanding operational checks. Local tests and a successful website deploy cannot certify the hosted issuer, a physical passkey, or a partner integration.
+
+## Disposable project-domain beta (internal only)
+
+For the existing Agent projects, an explicitly opted-in rehearsal may use
+`https://agent-wine-ten-57.vercel.app` and `https://agent-issuer.vercel.app` while waiting for an owned domain.
+Do not enable real customer accounts, commercial use, or public registration.
+These project aliases must never become the permanent issuer or passkey origin.
+All beta identities and website accounts must be reset when switching domains.
+
+Set `AGENT_DISPOSABLE_PILOT=1` on both Production projects only, with system
+variables enabled and the exact respective origins above. The project production
+URL must match. Keep all activation switches off until the database logins,
+keys and access restrictions are configured. Generate an independent random
+32-byte hex invitation in operator-controlled storage. Set only its SHA-256
+hex digest as `AGENT_PILOT_INVITE_HASH` on the console. Invitations must be
+shared privately, never committed or sent in URLs. Reset the invitation
+digest after enrollment. Do not set the SEO origin to these aliases.
+
+Use a fresh DNS-verified relying-site registration and isolated synthetic
+data for hosted testing. Preserve existing human authentication and private
+staging. Confirm clean-browser authentication, return, denial and revocation
+before proceeding. A permanent independently owned domain remains required
+for lasting identities.

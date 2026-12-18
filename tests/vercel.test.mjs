@@ -64,3 +64,25 @@ test("Requests must reach the exact HTTPS console, even on production aliases", 
     assert.equal(matchesDeployment(headers, env.OPERATOR_ORIGIN), false);
   }
 });
+
+test("disposable console requires exact production aliases and an invitation digest", () => {
+  const beta = {
+    ...env,
+    AGENT_DISPOSABLE_PILOT: "1",
+    OPERATOR_ORIGIN: "https://agent-wine-ten-57.vercel.app",
+    PILOT_ISSUER: "https://agent-issuer.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "agent-wine-ten-57.vercel.app",
+    AGENT_PILOT_INVITE_HASH: "a".repeat(64),
+  };
+  assert.equal(vercelConfig(beta).disposable, true);
+  for (const diff of [
+    { AGENT_DISPOSABLE_PILOT: undefined },
+    { OPERATOR_ORIGIN: "https://other.vercel.app" },
+    { PILOT_ISSUER: "https://other.vercel.app" },
+    { VERCEL_PROJECT_PRODUCTION_URL: "other.vercel.app" },
+    { AGENT_PILOT_INVITE_HASH: undefined },
+    { AGENT_PILOT_INVITE_HASH: "bad" },
+    { VERCEL_ENV: "preview" },
+  ])
+    assert.equal(vercelConfig({ ...beta, ...diff }), null);
+});

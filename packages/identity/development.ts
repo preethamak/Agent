@@ -88,3 +88,24 @@ export function developmentCallback(value: unknown) {
     return null;
   }
 }
+
+// These are the two reviewed project aliases for this disposable rehearsal.
+// They are not permanent identity origins. Never accept a deployment URL.
+export function disposableVercelPilot(
+  env: Record<string, string | undefined>,
+  service: "console" | "issuer",
+) {
+  const consoleOrigin = "https://agent-wine-ten-57.vercel.app";
+  const issuer = "https://agent-issuer.vercel.app";
+  return (
+    env.AGENT_DISPOSABLE_PILOT === "1" &&
+    env.VERCEL === "1" &&
+    env.VERCEL_ENV === "production" &&
+    env.VERCEL_PROJECT_PRODUCTION_URL ===
+      new URL(service === "console" ? consoleOrigin : issuer).hostname &&
+    (service === "console"
+      ? env.OPERATOR_ORIGIN === consoleOrigin && env.PILOT_ISSUER === issuer
+      : env.AGENT_PILOT_ORIGIN === consoleOrigin &&
+        env.AGENT_PILOT_ISSUER === issuer)
+  );
+}

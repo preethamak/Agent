@@ -7,6 +7,8 @@ import {
   type RegistrationResponseJSON,
   type AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
+import { disposablePilot } from "./platform.server";
+import { validPilotInvite } from "./pilot-invite";
 import { RegistryError } from "@agent/registry";
 import { operators } from "./registry.server";
 import { createPasskeyOptions } from "./passkey-options.server";
@@ -42,8 +44,16 @@ async function start(
 export async function registrationOptions(
   displayName: string,
   transfer: boolean,
+  invite?: string,
 ) {
   if (!(await requestAllowed())) throw new Error("Invalid request");
+  if (
+    disposablePilot &&
+    (transfer || !validPilotInvite(invite, process.env.AGENT_PILOT_INVITE_HASH))
+  )
+    return {
+      error: "This disposable beta requires a valid operator invitation.",
+    };
   if (typeof displayName !== "string")
     return { error: "Enter a display name." };
   const name = displayName.normalize("NFC").trim();

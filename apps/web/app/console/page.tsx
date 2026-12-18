@@ -1,7 +1,11 @@
 import { headers } from "next/headers";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { AgentMark } from "../agent-mark";
-import { allowConsole, pilotCommand } from "../platform.server";
+import {
+  allowConsole,
+  pilotCommand,
+  disposablePilot,
+} from "../platform.server";
 import { operators, websites } from "../registry.server";
 import { canPairWebsite } from "@agent/registry/site-details";
 import { redirect } from "next/navigation";
@@ -51,6 +55,7 @@ export default async function AgentsPage({
   const legacy = await readDigest("agent_workspace");
   return (
     <OperatorEntry
+      inviteRequired={disposablePilot}
       expired={!!session}
       count={legacy ? await operators.legacyCount(legacy) : 0}
     />

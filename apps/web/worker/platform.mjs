@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { Registry } from "@agent/registry";
 
 // The Worker has its own route and origin configuration.
+export const disposablePilot = false;
 export const allowConsole = () => true;
 export const workerOrigin = env.OPERATOR_ORIGIN;
 if (!workerOrigin) throw new Error("Worker requires OPERATOR_ORIGIN");

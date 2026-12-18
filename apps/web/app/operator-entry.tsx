@@ -21,9 +21,11 @@ import {
 export function OperatorEntry({
   count,
   expired,
+  inviteRequired = false,
 }: {
   count: number;
   expired: boolean;
+  inviteRequired?: boolean;
 }) {
   const [create, setCreate] = useState(false);
   const [message, setMessage] = useState("");
@@ -46,6 +48,7 @@ export function OperatorEntry({
         const result = await registrationOptions(
           String(form.get("name")),
           form.has("transfer"),
+          inviteRequired ? String(form.get("invite") ?? "") : undefined,
         );
         if (!result.options) {
           setMessage(result.error);
@@ -136,7 +139,26 @@ export function OperatorEntry({
                   autoFocus
                   disabled={busy}
                 />
-                {count > 0 && (
+                {inviteRequired && (
+                  <>
+                    <label htmlFor="op-invite">Private beta invitation</label>
+                    <input
+                      id="op-invite"
+                      name="invite"
+                      type="password"
+                      autoComplete="off"
+                      minLength={64}
+                      maxLength={64}
+                      required
+                      disabled={busy}
+                    />
+                    <small>
+                      Beta identities are disposable and will not transfer to
+                      the permanent service.
+                    </small>
+                  </>
+                )}
+                {count > 0 && !inviteRequired && (
                   <label className="transfer">
                     <input name="transfer" type="checkbox" defaultChecked />
                     Move {count} existing {count === 1 ? "agent" : "agents"} to

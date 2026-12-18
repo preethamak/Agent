@@ -88,3 +88,23 @@ test("Vercel rejects invalid ingress before connecting, retries failures and sha
   await runtime.close();
   assert.equal(closes, 1);
 });
+
+test("disposable issuer accepts only the reviewed production project origins", () => {
+  const beta = {
+    ...env,
+    AGENT_DISPOSABLE_PILOT: "1",
+    AGENT_PILOT_ORIGIN: "https://agent-wine-ten-57.vercel.app",
+    AGENT_PILOT_ISSUER: "https://agent-issuer.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "agent-issuer.vercel.app",
+  };
+  assert.equal(vercelConfig(beta).issuer, beta.AGENT_PILOT_ISSUER);
+  for (const diff of [
+    { AGENT_DISPOSABLE_PILOT: undefined },
+    { AGENT_PILOT_ISSUER: "https://unreviewed.vercel.app" },
+    { AGENT_PILOT_ORIGIN: "https://unreviewed.vercel.app" },
+    { VERCEL_PROJECT_PRODUCTION_URL: "different.vercel.app" },
+    { VERCEL_PROJECT_PRODUCTION_URL: undefined },
+    { VERCEL_ENV: "preview" },
+  ])
+    assert.throws(() => vercelConfig({ ...beta, ...diff }));
+});

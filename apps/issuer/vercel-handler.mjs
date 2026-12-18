@@ -1,3 +1,4 @@
+import { disposableVercelPilot } from "@agent/identity/development";
 import { issuerConfig } from "./issuer-config.mjs";
 import { createIssuerService } from "./node-server.mjs";
 
@@ -18,6 +19,12 @@ export function vercelConfig(env) {
     throw new Error("Issuer unavailable");
   const base = issuerConfig(env);
   if (
+    env.AGENT_DISPOSABLE_PILOT === "1" &&
+    !disposableVercelPilot(env, "issuer")
+  )
+    throw new Error("Expected reviewed beta aliases");
+  if (
+    !disposableVercelPilot(env, "issuer") &&
     [base.issuer, env.AGENT_PILOT_ORIGIN].some((url) =>
       /(?:^|\.)(?:localhost|local|internal|invalid|test|github\.dev|workers\.dev|pages\.dev|vercel\.app)$/.test(
         new URL(url).hostname,
