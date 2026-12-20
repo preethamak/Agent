@@ -239,3 +239,17 @@ The hosted Google callback reached the invited operator enrollment screen with w
 ## Single-use Google beta invitations
 
 One verified Google subject can be approved for passkey enrollment without changing the shared beta invitation. The database test covers a different account, a different provider, expiry, rollback, concurrent attempts and returning sign-in. The build, typecheck, 94 unit/database tests, 52 browser scenarios and formatting passed. The mutating hosted pilot was skipped. Live operator enrollment requires the user to create their own passkey.
+
+## Owner-paired Abscissa pilot check
+
+Use a dedicated disposable reader paired only to the isolated pilot. Keep visitor access closed. In a private directory outside Git, keep the runtime installation created by pairRuntime and save its public result as test.json beside the installation directory. Set AGENT_READER_HOME to the absolute path of this private parent directory. The website signing key is separate and is never needed by the reader.
+
+```sh
+export AGENT_HOSTED_PILOT=1
+export AGENT_PILOT_ORIGIN=https://agent-wine-ten-57.vercel.app
+export AGENT_PILOT_ISSUER=https://agent-issuer.vercel.app
+node scripts/check-abscissa-reader.mjs --preflight
+node scripts/check-abscissa-reader.mjs --run
+```
+
+Preflight checks the registered callback and local runtime files only. The full test requires an empty reading list. It saves a public report, signs out, checks that the workspace redirects to the account page, and uses a fresh mobile browser context to remove the same report and sign out. If a run stops after saving, inspect the disposable reader’s list before retrying. Never run against production. A paired dashboard status alone does not establish a successful callback.
