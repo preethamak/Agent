@@ -219,3 +219,9 @@ Python accepts same-origin destinations such as /account when the authenticated 
 ## Developer handoff and discovery · 20 December 2026
 
 The console preserves website setup intent and generates a registration-specific coding prompt and checklist. The public security guide and /llms.txt document consent and operator boundaries. Search indexing remains opt-in on a configured public origin. The full local check, formatting and cross-runtime test passed. No hosted customer enrollment was attempted.
+
+## Optional human sign-in · 20 December 2026
+
+The private beta still requires an invitation and a passkey for new accounts. Optional Google and GitHub sign-in uses provider-specific subject identifiers only. No existing account is linked by email. See [Vercel setup](vercel.md#optional-operator-sign-in-with-google-or-github) before enabling either provider.
+
+Local checks passed 92 unit and database tests and 51 browser scenarios. The mutating hosted pilot was skipped. A separate mobile test passed with providers disabled and with local fixture clients. Callback tests simulated provider responses. The Vercel preview rehearsal confirmed website intent, accessibility and the disabled registry response. Live social sign-in requires a database migration, restricted grants, registered provider clients and attended verification.

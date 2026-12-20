@@ -1,4 +1,5 @@
 "use server";
+import { configured } from "./social";
 import { randomUUID } from "node:crypto";
 import {
   generateAuthenticationOptions,
@@ -13,6 +14,7 @@ import { RegistryError } from "@agent/registry";
 import { operators } from "./registry.server";
 import { createPasskeyOptions } from "./passkey-options.server";
 import {
+  signupCookie,
   challengeCookie,
   sessionCookie,
   readDigest,
@@ -31,20 +33,25 @@ async function start(
   id: string | null,
   name: string | null,
   legacy: string | null,
+  signup?: string,
 ) {
   const value = token();
-  await operators.begin(digest(value), {
-    challenge,
-    new_operator: id,
-    display_name: name,
-    legacy_hash: legacy,
-  });
+  await operators.begin(
+    signup ? digest(digest(value) + signup) : digest(value),
+    {
+      challenge,
+      new_operator: id,
+      display_name: name,
+      legacy_hash: legacy,
+    },
+  );
   await setCookie(challengeCookie, value, 180);
 }
 export async function registrationOptions(
   displayName: string,
   transfer: boolean,
   invite?: string,
+  provider?: string,
 ) {
   if (!(await requestAllowed())) throw new Error("Invalid request");
   if (
@@ -64,9 +71,19 @@ export async function registrationOptions(
   const legacy = transfer === true ? await readDigest("agent_workspace") : null;
   if (transfer && (!legacy || !(await operators.legacyCount(legacy))))
     return { error: "Refresh the page to check this workspace." };
+  const signup = provider ? await readDigest(signupCookie) : null;
+  if (
+    provider &&
+    (typeof provider !== "string" ||
+      !configured(provider) ||
+      !signup ||
+      transfer ||
+      (await operators.pendingProvider(signup)) !== provider)
+  )
+    return { error: "Provider sign-in expired. Start again." };
   const id = randomUUID();
   const options = await createPasskeyOptions(id, name);
-  await start(options.challenge, id, name, legacy);
+  await start(options.challenge, id, name, legacy, signup ?? undefined);
   return { options };
 }
 export async function authenticationOptions() {
@@ -85,7 +102,15 @@ export async function finish(
   if (!(await requestAllowed())) return { error };
   const id = await readDigest(challengeCookie);
   if (!id) return { error: "This request expired. Start again." };
-  const attempt = await operators.consume(id);
+  const signup = await readDigest(signupCookie);
+  const linked = signup ? await operators.consume(digest(id + signup)) : null;
+  if (
+    linked &&
+    signup &&
+    !configured((await operators.pendingProvider(signup)) ?? "")
+  )
+    return { error };
+  const attempt = linked ?? (await operators.consume(id));
   await setCookie(challengeCookie, "", 0);
   if (!attempt) return { error: "This request expired. Start again." };
   const session = token();
@@ -113,6 +138,7 @@ export async function finish(
         attempt.legacy_hash,
         verified.registrationInfo.credential,
         digest(session),
+        linked && signup ? signup : undefined,
       );
       if (attempt.legacy_hash) await setCookie("agent_workspace", "", 0);
     } else {
@@ -142,6 +168,7 @@ export async function finish(
   } catch {
     return { error };
   }
+  await setCookie(signupCookie, "", 0);
   const old = await readDigest(sessionCookie);
   if (old) await operators.signOut(old);
   await setCookie(sessionCookie, session, 12 * 3600);

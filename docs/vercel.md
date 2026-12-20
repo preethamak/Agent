@@ -118,3 +118,14 @@ authorized on disposable Vercel aliases.
 The console's row lock uses the underlying website table with the same HTTPS,
 verification, key, enabled and visitor-version checks as the registry view.
 No additional UPDATE privilege on the read-only view is required.
+
+## Optional operator sign-in with Google or GitHub
+
+Keep passkeys available. A provider authenticates a human operator only. The agent receives no Google or GitHub access. Existing passkey accounts cannot be joined by email or display name.
+
+1. Apply `packages/registry/migrations/011_social.sql` with the database migration role. Give only the console role SELECT and INSERT on operator_identities and SELECT, INSERT and DELETE on operator_signup. The issuer needs neither table.
+2. Register a web client for each enabled provider. Use the exact console origin followed by `/console/auth/google/callback` or `/console/auth/github/callback`. Use separate clients for the disposable beta and permanent deployment.
+3. In the console project only, set the server-side variables `AGENT_GOOGLE_CLIENT_ID` and `AGENT_GOOGLE_CLIENT_SECRET`, or the corresponding `AGENT_GITHUB_CLIENT_ID` and `AGENT_GITHUB_CLIENT_SECRET`. Set `AGENT_SOCIAL_LOGIN=1` and redeploy. Never put these values in public variables, installation prompts or the issuer.
+4. Use an invited test identity. Cancel once, then approve, complete passkey enrollment within five minutes, sign out, and check both methods return to the same workspace. Repeat via the website owner link. Recheck the passkey path with the flag off. A provider session alone cannot enroll a new beta account.
+
+To disable provider login, remove the flag and redeploy. Existing console sessions do not end automatically. Use personal session management to sign out other browsers.

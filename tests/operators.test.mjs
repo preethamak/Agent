@@ -159,3 +159,39 @@ test("Ending other sessions is scoped to the current operator and preserves this
     RegistryError,
   );
 });
+
+test("External identities require a single-use enrollment and never match by name or across providers", async () => {
+  const ticket = digest(),
+    subject = randomUUID(),
+    first = digest(),
+    id = randomUUID();
+  assert.equal(
+    await accounts.external("google", subject, first, ticket),
+    "enroll",
+  );
+  assert.equal(await accounts.dashboard(first), null);
+  assert.equal(await accounts.pendingProvider(ticket), "google");
+  const key = () => ({
+    id: randomUUID(),
+    publicKey: randomBytes(32),
+    counter: 0,
+  });
+  await accounts.register(id, "Casey", null, key(), first, ticket);
+  assert.equal(await accounts.pendingProvider(ticket), undefined);
+  await assert.rejects(
+    accounts.register(randomUUID(), "Casey", null, key(), digest(), ticket),
+    RegistryError,
+  );
+  const returning = digest();
+  assert.equal(
+    await accounts.external("google", subject, returning, digest()),
+    "signed_in",
+  );
+  assert.equal((await accounts.dashboard(returning)).context.actor.id, id);
+  const other = digest();
+  assert.equal(
+    await accounts.external("github", subject, other, digest()),
+    "enroll",
+  );
+  assert.equal(await accounts.dashboard(other), null);
+});

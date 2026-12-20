@@ -9,7 +9,8 @@ import {
 import { operators, websites } from "../registry.server";
 import { canPairWebsite } from "@agent/registry/site-details";
 import { redirect } from "next/navigation";
-import { readDigest, sessionCookie } from "../request.server";
+import { providers, configured } from "../social";
+import { readDigest, sessionCookie, signupCookie } from "../request.server";
 import RegistryView from "../registry-view";
 import { OperatorEntry } from "../operator-entry";
 import "../operator.css";
@@ -18,6 +19,7 @@ export default async function AgentsPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    auth?: string | string[];
     setup?: string | string[];
     pair?: string | string[];
     visit?: string | string[];
@@ -26,7 +28,7 @@ export default async function AgentsPage({
   if (!allowConsole(await headers())) return <ConsolePreview />;
   const session = await readDigest(sessionCookie);
   const dashboard = session ? await operators.dashboard(session) : null;
-  const { pair, visit, setup } = await searchParams;
+  const { pair, visit, setup, auth } = await searchParams;
   const developer =
     setup === "website" && pair === undefined && visit === undefined;
   if (session && dashboard) {
@@ -57,9 +59,20 @@ export default async function AgentsPage({
       />
     );
   }
+  const available = providers.filter((name) => configured(name));
+  const signup =
+    auth === "enroll" && available.length
+      ? await readDigest(signupCookie)
+      : null;
+  const pending = signup ? await operators.pendingProvider(signup) : undefined;
+  const provider = available.find((p) => p === pending);
   const legacy = await readDigest("agent_workspace");
   return (
     <OperatorEntry
+      key={provider ?? "passkey"}
+      available={available}
+      provider={provider}
+      failed={auth === "failed" || (auth === "enroll" && !provider)}
       developer={developer}
       choosing={pair === undefined && visit === undefined}
       inviteRequired={disposablePilot}

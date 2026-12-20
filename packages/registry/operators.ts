@@ -69,12 +69,47 @@ export class Operators {
       return rows[0] ?? null;
     });
   }
+  async external(
+    provider: string,
+    subject: string,
+    session: string,
+    signup: string,
+  ) {
+    return this.registry.transaction(async (db) => {
+      const { rows } = await db.query<{ operator_id: string }>(
+        "SELECT operator_id FROM operator_identities WHERE provider=$1 AND subject=$2",
+        [provider, subject],
+      );
+      if (rows.length) {
+        await issue(db, rows[0].operator_id, session);
+        return "signed_in";
+      }
+      await db.query(
+        "DELETE FROM operator_signup WHERE expires_at<=clock_timestamp()",
+      );
+      await db.query(
+        "INSERT INTO operator_signup(digest,provider,subject) VALUES($1,$2,$3)",
+        [signup, provider, subject],
+      );
+      return "enroll";
+    });
+  }
+  async pendingProvider(signup: string) {
+    const { rows } = await this.registry.transaction((db) =>
+      db.query<{ provider: string }>(
+        "SELECT provider FROM operator_signup WHERE digest=$1 AND expires_at>clock_timestamp()",
+        [signup],
+      ),
+    );
+    return rows[0]?.provider;
+  }
   async register(
     id: string,
     name: string,
     legacy: string | null,
     key: Credential,
     session: string,
+    signup?: string,
   ) {
     return this.registry.transaction(async (db) => {
       await db.query("INSERT INTO operators(id,display_name) VALUES($1,$2)", [
@@ -85,6 +120,16 @@ export class Operators {
         "INSERT INTO operator_passkeys(credential_id,operator_id,public_key,sign_count) VALUES($1,$2,$3,$4)",
         [key.id, id, Buffer.from(key.publicKey), key.counter],
       );
+      if (signup) {
+        if (legacy) unavailable();
+        const bound = await db.query(
+          `WITH pending AS (
+          DELETE FROM operator_signup WHERE digest=$1 AND expires_at>clock_timestamp() RETURNING provider,subject
+        ) INSERT INTO operator_identities(provider,subject,operator_id) SELECT provider,subject,$2 FROM pending`,
+          [signup, id],
+        );
+        if (!bound.rowCount) unavailable();
+      }
       const ws = legacy
         ? await db.query(
             "UPDATE workspaces SET browser_hash=NULL WHERE browser_hash=$1 RETURNING id",

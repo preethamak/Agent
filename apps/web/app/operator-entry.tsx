@@ -19,19 +19,25 @@ import {
 } from "./operator-actions";
 
 export function OperatorEntry({
+  provider,
+  available,
+  failed,
   developer,
   choosing,
   count,
   expired,
   inviteRequired = false,
 }: {
+  provider?: string;
+  available: string[];
+  failed: boolean;
   developer: boolean;
   choosing: boolean;
   count: number;
   expired: boolean;
   inviteRequired?: boolean;
 }) {
-  const [create, setCreate] = useState(false);
+  const [create, setCreate] = useState(!!provider);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   function mode(value: boolean) {
@@ -53,6 +59,7 @@ export function OperatorEntry({
           String(form.get("name")),
           form.has("transfer"),
           inviteRequired ? String(form.get("invite") ?? "") : undefined,
+          provider,
         );
         if (!result.options) {
           setMessage(result.error);
@@ -139,6 +146,36 @@ export function OperatorEntry({
               keep {count === 1 ? "it" : "them"}.
             </div>
           )}
+          {failed && (
+            <div role="alert" className="op-note">
+              Provider sign-in could not be completed. Try again or use your
+              passkey.
+            </div>
+          )}
+          {!create &&
+            choosing &&
+            available.map((name) => (
+              <a
+                className="op-social"
+                key={name}
+                href={
+                  "/console/auth/" +
+                  name +
+                  "/start" +
+                  (developer ? "?setup=website" : "")
+                }
+              >
+                Continue with {name === "google" ? "Google" : "GitHub"}
+              </a>
+            ))}
+          {provider && create && (
+            <p className="op-note">
+              Create a new account with{" "}
+              {provider === "google" ? "Google" : "GitHub"} and a backup
+              passkey. To return to an existing passkey account, go back to sign
+              in.
+            </p>
+          )}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -177,7 +214,7 @@ export function OperatorEntry({
                     </small>
                   </>
                 )}
-                {count > 0 && !inviteRequired && (
+                {count > 0 && !inviteRequired && !provider && (
                   <label className="transfer">
                     <input name="transfer" type="checkbox" defaultChecked />
                     Move {count} existing {count === 1 ? "agent" : "agents"} to
@@ -212,7 +249,13 @@ export function OperatorEntry({
           <button
             disabled={busy}
             className="op-other"
-            onClick={() => mode(!create)}
+            onClick={() =>
+              provider
+                ? window.location.assign(
+                    developer ? "/console?setup=website" : "/console",
+                  )
+                : mode(!create)
+            }
           >
             {create ? (
               <>

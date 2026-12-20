@@ -65,3 +65,5 @@ export async function setCookie(key: string, value: string, maxAge: number) {
     maxAge,
   });
 }
+
+export const signupCookie = sessionCookie + "_signup";

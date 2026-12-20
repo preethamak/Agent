@@ -160,7 +160,7 @@ try {
   const redirect = await read("/websites", 307);
   assert.equal(
     new URL(redirect.headers().location, baseURL).href,
-    baseURL + "/console",
+    baseURL + "/console?setup=website",
   );
   const discovery = await read("/api/visitors?host=partner.example.org", 503);
   assert.match(discovery.headers()["cache-control"], /no-store/);
