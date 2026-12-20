@@ -195,3 +195,63 @@ test("External identities require a single-use enrollment and never match by nam
   );
   assert.equal(await accounts.dashboard(other), null);
 });
+
+test("One Google invitation is bound to a subject and consumed only on a successful registration", async () => {
+  const subject = randomUUID();
+  const enroll = async (provider = "google", sub = subject) => {
+    const ticket = digest();
+    assert.equal(
+      await accounts.external(provider, sub, digest(), ticket),
+      "enroll",
+    );
+    return ticket;
+  };
+  const one = await enroll(),
+    two = await enroll(),
+    other = await enroll("google", randomUUID()),
+    gh = await enroll("github");
+  const { reference, invited } = await accounts.googleInvitation(one);
+  assert.equal(invited, false);
+  assert.match(reference, /^[a-f0-9]{32}$/);
+  assert.equal((await accounts.googleInvitation(two)).reference, reference);
+  assert.equal(await accounts.googleInvitation(gh), undefined);
+  const sql = (query) =>
+    registry.transaction((db) => db.query(query, [reference]));
+  await sql(
+    "INSERT INTO operator_google_invitations VALUES($1,clock_timestamp()-interval '1 minute')",
+  );
+  const submit = (ticket, session = digest()) =>
+    accounts.register(
+      randomUUID(),
+      "Pilot",
+      null,
+      { id: randomUUID(), publicKey: randomBytes(32), counter: 0 },
+      session,
+      ticket,
+      true,
+    );
+  await assert.rejects(submit(one), RegistryError);
+  await sql(
+    "UPDATE operator_google_invitations SET expires_at=clock_timestamp()+interval '1 hour' WHERE reference=$1",
+  );
+  assert.equal((await accounts.googleInvitation(two)).invited, true);
+  assert.equal((await accounts.googleInvitation(other)).invited, false);
+  for (const t of [gh, other, undefined])
+    await assert.rejects(submit(t), RegistryError);
+  const existing = await register();
+  await assert.rejects(submit(one, existing.session));
+  assert.equal((await accounts.googleInvitation(one)).invited, true);
+  const results = await Promise.allSettled([submit(one), submit(two)]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(
+    (await sql("SELECT 1 FROM operator_google_invitations WHERE reference=$1"))
+      .rowCount,
+    0,
+  );
+  const session = digest();
+  assert.equal(
+    await accounts.external("google", subject, session, digest()),
+    "signed_in",
+  );
+  assert.ok(await accounts.dashboard(session));
+});

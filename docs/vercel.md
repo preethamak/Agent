@@ -133,3 +133,17 @@ To disable provider login, remove the flag and redeploy. Existing console sessio
 ## Per-site runtime removal
 
 Apply packages/registry/migrations/012_site_removal.sql as the migration role before rollout. The console role needs UPDATE on installations.sites and INSERT on installation_events including removed_site. No new issuer permissions are required. The owner control is hidden before migration. For a rollback, revert the application first and retain the audit column and constraint so recorded removals remain readable.
+
+## One-time Google operator invitation
+
+Apply packages/registry/migrations/013_google_invitations.sql before rolling out the console. Grant SELECT and DELETE on operator_google_invitations to the console role only. Keep INSERT with the administrator. Never grant issuer access.
+
+For the disposable beta, have the tester sign in with Google and provide the reference shown on their enrollment page privately. Verify the tester through an independent trusted channel. The reference is a pseudonymous identifier, never proof of identity. With the administrator role, insert the approved reference as a bound parameter.
+
+```sql
+INSERT INTO operator_google_invitations(reference, expires_at)
+VALUES ($1, clock_timestamp() + interval '24 hours')
+ON CONFLICT DO NOTHING RETURNING expires_at;
+```
+
+The tester refreshes within five minutes or signs in again with the same Google account. Creating a passkey consumes the invitation in the same transaction as account creation. Registration failure rolls back redemption. The original operator invitation remains valid. Delete a pending row to withdraw approval. Expired rows confer no access and can be removed by the administrator.

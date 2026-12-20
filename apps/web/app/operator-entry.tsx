@@ -26,6 +26,7 @@ export function OperatorEntry({
   choosing,
   count,
   expired,
+  invitation,
   inviteRequired = false,
 }: {
   provider?: string;
@@ -35,6 +36,7 @@ export function OperatorEntry({
   choosing: boolean;
   count: number;
   expired: boolean;
+  invitation?: { reference: string; invited: boolean };
   inviteRequired?: boolean;
 }) {
   const [create, setCreate] = useState(!!provider);
@@ -175,8 +177,8 @@ export function OperatorEntry({
             <p className="op-note">
               Create a new account with{" "}
               {provider === "google" ? "Google" : "GitHub"} and a backup
-              passkey. To return to an existing passkey account, go back to sign
-              in.
+              passkey. Finish within five minutes. To return to an existing
+              passkey account, go back to sign in.
             </p>
           )}
           <form
@@ -200,17 +202,37 @@ export function OperatorEntry({
                 />
                 {inviteRequired && (
                   <>
-                    <label htmlFor="op-invite">Private beta invitation</label>
-                    <input
-                      id="op-invite"
-                      name="invite"
-                      type="password"
-                      autoComplete="off"
-                      minLength={64}
-                      maxLength={64}
-                      required
-                      disabled={busy}
-                    />
+                    {invitation?.invited ? (
+                      <div className="op-note" role="status">
+                        Single-use invitation confirmed for this Google account.
+                        Create a passkey to finish.
+                      </div>
+                    ) : (
+                      <>
+                        {invitation && (
+                          <small>
+                            Share this reference with the beta administrator for
+                            approval, then refresh this page.{" "}
+                            <code style={{ overflowWrap: "anywhere" }}>
+                              {invitation.reference}
+                            </code>
+                          </small>
+                        )}
+                        <label htmlFor="op-invite">
+                          Private beta invitation
+                        </label>
+                        <input
+                          id="op-invite"
+                          name="invite"
+                          type="password"
+                          autoComplete="off"
+                          minLength={64}
+                          maxLength={64}
+                          required
+                          disabled={busy}
+                        />
+                      </>
+                    )}
                     <small>
                       Beta identities are disposable and will not transfer to
                       the permanent service.

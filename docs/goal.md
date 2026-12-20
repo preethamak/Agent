@@ -235,3 +235,7 @@ Local verification passed 93 unit and database tests, 52 browser tests, and form
 ## Hosted Google callback and retry behavior
 
 The hosted Google callback reached the invited operator enrollment screen with website setup preserved after a fresh login. An earlier attempt returned a generic failure. The original cause is unconfirmed. The console now distinguishes missing or expired requests, cancellations and other failures, preserving website setup when the flow cookie is present. No provider error text is reflected. The build, typecheck, nine focused unit/database checks and ten browser checks passed. Hosted passkey enrollment and a returning Google sign-in still require an invited operator.
+
+## Single-use Google beta invitations
+
+One verified Google subject can be approved for passkey enrollment without changing the shared beta invitation. The database test covers a different account, a different provider, expiry, rollback, concurrent attempts and returning sign-in. The build, typecheck, 94 unit/database tests, 52 browser scenarios and formatting passed. The mutating hosted pilot was skipped. Live operator enrollment requires the user to create their own passkey.

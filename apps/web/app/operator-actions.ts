@@ -34,10 +34,13 @@ async function start(
   name: string | null,
   legacy: string | null,
   signup?: string,
+  invited = false,
 ) {
   const value = token();
   await operators.begin(
-    signup ? digest(digest(value) + signup) : digest(value),
+    signup
+      ? digest((invited ? "invited:" : "") + digest(value) + signup)
+      : digest(value),
     {
       challenge,
       new_operator: id,
@@ -54,9 +57,19 @@ export async function registrationOptions(
   provider?: string,
 ) {
   if (!(await requestAllowed())) throw new Error("Invalid request");
+  const signup = provider ? await readDigest(signupCookie) : null;
+  const invited = !!(
+    disposablePilot &&
+    provider === "google" &&
+    signup &&
+    configured("google") &&
+    (await operators.googleInvitation(signup))?.invited
+  );
   if (
     disposablePilot &&
-    (transfer || !validPilotInvite(invite, process.env.AGENT_PILOT_INVITE_HASH))
+    (transfer ||
+      (!invited &&
+        !validPilotInvite(invite, process.env.AGENT_PILOT_INVITE_HASH)))
   )
     return {
       error: "This disposable beta requires a valid operator invitation.",
@@ -71,7 +84,6 @@ export async function registrationOptions(
   const legacy = transfer === true ? await readDigest("agent_workspace") : null;
   if (transfer && (!legacy || !(await operators.legacyCount(legacy))))
     return { error: "Refresh the page to check this workspace." };
-  const signup = provider ? await readDigest(signupCookie) : null;
   if (
     provider &&
     (typeof provider !== "string" ||
@@ -83,7 +95,14 @@ export async function registrationOptions(
     return { error: "Provider sign-in expired. Start again." };
   const id = randomUUID();
   const options = await createPasskeyOptions(id, name);
-  await start(options.challenge, id, name, legacy, signup ?? undefined);
+  await start(
+    options.challenge,
+    id,
+    name,
+    legacy,
+    signup ?? undefined,
+    invited,
+  );
   return { options };
 }
 export async function authenticationOptions() {
@@ -103,7 +122,12 @@ export async function finish(
   const id = await readDigest(challengeCookie);
   if (!id) return { error: "This request expired. Start again." };
   const signup = await readDigest(signupCookie);
-  const linked = signup ? await operators.consume(digest(id + signup)) : null;
+  const normal = signup ? await operators.consume(digest(id + signup)) : null;
+  const invited =
+    signup && !normal && disposablePilot
+      ? await operators.consume(digest("invited:" + id + signup))
+      : null;
+  const linked = normal ?? invited;
   if (
     linked &&
     signup &&
@@ -139,6 +163,7 @@ export async function finish(
         verified.registrationInfo.credential,
         digest(session),
         linked && signup ? signup : undefined,
+        !!invited,
       );
       if (attempt.legacy_hash) await setCookie("agent_workspace", "", 0);
     } else {

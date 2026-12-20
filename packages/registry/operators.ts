@@ -30,6 +30,9 @@ async function issue(db: PoolClient, id: string, digest: string) {
   if (!result.rowCount) unavailable();
 }
 
+// A reference identifies a Google subject for an invitation. It is never a login credential.
+const googleReference =
+  "left(encode(sha256(convert_to('agent-id:pilot:google:' || subject, 'UTF8')), 'hex'),32)";
 export class Operators {
   private registry: Registry;
   constructor(registry: Registry) {
@@ -103,6 +106,16 @@ export class Operators {
     );
     return rows[0]?.provider;
   }
+  async googleInvitation(signup: string) {
+    const { rows } = await this.registry.transaction((db) =>
+      db.query<{ reference: string; invited: boolean }>(
+        `SELECT p.reference, EXISTS(SELECT FROM operator_google_invitations i WHERE i.reference=p.reference AND i.expires_at>clock_timestamp()) AS invited
+       FROM (SELECT ${googleReference} AS reference FROM operator_signup WHERE digest=$1 AND provider='google' AND expires_at>clock_timestamp()) p`,
+        [signup],
+      ),
+    );
+    return rows[0];
+  }
   async register(
     id: string,
     name: string,
@@ -110,8 +123,18 @@ export class Operators {
     key: Credential,
     session: string,
     signup?: string,
+    redeemGoogleInvite = false,
   ) {
     return this.registry.transaction(async (db) => {
+      if (redeemGoogleInvite) {
+        if (!signup || legacy) unavailable();
+        const redeemed = await db.query(
+          `DELETE FROM operator_google_invitations WHERE expires_at>clock_timestamp()
+          AND reference=(SELECT ${googleReference} FROM operator_signup WHERE digest=$1 AND provider='google' AND expires_at>clock_timestamp())`,
+          [signup],
+        );
+        if (redeemed.rowCount !== 1) unavailable();
+      }
       await db.query("INSERT INTO operators(id,display_name) VALUES($1,$2)", [
         id,
         name,

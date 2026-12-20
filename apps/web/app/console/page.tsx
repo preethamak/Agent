@@ -66,6 +66,10 @@ export default async function AgentsPage({
       : null;
   const pending = signup ? await operators.pendingProvider(signup) : undefined;
   const provider = available.find((p) => p === pending);
+  const invitation =
+    disposablePilot && provider === "google" && signup
+      ? await operators.googleInvitation(signup)
+      : undefined;
   const legacy = await readDigest("agent_workspace");
   return (
     <OperatorEntry
@@ -83,6 +87,7 @@ export default async function AgentsPage({
       }
       developer={developer}
       choosing={pair === undefined && visit === undefined}
+      invitation={invitation}
       inviteRequired={disposablePilot}
       expired={!!session}
       count={legacy ? await operators.legacyCount(legacy) : 0}
