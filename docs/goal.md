@@ -225,3 +225,9 @@ The console preserves website setup intent and generates a registration-specific
 The private beta still requires an invitation and a passkey for new accounts. Optional Google and GitHub sign-in uses provider-specific subject identifiers only. No existing account is linked by email. See [Vercel setup](vercel.md#optional-operator-sign-in-with-google-or-github) before enabling either provider.
 
 Local checks passed 92 unit and database tests and 51 browser scenarios. The mutating hosted pilot was skipped. A separate mobile test passed with providers disabled and with local fixture clients. Callback tests simulated provider responses. The Vercel preview rehearsal confirmed website intent, accessibility and the disabled registry response. Live social sign-in requires a database migration, restricted grants, registered provider clients and attended verification.
+
+## Remove a single website from a runtime
+
+The workspace owner can remove one site from a multi-site installation in /console/access. Removal and cancellation of a pending key replacement are atomic. The issuer reads the remaining permissions for fresh sign-in. Existing relying-party sessions follow the site's session policy. To remove the last grant, revoke the runtime explicitly.
+
+Local verification passed 93 unit and database tests, 52 browser tests, and formatting. The attended hosted pilot was skipped. Both identity browser tests passed again with a new mobile regression that removes Board, verifies denial on Board, and saves another revision on Notes using the same runtime. The disposable Neon beta received migrations 011 and 012 and the console grants were verified. Live OAuth credentials and provider acceptance tests are still outstanding.

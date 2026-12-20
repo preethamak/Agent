@@ -19,7 +19,7 @@ async function remove(form: FormData) {
   if (
     !session ||
     !(await requestAllowed()) ||
-    (action !== "cancel" && action !== "revoke")
+    (action !== "removeSite" && action !== "cancel" && action !== "revoke")
   )
     redirect("/console");
   try {
@@ -27,7 +27,13 @@ async function remove(form: FormData) {
       session,
       String(form.get("workspace")),
       String(form.get("agent")),
-      { action, id: String(form.get("id")) },
+      action === "removeSite"
+        ? {
+            action,
+            id: String(form.get("id")),
+            site: String(form.get("site") ?? ""),
+          }
+        : { action, id: String(form.get("id")) },
     );
   } catch (error) {
     if (error instanceof RegistryError) redirect("/console/access?changed=1");
@@ -165,7 +171,7 @@ export default async function Access({
                 <ul className="my-4 divide-y divide-zinc-100">
                   {rows.map((site) => (
                     <li
-                      key={site.host}
+                      key={site.site}
                       className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                     >
                       <span className="flex min-w-0 items-center gap-2 wrap-anywhere">
@@ -185,6 +191,40 @@ export default async function Access({
                               ? "Sign-in allowed"
                               : "Unavailable"}
                       </span>
+                      {site.removable && (
+                        <details className="basis-full">
+                          <summary className="cursor-pointer text-sm text-rose-800">
+                            Remove access to {site.host}
+                          </summary>
+                          <p className="my-2 text-zinc-700">
+                            Block new sign-ins to {site.host} on this runtime
+                            and cancel any pending key rotation. Other sites
+                            stay connected. Existing sessions are managed by the
+                            website.
+                          </p>
+                          <form action={remove}>
+                            <input
+                              type="hidden"
+                              name="workspace"
+                              value={data.workspace}
+                            />
+                            <input type="hidden" name="agent" value={r.agent} />
+                            <input type="hidden" name="id" value={r.id} />
+                            <input
+                              type="hidden"
+                              name="site"
+                              value={site.site}
+                            />
+                            <button
+                              className="rounded-lg bg-rose-800 px-4 py-2 text-white"
+                              name="operation"
+                              value="removeSite"
+                            >
+                              Confirm removal from {site.host}
+                            </button>
+                          </form>
+                        </details>
+                      )}
                     </li>
                   ))}
                 </ul>

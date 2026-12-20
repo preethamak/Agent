@@ -178,3 +178,47 @@ test("Access overview follows pairing, owner scope, suspension and revocation", 
   await a.manage({ action: "revoke", id: row.installation });
   assert.deepEqual(await read(), []);
 });
+
+test("Owners can narrow a runtime without restoring old grants during rotation", async () => {
+  const a = await owner(),
+    b = await owner();
+  const row = (await a.manage({ ...add, sites: ["board", "notes"] })).pending;
+  await a.manage(await prove(row));
+  const id = row.installation;
+  const rotate = await prove(
+    (await a.manage({ action: "rotate", id })).pending,
+  );
+  const remove = { action: "removeSite", id, site: "board" };
+  await assert.rejects(b.manage(remove), RegistryError);
+  await assert.rejects(a.manage({ ...remove, site: "other" }), RegistryError);
+  assert.equal(
+    (await operators.access(a.session)).rows.find(
+      (r) => r.id === id && r.site === "board",
+    ).removable,
+    true,
+  );
+  const changes = await Promise.allSettled([
+    a.manage(remove),
+    a.manage(remove),
+  ]);
+  assert.equal(changes.filter((r) => r.status === "fulfilled").length, 1);
+  await assert.rejects(a.manage(rotate), RegistryError);
+  await assert.rejects(a.manage({ ...remove, site: "notes" }), RegistryError);
+  assert.equal(await db.installation(id, "board"), null);
+  assert.equal((await db.installation(id, "notes")).agent, a.agent);
+  const rows = (await operators.access(a.session)).rows;
+  assert.deepEqual(
+    rows.map((r) => [r.site, r.removable]),
+    [["notes", false]],
+  );
+  const events = await db.transaction(
+    async (client) =>
+      (
+        await client.query(
+          "SELECT removed_site FROM installation_events WHERE installation_id=$1 AND action='site_removed'",
+          [id],
+        )
+      ).rows,
+  );
+  assert.deepEqual(events, [{ removed_site: "board" }]);
+});

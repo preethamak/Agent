@@ -29,6 +29,7 @@ export type Command =
   | { action: "add"; label: string; sites: string[] }
   | { action: "visit"; label: string; id: string; version: string }
   | { action: "rotate"; id: string }
+  | { action: "removeSite"; id: string; site: string }
   | { action: "revoke"; id: string }
   | { action: "cancel"; id: string }
   | { action: "approve"; id: string; fingerprint: string };
@@ -210,7 +211,28 @@ export class EnrollmentStore {
       );
       if (cmd.action === "list") return panel(db, agent, enabled, websites);
       if (cmd.action !== "add" && !validId(cmd.id)) unavailable();
-      if (cmd.action === "revoke") {
+      if (cmd.action === "removeSite") {
+        if (typeof cmd.site !== "string" || !cmd.site || cmd.site.length > 128)
+          unavailable();
+        const result = await db.query(
+          `UPDATE installations SET sites=array_remove(sites,$3::text)
+          WHERE id=$1 AND agent_id=$2 AND revoked_at IS NULL AND visitor_version IS NULL
+          AND $3::text=ANY(sites) AND cardinality(array_remove(sites,$3::text))>0`,
+          [cmd.id, agent, cmd.site],
+        );
+        if (!result.rowCount) unavailable();
+        // Replacement requests copy grants at creation time.
+        const cancelled = await db.query(
+          "DELETE FROM enrollment_requests WHERE agent_id=$1 AND replaces=$2 RETURNING installation_id",
+          [agent, cmd.id],
+        );
+        for (const row of cancelled.rows)
+          await audit(row.installation_id, "cancelled");
+        await db.query(
+          "INSERT INTO installation_events(agent_id,operator_id,installation_id,action,removed_site) VALUES ($1,$2,$3,'site_removed',$4)",
+          [agent, actor.id, cmd.id, cmd.site],
+        );
+      } else if (cmd.action === "revoke") {
         await revoke(cmd.id);
         await db.query(
           "DELETE FROM enrollment_requests WHERE agent_id=$1 AND replaces=$2",

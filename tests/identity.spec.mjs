@@ -318,6 +318,27 @@ test("Passkey owner pairs a CLI runtime, rotates mid-login and revokes access ac
       await pairedVisit(browser, first, i, "denied");
       await pairedVisit(browser, replacement, i, i === 0 ? 2 : 1);
     }
+    const access = await page.context().newPage();
+    await access.setViewportSize({ width: 360, height: 780 });
+    await access.goto("/console/access");
+    await access.getByText("Remove access to Board", { exact: true }).click();
+    await access
+      .getByRole("button", { name: "Confirm removal from Board" })
+      .click();
+    await expect(
+      access.getByText("Remove access to Board", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      access.getByText("Sign-in allowed", { exact: true }),
+    ).toHaveCount(2);
+    expect(
+      await access.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await access.close();
+    await pairedVisit(browser, replacement, 0, "denied");
+    await pairedVisit(browser, replacement, 1, 2);
     await button("Revoke Laptop").click();
     await button("Confirm revocation").click();
     await expect(page.getByText("Runtime revoked.")).toBeVisible();

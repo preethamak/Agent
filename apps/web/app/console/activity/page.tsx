@@ -14,6 +14,7 @@ const labels: Record<string, string> = {
   requested: "Pairing requested",
   cancelled: "Pairing cancelled",
   approved: "Runtime approved",
+  site_removed: "Website access removed",
   rotated: "Runtime key rotated",
 };
 

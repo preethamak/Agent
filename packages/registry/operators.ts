@@ -240,6 +240,8 @@ export class Operators {
         proof: boolean;
         expires: Date | null;
         host: string;
+        site: string;
+        removable: boolean;
         available: boolean;
       }>(
         `
@@ -252,7 +254,11 @@ export class Operators {
         FROM enrollment_requests r JOIN mine m ON r.agent_id=m.id
         WHERE r.owner_id=$2 AND r.expires_at>clock_timestamp() AND m.enabled
       )
-      SELECT m.id AS agent,m.name,m.enabled,g.id,g.label,g.pending,g.proof,g.expires,
+      SELECT m.id AS agent,m.name,m.enabled,g.id,g.label,g.pending,g.proof,g.expires,x.site,
+        (NOT g.pending AND g.visitor_version IS NULL AND cardinality(g.sites)>1
+         AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='installation_events'::regclass
+           AND attname='removed_site' AND NOT attisdropped)
+         AND has_column_privilege('installations','sites','UPDATE')) AS removable,
         CASE WHEN x.site IN ('board','notes') THEN initcap(x.site)
              ELSE coalesce(d.sector,'Unavailable website') END AS host,
         coalesce(m.enabled AND NOT g.pending AND (

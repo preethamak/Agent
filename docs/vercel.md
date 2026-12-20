@@ -129,3 +129,7 @@ Keep passkeys available. A provider authenticates a human operator only. The age
 4. Use an invited test identity. Cancel once, then approve, complete passkey enrollment within five minutes, sign out, and check both methods return to the same workspace. Repeat via the website owner link. Recheck the passkey path with the flag off. A provider session alone cannot enroll a new beta account.
 
 To disable provider login, remove the flag and redeploy. Existing console sessions do not end automatically. Use personal session management to sign out other browsers.
+
+## Per-site runtime removal
+
+Apply packages/registry/migrations/012_site_removal.sql as the migration role before rollout. The console role needs UPDATE on installations.sites and INSERT on installation_events including removed_site. No new issuer permissions are required. The owner control is hidden before migration. For a rollback, revert the application first and retain the audit column and constraint so recorded removals remain readable.
