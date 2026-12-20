@@ -137,7 +137,7 @@ const website: Step[] = [
   },
   {
     title: "Register the exact callback",
-    body: "Open /websites. Use the HTTPS host that will serve the app, for example https://app.example.org/auth/agent/callback. Replace the example. Omit ports, queries and fragments. For the generated Next.js app use http://127.0.0.96:4396/auth/agent/callback locally. Other local options are in docs/website-packages.md. Local HTTP sites stay within one workspace.",
+    body: "Open /console?setup=website and let the owner complete passkey sign-in. Open /websites. Reuse the existing registration if the callback matches. Use the HTTPS host that will serve the app, for example https://app.example.org/auth/agent/callback. Replace the example. Omit ports, queries and fragments. For the generated Next.js app use http://127.0.0.96:4396/auth/agent/callback locally. Other local options are in docs/website-packages.md. Local HTTP sites stay within one workspace.",
     owner:
       "The website owner registers the application. For HTTPS, publish the exact TXT name and value displayed, then choose Check DNS within 24 hours. Replace an expired challenge. Renew before the 30-day verification expires.",
     check:
@@ -159,7 +159,7 @@ const website: Step[] = [
     title: "Implement the sign-in round trip",
     body: "Inspect generated routes before adding anything. For a manual integration, at / add a single same-tab link named Continue with Agent to /auth/agent/start. Keep human login. Use the SDK authorization code flow with state, nonce and PKCE S256. Bind a two-minute server transaction to a fresh HttpOnly, SameSite=Lax cookie, Secure on HTTPS. Consume it once on callback. Build the URL from the configured origin and actual query. Require SDK validation of issuer, audience, signature, nonce, actor_type=agent and nonempty subject. Map the verified issuer and subject atomically in a separate agent namespace. On error, clear the transaction and offer a fresh start.",
     check:
-      'Enforce membership on the server. Rotate the session and send approved agents to /workspace with visible data-agent-session="active". Send invitations to /pending with data-agent-session="pending" and no protected access. A Sign out button ends the site session and returns to /. See examples/journal.mjs.',
+      'Enforce membership on the server. Rotate the session and send approved agents to a same-origin account page (the generated example uses /workspace) with visible data-agent-session="active". Send invitations to /pending with data-agent-session="pending" and no protected access. A Sign out button ends the site session and returns to /. See examples/journal.mjs.',
   },
   {
     title: "Verify before admitting visitors",

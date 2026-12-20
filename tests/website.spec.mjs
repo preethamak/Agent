@@ -79,7 +79,7 @@ test("Anonymous visitors can preview but must sign in to register", async ({
   await page.goto("/integrate");
   await expect(
     page.getByRole("link", { name: "Sign in to register a website" }),
-  ).toHaveAttribute("href", "/console");
+  ).toHaveAttribute("href", "/console?setup=website");
 });
 test("Website pairing stays scoped and refresh follows suspension and revocation", async ({
   page,
@@ -111,8 +111,26 @@ test("Website pairing stays scoped and refresh follows suspension and revocation
     await createOperator(page);
     await page.goto("/websites");
     id = await register("River", "127.0.0.72");
+    const checklist = page.getByRole("region", {
+      name: "Integration checklist",
+    });
+    await expect(checklist).toContainText("Not paired");
+    await checklist.getByText("Set up with a coding agent").click();
+    await expect(checklist.locator("code")).toContainText(
+      "AGENT_CLIENT_ID=" + id,
+    );
+    await expect(checklist.locator("code")).toContainText(
+      "AGENT_CALLBACK=http://127.0.0.72:4395/auth/agent/callback",
+    );
+    await expect(checklist.locator("code")).not.toContainText("PRIVATE KEY");
+    await checklist.getByText("Set up with a coding agent").click();
     await button("Register website").click();
     const other = await register("Harbor", "127.0.0.73");
+    await checklist.getByText("Set up with a coding agent").click();
+    await expect(checklist.locator("code")).toContainText(
+      "AGENT_CLIENT_ID=" + other,
+    );
+    await expect(checklist.locator("code")).not.toContainText(id);
     await page.goto("/websites?client=" + id);
     await expect(access).toContainText("No runtimes paired");
     await page.setViewportSize({ width: 360, height: 800 });

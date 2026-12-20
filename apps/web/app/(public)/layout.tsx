@@ -42,6 +42,7 @@ export default function PublicLayout({
             <a href="/docs#website">Website setup</a>
             <a href="/docs#runtime">Pair an agent</a>
             <a href="/docs#examples">Examples</a>
+            <a href="/security">Security</a>
           </nav>
           <span>Developer preview</span>
         </div>

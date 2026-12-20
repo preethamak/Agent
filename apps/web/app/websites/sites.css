@@ -396,3 +396,52 @@
 .ws-page .ws-shared input[aria-invalid="true"] {
   border-color: #a72c2c;
 }
+
+.ws-checklist {
+  background: #f8f8fb;
+  border: 1px solid #e4e4eb;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 20px 0;
+  min-width: 0;
+}
+.ws-checklist h3:first-child {
+  margin-top: 0;
+}
+.ws-checklist dl {
+  margin: 12px 0;
+}
+.ws-checklist dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e5ed;
+  font-size: 13px;
+}
+.ws-checklist dd {
+  font-weight: 550;
+  color: #393652;
+}
+.ws-checklist summary,
+.ws-checklist a {
+  font-size: 14px;
+  font-weight: 550;
+  color: #4035a4;
+  cursor: pointer;
+}
+.ws-checklist details {
+  margin-top: 14px;
+}
+.ws-checklist .ws-line code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.ws-checklist a {
+  display: inline-block;
+  margin-top: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

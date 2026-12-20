@@ -383,7 +383,10 @@ test("Public navigation reaches the console, studio and setup guides", async ({
     "npm run python:visit -- journal '<fieldnotes-client-id>'",
   ]);
   await link(page, "Manage websites").click();
-  await expect(page).toHaveURL(/\/console$/);
+  await expect(page).toHaveURL(/\/console\?setup=website$/);
+  await expect(
+    page.getByRole("link", { name: "Add to website" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("Exported HTML matches both branded button previews", async ({

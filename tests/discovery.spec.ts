@@ -40,3 +40,29 @@ test("Search metadata respects the configured public boundary", async ({
   }
   expect(descriptions.size).toBe(paths.length + 1);
 });
+
+test("Agent documentation index serves public, reachable guides without reflecting request data", async ({
+  request,
+  page,
+}) => {
+  const response = await request.get("/llms.txt?private=ignore-me");
+  expect(response.status()).toBe(200);
+  const index = await response.text();
+  expect(index).not.toContain("ignore-me");
+  expect(index).not.toMatch(/\/console|\/websites|\/api\//);
+  for (const path of ["website", "runtime", "trial"]) {
+    const route = "/get-started.md?path=" + path;
+    expect(index).toContain(route);
+    expect((await request.get(route)).status()).toBe(200);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/security");
+  await expect(
+    page.getByRole("heading", { name: "Who can sign in?" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

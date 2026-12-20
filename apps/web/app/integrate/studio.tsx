@@ -150,7 +150,7 @@ export default function Studio({
                 ? "/websites?client=" + registered.id
                 : owner
                   ? "/websites"
-                  : "/console"
+                  : "/console?setup=website"
             }
           >
             {owner ? "Manage websites" : "Sign in to register a website"}{" "}

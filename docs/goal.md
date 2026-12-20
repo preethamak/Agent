@@ -215,3 +215,7 @@ The owner-only /console/access view groups active installations and unexpired pa
 ## Python partner landing pages · 20 December 2026
 
 Python accepts same-origin destinations such as /account when the authenticated session marker is visible. It checks the origin again after waiting and requires the active marker before attempting logout. All 11 Python checks passed, including stdio cancellation and the new simulated partner-page checks. These fixtures do not attest to a live Python partner login.
+
+## Developer handoff and discovery · 20 December 2026
+
+The console preserves website setup intent and generates a registration-specific coding prompt and checklist. The public security guide and /llms.txt document consent and operator boundaries. Search indexing remains opt-in on a configured public origin. The full local check, formatting and cross-runtime test passed. No hosted customer enrollment was attempted.

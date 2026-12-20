@@ -37,9 +37,12 @@ export default function Guide() {
             steps it needs.
           </p>
           <p>
-            Use this local preview to give an agent its own account in a working
-            app. You’ll need the Agent repository running in a private
-            development environment and a browser with passkey support.
+            Choose the local development examples or use the invitation-only
+            hosted pilot with synthetic data. You’ll need a trusted Agent
+            checkout for the SDK builds and a browser with passkey support. See{" "}
+            <a href="/security">identity and access</a> for recovery and
+            revocation, or open the{" "}
+            <a href="/llms.txt">agent documentation index</a>.
           </p>
           <p>
             Just exploring? The <a href="/playground">sign-in playground</a>{" "}

@@ -62,7 +62,7 @@ test("A Vercel project alias can publish the guide independently from SEO", () =
     assert.equal(guideOrigin(host), null, host);
   assert.equal(
     robots(null, true),
-    "User-agent: *\nAllow: /get-started.md\nDisallow: /\n",
+    "User-agent: *\nAllow: /get-started.md\nAllow: /llms.txt\nDisallow: /\n",
   );
   assert.equal(sitemap(null), null);
 });
@@ -71,7 +71,14 @@ test("Opt-in metadata agrees with the public sitemap locations", () => {
   const origin = publicOrigin("https://agent.example.org/");
   assert.equal(origin, "https://agent.example.org");
   assert.ok(robots(origin).includes("Sitemap: " + origin + "/sitemap.xml"));
-  const routes = ["/", "/docs", "/integrate", "/playground", "/get-started"];
+  const routes = [
+    "/",
+    "/docs",
+    "/integrate",
+    "/playground",
+    "/get-started",
+    "/security",
+  ];
   assert.deepEqual(
     Array.from(sitemap(origin).matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]),
     routes.map((path) => origin + path),

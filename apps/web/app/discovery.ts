@@ -6,6 +6,7 @@ export const paths = [
   "/integrate",
   "/playground",
   "/get-started",
+  "/security",
 ] as const;
 type PublicPath = (typeof paths)[number];
 
@@ -87,6 +88,6 @@ export function robots(base = origin, allowGuide = false) {
         base +
         "/sitemap.xml\n"
     : "User-agent: *\n" +
-        (allowGuide ? "Allow: /get-started.md\n" : "") +
+        (allowGuide ? "Allow: /get-started.md\nAllow: /llms.txt\n" : "") +
         "Disallow: /\n";
 }

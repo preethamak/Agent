@@ -126,7 +126,7 @@ try {
   assert.equal(await (await read("/get-started.md")).text(), markdown());
   assert.match(
     await (await read("/robots.txt")).text(),
-    /Allow: \/get-started\.md\nDisallow: \//,
+    /Allow: \/get-started\.md\nAllow: \/llms\.txt\nDisallow: \//,
   );
   await read("/sitemap.xml", 404);
   console.log("Clipboard, Markdown and search policy passed");

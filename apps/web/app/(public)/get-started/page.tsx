@@ -99,6 +99,11 @@ export default async function GetStarted({
               </a>
             ))}
           </nav>
+          {path === "website" && (
+            <a className="manual" href="/console?setup=website">
+              Register a website <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
           <a className="manual" href="/get-started.md">
             All paths in Markdown <ArrowUpRight size={15} aria-hidden="true" />
           </a>

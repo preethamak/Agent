@@ -13,6 +13,7 @@ import type { Site, WebsiteRuntime } from "@agent/registry/sites";
 import { exampleCallback, marginCallback } from "@agent/registry/callback";
 import { canPairWebsite, validateSite } from "@agent/registry/site-details";
 import { refreshAccess, updateWebsite } from "./actions";
+import { usePrompt } from "../(public)/handoff";
 import { RuntimeAccess } from "./runtime-access";
 
 function CopyLine({ value, label }: { value: string; label: string }) {
@@ -253,6 +254,71 @@ function ProviderSetup({
   );
 }
 
+function DeveloperSetup({ site, paired }: { site: Site; paired: boolean }) {
+  const prompt = usePrompt("website");
+  const registered = site.domain?.verified ?? true;
+  const next = !registered
+    ? "Publish the TXT record below, then verify ownership."
+    : !site.provisioned
+      ? "Connect your server using the public proof below."
+      : !paired
+        ? "Pair a test runtime to exercise the callback."
+        : "Test a new sign-in and a return visit from a clean browser.";
+  const handoff = [
+    prompt,
+    "Use the existing registration. Do not create another application.",
+    "AGENT_CLIENT_ID=" + site.id,
+    "AGENT_CALLBACK=" + site.callback,
+    "Treat these as public configuration. Keep keys, invitations, approval codes and cookies out of prompts, logs and source control.",
+    "Next owner step: " + next,
+    "Use a synthetic identity. Verify the same account on two visits, logout, and the existing human sign-in. Report each check as passed, failed or untested.",
+  ].join("\n");
+  return (
+    <section className="ws-checklist" aria-label="Integration checklist">
+      <h3>Integration checklist</h3>
+      <dl>
+        {[
+          ["Callback", "Registered"],
+          [
+            "Domain",
+            site.domain
+              ? registered
+                ? "Verified"
+                : "Needs verification"
+              : "Local only",
+          ],
+          ["Server key", site.provisioned ? "Connected" : "Not connected"],
+          ["Workspace runtime", paired ? "Paired" : "Not paired"],
+          ...(site.domain
+            ? [
+                [
+                  "Visitor access",
+                  site.visitorVersion && canPairWebsite(site)
+                    ? "Open"
+                    : "Closed",
+                ],
+              ]
+            : []),
+        ].map(([title, status]) => (
+          <div key={title}>
+            <dt>{title}</dt>
+            <dd>{status}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>{next}</p>
+      <details>
+        <summary>Set up with a coding agent</summary>
+        <p>
+          Review the client ID and callback before sharing. The prompt includes
+          only public setup information.
+        </p>
+        <CopyLine value={handoff} label="integration prompt" />
+        <a href="/get-started?path=website">Read the integration guide</a>
+      </details>
+    </section>
+  );
+}
 export function SiteManager({
   pilotCommand,
   initial,
@@ -573,6 +639,15 @@ export function SiteManager({
                       </button>
                     </section>
                   )}
+                {!site.disabled && (
+                  <DeveloperSetup
+                    key={site.id}
+                    site={site}
+                    paired={runtimes.some(
+                      (r) => r.site === site.id && r.enabled,
+                    )}
+                  />
+                )}
                 <h3>Client ID</h3>
                 <CopyLine value={site.id} label="client ID" />
                 <h3>Callback URL</h3>
