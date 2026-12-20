@@ -180,6 +180,51 @@ export class Operators {
     });
   }
 
+  async access(session: string) {
+    return this.registry.transaction(async (db) => {
+      await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      const actor = await lookup(db, session, false);
+      if (actor?.role !== "owner") return null;
+      const { rows } = await db.query<{
+        agent: string;
+        name: string;
+        enabled: boolean;
+        id: string;
+        label: string;
+        pending: boolean;
+        proof: boolean;
+        expires: Date | null;
+        host: string;
+        available: boolean;
+      }>(
+        `
+      WITH mine AS (SELECT id,name,enabled,workspace_id FROM agents WHERE workspace_id=$1),
+      grants AS (
+        SELECT i.agent_id,i.id,i.label,i.sites,i.visitor_version,false AS pending,false AS proof,NULL::timestamptz AS expires
+        FROM installations i JOIN mine m ON i.agent_id=m.id WHERE i.revoked_at IS NULL
+        UNION ALL
+        SELECT r.agent_id,r.id,r.label,r.sites,r.visitor_version,true,r.public_key IS NOT NULL,r.expires_at
+        FROM enrollment_requests r JOIN mine m ON r.agent_id=m.id
+        WHERE r.owner_id=$2 AND r.expires_at>clock_timestamp() AND m.enabled
+      )
+      SELECT m.id AS agent,m.name,m.enabled,g.id,g.label,g.pending,g.proof,g.expires,
+        CASE WHEN x.site IN ('board','notes') THEN initcap(x.site)
+             ELSE coalesce(d.sector,'Unavailable website') END AS host,
+        coalesce(m.enabled AND NOT g.pending AND (
+          (x.site IN ('board','notes') AND g.visitor_version IS NULL) OR
+          (v.id IS NOT NULL AND ((v.workspace_id=m.workspace_id AND g.visitor_version IS NULL)
+          OR (v.workspace_id<>m.workspace_id AND v.visitor_version=g.visitor_version
+          AND starts_with(v.callback,'https://') AND cardinality(g.sites)=1)))),false) AS available
+      FROM grants g JOIN mine m ON m.id=g.agent_id
+      CROSS JOIN LATERAL unnest(g.sites) x(site)
+      LEFT JOIN development_sites d ON d.id::text=x.site AND (d.workspace_id=m.workspace_id OR g.visitor_version IS NOT NULL)
+      LEFT JOIN active_agent_sites v ON v.id=d.id
+      ORDER BY g.pending DESC,m.name,g.label,g.id,host`,
+        [actor.workspace_id, actor.id],
+      );
+      return { workspace: actor.workspace_id, owner: actor.name, rows };
+    });
+  }
   async ownerActivity(session: string) {
     return this.registry.transaction(async (db) => {
       await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");

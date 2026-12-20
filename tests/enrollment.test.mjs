@@ -145,3 +145,36 @@ test("Revoking a key also cancels its pending replacement", async () => {
   assert.equal(await db.installation(first.installation, "board"), null);
   assert.equal(await db.installation(second.installation, "board"), null);
 });
+
+test("Access overview follows pairing, owner scope, suspension and revocation", async () => {
+  const a = await owner(),
+    b = await owner();
+  const read = async () => (await operators.access(a.session)).rows;
+  const row = (await a.manage({ ...add, sites: ["board", "notes"] })).pending;
+  assert.deepEqual(
+    (await read()).map((r) => r.pending),
+    [true, true],
+  );
+  assert.deepEqual((await operators.access(b.session)).rows, []);
+  await operators.manage(a.session, a.workspace, "add", b.id);
+  await operators.manage(b.session, b.workspace, "switch", a.workspace);
+  assert.equal(await operators.access(b.session), null);
+  await a.manage(await prove(row));
+  const rows = await read();
+  assert.deepEqual(
+    rows.map((r) => [r.host, r.available]),
+    [
+      ["Board", true],
+      ["Notes", true],
+    ],
+  );
+  assert.ok(rows.every((r) => !("public_key" in r)));
+  await operators.change(a.session, a.workspace, {
+    action: "suspend",
+    id: a.agent,
+    version: 1,
+  });
+  assert.ok((await read()).every((r) => !r.available));
+  await a.manage({ action: "revoke", id: row.installation });
+  assert.deepEqual(await read(), []);
+});

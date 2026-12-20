@@ -304,6 +304,13 @@ export default function RegistryView({
                   >
                     View activity
                   </a>
+                  {" · "}
+                  <a
+                    className="font-medium text-zinc-900 underline underline-offset-4"
+                    href="/console/access"
+                  >
+                    Website access
+                  </a>
                 </>
               )}
             </p>

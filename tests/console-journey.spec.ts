@@ -28,3 +28,40 @@ test("Account security shows real passkeys and protects signed-out views", async
     "no-store",
   );
 });
+
+test("An owner can find and cancel a pending pairing from the mobile access overview", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/console/access");
+  await expect(page).toHaveURL(/\/console$/);
+  await createOperator(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Create agent").click();
+  await page.getByLabel("Agent name").fill("Cedar");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create agent" })
+    .click();
+  await button("Pair runtime for Cedar").click();
+  await page.getByLabel("Runtime name").fill("Laptop");
+  await page.getByLabel("Board", { exact: true }).check();
+  await button("Create pairing request").click();
+  await expect(button("Check for proof")).toBeVisible();
+  await button("Close runtime settings").click();
+  await page.getByRole("link", { name: "Website access", exact: true }).click();
+  await expect(page.getByText("Cedar · Laptop")).toBeVisible();
+  await page.getByLabel("Find access").fill("notes");
+  await button("Search").click();
+  await expect(page.getByText("No matching access")).toBeVisible();
+  await page.getByRole("link", { name: "Clear" }).click();
+  await page.getByText("Cancel pairing", { exact: true }).click();
+  await button("Confirm cancellation").click();
+  await expect(page.getByText("No runtimes connected")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

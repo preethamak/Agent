@@ -207,3 +207,7 @@ For the pilot, record time from opening the setup guide to the first verified ca
 ## Account onboarding · 20 December 2026
 
 Website owners can choose /console?setup=website before passkey registration. The console offers passkey recovery guidance and /console/security for signing out other personal console sessions across workspaces. Agent credentials and website sessions are independent. Production build, type check, five PostgreSQL operator tests and seven local Chromium onboarding/operator tests passed in Codespaces. Hosted passkey enrollment remains invitation-only.
+
+## Workspace website access · 20 December 2026
+
+The owner-only /console/access view groups active installations and unexpired pairing requests by runtime, evaluates sign-in eligibility, and supports cancellation and full runtime revocation. Existing website sessions and site-specific permissions remain under website control. Five enrollment database checks and five onboarding and identity browser checks passed locally, including suspension, rotation, isolation and mobile cancellation.
