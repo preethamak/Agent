@@ -231,3 +231,7 @@ Local checks passed 92 unit and database tests and 51 browser scenarios. The mut
 The workspace owner can remove one site from a multi-site installation in /console/access. Removal and cancellation of a pending key replacement are atomic. The issuer reads the remaining permissions for fresh sign-in. Existing relying-party sessions follow the site's session policy. To remove the last grant, revoke the runtime explicitly.
 
 Local verification passed 93 unit and database tests, 52 browser tests, and formatting. The attended hosted pilot was skipped. Both identity browser tests passed again with a new mobile regression that removes Board, verifies denial on Board, and saves another revision on Notes using the same runtime. The disposable Neon beta received migrations 011 and 012 and the console grants were verified. Live OAuth credentials and provider acceptance tests are still outstanding.
+
+## Hosted Google callback and retry behavior
+
+The hosted Google callback reached the invited operator enrollment screen with website setup preserved after a fresh login. An earlier attempt returned a generic failure. The original cause is unconfirmed. The console now distinguishes missing or expired requests, cancellations and other failures, preserving website setup when the flow cookie is present. No provider error text is reflected. The build, typecheck, nine focused unit/database checks and ten browser checks passed. Hosted passkey enrollment and a returning Google sign-in still require an invited operator.

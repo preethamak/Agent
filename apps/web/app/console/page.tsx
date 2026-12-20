@@ -72,7 +72,15 @@ export default async function AgentsPage({
       key={provider ?? "passkey"}
       available={available}
       provider={provider}
-      failed={auth === "failed" || (auth === "enroll" && !provider)}
+      failed={
+        auth === "expired" || (auth === "enroll" && !provider)
+          ? "expired"
+          : auth === "cancelled"
+            ? "cancelled"
+            : auth === "failed"
+              ? "failed"
+              : undefined
+      }
       developer={developer}
       choosing={pair === undefined && visit === undefined}
       inviteRequired={disposablePilot}

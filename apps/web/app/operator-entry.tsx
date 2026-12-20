@@ -30,7 +30,7 @@ export function OperatorEntry({
 }: {
   provider?: string;
   available: string[];
-  failed: boolean;
+  failed?: "expired" | "cancelled" | "failed";
   developer: boolean;
   choosing: boolean;
   count: number;
@@ -148,8 +148,11 @@ export function OperatorEntry({
           )}
           {failed && (
             <div role="alert" className="op-note">
-              Provider sign-in could not be completed. Try again or use your
-              passkey.
+              {failed === "expired"
+                ? "This sign-in expired or the browser lost the request. Start again in this browser and finish within five minutes."
+                : failed === "cancelled"
+                  ? "Sign-in cancelled. You can try again or use your passkey."
+                  : "Provider sign-in could not be completed. Try again or use your passkey."}
             </div>
           )}
           {!create &&

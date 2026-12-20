@@ -35,7 +35,25 @@ test("Social entry follows runtime configuration and keeps passkey fallback", as
       "http://localhost:3210/console/auth/" + slug + "/callback",
     );
     expect(result.headers()["set-cookie"]).toContain("HttpOnly");
-    await page.goto("/console/auth/" + slug + "/callback?error=access_denied");
+    const callback = "/console/auth/" + slug + "/callback";
+    await page.goto(callback + "?error=access_denied");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "This sign-in expired",
+    );
+    const restart = () =>
+      page.request.get(start, {
+        headers: { "Sec-Fetch-Site": "same-origin" },
+        maxRedirects: 0,
+      });
+    await restart();
+    await page.goto(callback + "?error=access_denied");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Sign-in cancelled",
+    );
+    await expect(link).toHaveAttribute("href", start);
+    await restart();
+    await page.goto(callback + "?state=wrong&code=fixture");
+    await expect(link).toHaveAttribute("href", start);
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
       "Provider sign-in could not be completed",
     );
