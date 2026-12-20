@@ -211,3 +211,7 @@ Website owners can choose /console?setup=website before passkey registration. Th
 ## Workspace website access · 20 December 2026
 
 The owner-only /console/access view groups active installations and unexpired pairing requests by runtime, evaluates sign-in eligibility, and supports cancellation and full runtime revocation. Existing website sessions and site-specific permissions remain under website control. Five enrollment database checks and five onboarding and identity browser checks passed locally, including suspension, rotation, isolation and mobile cancellation.
+
+## Python partner landing pages · 20 December 2026
+
+Python accepts same-origin destinations such as /account when the authenticated session marker is visible. It checks the origin again after waiting and requires the active marker before attempting logout. All 11 Python checks passed, including stdio cancellation and the new simulated partner-page checks. These fixtures do not attest to a live Python partner login.

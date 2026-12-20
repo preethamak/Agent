@@ -9,19 +9,73 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
+from playwright.async_api import TimeoutError as BrowserTimeout
 
 from enrollment import encode, load_installation
 from provider import origins
 from reference_apps import mount, reference_kind
-from runtime import ISSUER, MARGIN, Runtime, checked_challenge, site_origin
+from runtime import (
+    ISSUER,
+    MARGIN,
+    Runtime,
+    active_landing,
+    checked_challenge,
+    site_origin,
+)
 from server import build_server
 
 SITE = "11111111-1111-4111-8111-111111111111"
 CALLBACK = MARGIN + "/auth/agent/callback"
+
+
+class PartnerLanding(unittest.IsolatedAsyncioTestCase):
+    async def test_partner_account_and_redirects(self):
+        origin = "https://partner.example.org"
+        marker = AsyncMock()
+        page = SimpleNamespace(
+            url=origin + "/account", locator=Mock(return_value=marker)
+        )
+        self.assertTrue(await active_landing(page, origin))
+        page.locator.assert_called_with('[data-agent-session="active"]')
+        for url in (
+            origin + ".other.org/account",
+            origin + ":444/account",
+            "http://partner.example.org/account",
+        ):
+            page.url = url
+            self.assertFalse(await active_landing(page, origin))
+        page.url = origin + "/account"
+        marker.wait_for.side_effect = BrowserTimeout("missing")
+        self.assertFalse(await active_landing(page, origin))
+
+        async def navigate(**kwargs):
+            page.url = "https://elsewhere.example.org/"
+
+        marker.wait_for.side_effect = navigate
+        self.assertFalse(await active_landing(page, origin))
+
+    async def test_partner_account_logout(self):
+        runtime = Runtime(discovery_only=True)
+        runtime.status = "signed_in"
+        runtime.context = AsyncMock()
+        runtime.origin = "https://partner.example.org"
+        page = runtime.page = Mock()
+        page.url = runtime.origin + "/account"
+        page.locator.return_value = AsyncMock()
+        control = AsyncMock()
+        page.get_by_role.return_value = control
+
+        async def logout():
+            page.url = runtime.origin + "/"
+
+        control.click.side_effect = logout
+        control.is_visible.return_value = True
+        self.assertEqual(await runtime.sign_out(), "signed_out")
+        self.assertEqual(runtime.status, "idle")
 
 
 class LocalContract(unittest.TestCase):

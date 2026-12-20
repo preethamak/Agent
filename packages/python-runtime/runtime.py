@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit
 
 import anyio
 from playwright.async_api import Error as BrowserError
+from playwright.async_api import TimeoutError as BrowserTimeout
 from playwright.async_api import async_playwright
 
 from enrollment import call_provider, encode, load_installation, require_id
@@ -89,6 +90,23 @@ def checked_challenge(payload, target, site, callback):
     if data["expires"] <= now:
         raise TimeoutError()
     return payload.encode()
+
+
+def on_site(url, origin):
+    """Match the exact configured origin of a browser-serialized URL."""
+    return bool(origin and url.startswith(origin + "/"))
+
+
+async def active_landing(page, origin):
+    if not on_site(page.url, origin):
+        return False
+    try:
+        await page.locator('[data-agent-session="active"]').wait_for(
+            state="visible", timeout=3000
+        )
+    except BrowserTimeout:
+        return False
+    return on_site(page.url, origin)
 
 
 class Runtime:
@@ -240,10 +258,7 @@ class Runtime:
                 if re.fullmatch("[A-F0-9]{12}", code):
                     self.review_code = code
             return "pending"
-        if page.url != self.origin + "/workspace":
-            return "denied"
-        await page.locator('[data-agent-session="active"]').wait_for(state="visible")
-        return "signed_in"
+        return "signed_in" if await active_landing(page, self.origin) else "denied"
 
     async def sign_out(self):
         if self.lock.locked():
@@ -252,7 +267,11 @@ class Runtime:
             if not self.context:
                 return "idle"
             try:
-                if self.page and self.page.url == self.origin + "/workspace":
+                if (
+                    self.status == "signed_in"
+                    and self.page
+                    and await active_landing(self.page, self.origin)
+                ):
                     await self.page.get_by_role(
                         "button", name="Sign out", exact=True
                     ).click()
