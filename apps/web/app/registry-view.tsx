@@ -442,6 +442,12 @@ export default function RegistryView({
             </div>
           </>
         )}
+        <a
+          className="inline-block text-sm font-medium text-indigo-800 underline underline-offset-4"
+          href="/console/security"
+        >
+          Account security
+        </a>
         <p className="scope">
           Signed in as {context.actor.name} · {context.actor.role}. Development
           workspace.

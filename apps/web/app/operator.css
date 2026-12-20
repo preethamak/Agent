@@ -331,3 +331,37 @@
     display: none;
   }
 }
+
+.operator-entry .op-path {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: #eeedf1;
+  border-radius: 12px;
+  margin: 20px 0 16px;
+}
+.operator-entry .op-path a {
+  justify-content: center;
+  min-height: 40px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.operator-entry .op-path a[aria-current] {
+  background: white;
+  color: #4135a8;
+  box-shadow: 0 1px 4px #1919201a;
+}
+.operator-entry .op-help {
+  margin: 16px 0 4px;
+  text-align: left;
+  font-size: 13px;
+  color: #494950;
+}
+.operator-entry .op-help summary {
+  cursor: pointer;
+}
+.operator-entry .op-help p {
+  font-size: 13px;
+  text-align: left;
+  line-height: 1.55;
+}

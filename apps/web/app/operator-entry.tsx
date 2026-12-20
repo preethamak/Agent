@@ -19,10 +19,14 @@ import {
 } from "./operator-actions";
 
 export function OperatorEntry({
+  developer,
+  choosing,
   count,
   expired,
   inviteRequired = false,
 }: {
+  developer: boolean;
+  choosing: boolean;
   count: number;
   expired: boolean;
   inviteRequired?: boolean;
@@ -102,10 +106,25 @@ export function OperatorEntry({
           <h1 id="op-title">
             {create ? "Create operator account" : "Sign in to Agent"}
           </h1>
+          {choosing && (
+            <nav className="op-path" aria-label="After sign-in">
+              <a href="/console" aria-current={!developer ? "page" : undefined}>
+                Manage agents
+              </a>
+              <a
+                href="/console?setup=website"
+                aria-current={developer ? "page" : undefined}
+              >
+                Add to website
+              </a>
+            </nav>
+          )}
           <p>
-            {create
-              ? "Your passkey opens the console. Each agent gets its own identity."
-              : "Use your passkey to manage your agents and workspace members."}
+            {developer
+              ? "Sign in as the website owner to register a callback and verify your domain."
+              : create
+                ? "Your passkey opens the console. Each agent gets its own identity."
+                : "Use your passkey to manage your agents and workspace members."}
           </p>
           {expired && !create && (
             <div className="op-note" role="status">
@@ -181,6 +200,15 @@ export function OperatorEntry({
                   : "Sign in with passkey"}
             </button>
           </form>
+          {!create && (
+            <details className="op-help">
+              <summary>Can’t use your passkey?</summary>
+              <p>
+                Choose another device in the passkey prompt or use a backup
+                passkey. A new account won’t restore access to your agents.
+              </p>
+            </details>
+          )}
           <button
             disabled={busy}
             className="op-other"
@@ -198,8 +226,8 @@ export function OperatorEntry({
         </section>
       </main>
       <footer>
-        <span>Development console</span>
-        <span>Operator access</span>
+        <span>{inviteRequired ? "Private beta" : "Operator console"}</span>
+        <a href="/get-started">Setup guide</a>
       </footer>
     </div>
   );

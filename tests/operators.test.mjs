@@ -133,3 +133,29 @@ test("Sign-out and server expiry both terminate access", async () => {
     );
   }
 });
+
+test("Ending other sessions is scoped to the current operator and preserves this browser", async () => {
+  const owner = await register(),
+    other = await register(),
+    second = digest();
+  await registry.transaction((db) =>
+    db.query(
+      "INSERT INTO operator_sessions(digest,operator_id,workspace_id) VALUES($1,$2,$3)",
+      [second, owner.id, owner.workspace],
+    ),
+  );
+  assert.equal((await accounts.security(owner.session)).others, 1);
+  await assert.rejects(
+    accounts.endOtherSessions(owner.session, other.id),
+    RegistryError,
+  );
+  assert.ok(await accounts.security(second));
+  await accounts.endOtherSessions(owner.session, owner.id);
+  assert.equal(await accounts.security(second), null);
+  assert.equal((await accounts.security(owner.session)).others, 0);
+  assert.ok(await accounts.security(other.session));
+  await assert.rejects(
+    accounts.endOtherSessions(second, owner.id),
+    RegistryError,
+  );
+});

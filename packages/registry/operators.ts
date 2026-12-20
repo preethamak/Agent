@@ -148,6 +148,38 @@ export class Operators {
     );
   }
 
+  async security(session: string) {
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, false);
+      if (!actor) return null;
+      const { rows } = await db.query<{
+        others: number;
+        keys: number;
+        expires: Date;
+      }>(
+        `
+        SELECT s.expires_at AS expires,
+        (SELECT count(*)::int FROM operator_sessions x WHERE x.operator_id=s.operator_id AND x.digest<>s.digest AND x.expires_at>clock_timestamp()) AS others,
+        (SELECT count(*)::int FROM operator_passkeys k WHERE k.operator_id=s.operator_id AND k.revoked_at IS NULL) AS keys
+        FROM operator_sessions s WHERE s.digest=$1 AND s.operator_id=$2 AND s.expires_at>clock_timestamp()`,
+        [session, actor.id],
+      );
+      return rows[0]
+        ? { ...rows[0], name: actor.name, operator: actor.id }
+        : null;
+    });
+  }
+  async endOtherSessions(session: string, operator: string) {
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, true);
+      if (!actor || actor.id !== operator) unavailable();
+      await db.query(
+        "DELETE FROM operator_sessions WHERE operator_id=$1 AND digest<>$2 AND expires_at>clock_timestamp()",
+        [actor.id, session],
+      );
+    });
+  }
+
   async ownerActivity(session: string) {
     return this.registry.transaction(async (db) => {
       await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");

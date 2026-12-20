@@ -18,6 +18,7 @@ export default async function AgentsPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    setup?: string | string[];
     pair?: string | string[];
     visit?: string | string[];
   }>;
@@ -25,8 +26,12 @@ export default async function AgentsPage({
   if (!allowConsole(await headers())) return <ConsolePreview />;
   const session = await readDigest(sessionCookie);
   const dashboard = session ? await operators.dashboard(session) : null;
+  const { pair, visit, setup } = await searchParams;
+  const developer =
+    setup === "website" && pair === undefined && visit === undefined;
   if (session && dashboard) {
-    const { pair, visit } = await searchParams;
+    if (developer && dashboard.context.actor.role === "owner")
+      redirect("/websites");
     const { actor, workspaceId } = dashboard.context;
     let target;
     if (visit !== undefined) {
@@ -55,6 +60,8 @@ export default async function AgentsPage({
   const legacy = await readDigest("agent_workspace");
   return (
     <OperatorEntry
+      developer={developer}
+      choosing={pair === undefined && visit === undefined}
       inviteRequired={disposablePilot}
       expired={!!session}
       count={legacy ? await operators.legacyCount(legacy) : 0}

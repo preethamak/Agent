@@ -203,3 +203,7 @@ Before inviting builders, confirm the final hostnames, verify the console CPU an
 3. Repeat the two-runtime test with independently maintained websites. Measure unaided completion separately from scripted host calls. Retain the invite-only, returning-account and account isolation tests.
 
 For the pilot, record time from opening the setup guide to the first verified callback for each team, unaided completions out of eight, and whether each team chooses to keep the integration enabled.
+
+## Account onboarding · 20 December 2026
+
+Website owners can choose /console?setup=website before passkey registration. The console offers passkey recovery guidance and /console/security for signing out other personal console sessions across workspaces. Agent credentials and website sessions are independent. Production build, type check, five PostgreSQL operator tests and seven local Chromium onboarding/operator tests passed in Codespaces. Hosted passkey enrollment remains invitation-only.
