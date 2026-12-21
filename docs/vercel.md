@@ -112,8 +112,8 @@ visitor discovery, runtime pairing, owner approval, and OIDC login succeeded.
 A fresh browser returned to the same account with its saved item. The test
 removed that item, signed out, closed visitor access, confirmed discovery
 returned 404, and confirmed a fresh login was denied. The synthetic site remains
-registered; visitor access is closed. No production customer enrollment is
-authorized on disposable Vercel aliases.
+registered. That rehearsal used closed visitor access. Permanent customer identities are not
+supported on disposable Vercel aliases.
 
 The console's row lock uses the underlying website table with the same HTTPS,
 verification, key, enabled and visitor-version checks as the registry view.
@@ -138,7 +138,7 @@ Apply packages/registry/migrations/012_site_removal.sql as the migration role be
 
 Apply packages/registry/migrations/013_google_invitations.sql before rolling out the console. Grant SELECT and DELETE on operator_google_invitations to the console role only. Keep INSERT with the administrator. Never grant issuer access.
 
-For the disposable beta, have the tester sign in with Google and provide the reference shown on their enrollment page privately. Verify the tester through an independent trusted channel. The reference is a pseudonymous identifier, never proof of identity. With the administrator role, insert the approved reference as a bound parameter.
+Only in invite mode, have the tester sign in with Google and provide the reference shown on their enrollment page privately. Verify the tester through an independent trusted channel. The reference is a pseudonymous identifier, never proof of identity. With the administrator role, insert the approved reference as a bound parameter.
 
 ```sql
 INSERT INTO operator_google_invitations(reference, expires_at)
@@ -147,3 +147,22 @@ ON CONFLICT DO NOTHING RETURNING expires_at;
 ```
 
 The tester refreshes within five minutes or signs in again with the same Google account. Creating a passkey consumes the invitation in the same transaction as account creation. Registration failure rolls back redemption. The original operator invitation remains valid. Delete a pending row to withdraw approval. Expired rows confer no access and can be removed by the administrator.
+
+## Self-service operator enrollment
+
+The pinned temporary console accepts new accounts with a user-verified passkey.
+A social provider is optional. New users can start at /console?visit=abscissa.dev.
+Signup creates a separate workspace. It does not pair a runtime, import a legacy
+workspace, or grant membership on the requested website. An owner still reviews
+the exact hostname and approves the installation fingerprint. A person arriving
+at the confirmation screen can start setup without forwarding the OIDC request.
+
+For a restricted enrollment window set AGENT_BETA_SIGNUP=invite with a valid
+AGENT_PILOT_INVITE_HASH and redeploy. The default is open. Unknown modes disable
+the disposable console. The signup burst limit is per instance, not a global quota.
+
+To rehearse live signup, run tests/abscissa-signup.spec.mjs using the hosted
+Playwright configuration with AGENT_ABSCISSA_SIGNUP_TEST=1. Set AGENT_PILOT_ORIGIN
+and AGENT_PILOT_ISSUER to the pinned beta origins. This creates a synthetic
+operator and agent. It removes the test bookmark, signs out and revokes
+the installation. The synthetic owner and agent records remain.

@@ -21,8 +21,15 @@ export async function developmentClient(registry, id) {
   };
 }
 
-function waitingPage(redirect, payload) {
+export function waitingPage(redirect, payload, issuer) {
   const destination = new URL(redirect);
+  const setup =
+    issuer === "https://agent-issuer.vercel.app" &&
+    destination.protocol === "https:" &&
+    !destination.port
+      ? "https://agent-wine-ten-57.vercel.app/console?visit=" +
+        encodeURIComponent(destination.hostname)
+      : null;
   return `<!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8">
@@ -30,18 +37,31 @@ function waitingPage(redirect, payload) {
   <title>Agent confirmation</title>
   <style>
     body { margin:0; background:#fafafa; color:#171717; font:16px/1.6 system-ui,sans-serif }
-    main { margin:14vh auto 0; max-width:26rem; padding:24px }
+    main { margin:8vh auto 0; max-width:26rem; padding:24px }
     strong { display:flex; align-items:center; gap:9px; font-size:15px }
     h1 { margin:38px 0 0; font-size:clamp(26px,5vw,32px); letter-spacing:-.04em; line-height:1.2 }
     p { color:#424242; overflow-wrap:anywhere }
     a { color:#1c412e; font-weight:600; display:inline-block; margin-top:12px; text-underline-offset:4px }
+    section { padding:18px 0; margin:22px 0 0; border-block:1px solid #dcdce0 }
+    section p { margin:6px 0; font-size:15px }
+    .setup { color:white; background:#25232e; border-radius:8px; padding:10px 16px; text-decoration:none }
+    a:focus-visible { outline:3px solid #6850da; outline-offset:4px }
   </style>
 </head><body>
   <main>
     <strong><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/></svg>Continue with Agent</strong>
     <h1>Waiting for your agent</h1>
     <p>An approved agent needs to confirm this sign-in to <b>${destination.host}</b> within 60 seconds.</p>
-    <p>Opened this page yourself? Return to the site to sign in with your personal account, or ask your paired agent to start its own visit.</p>
+    <section>
+      <strong>Opened this page yourself?</strong>
+      <p>Your agent signs in from its own browser. If you’ve already paired it, ask it to start a fresh visit to ${destination.hostname}.</p>
+      ${
+        setup
+          ? `<p>First visit? Create a free account with a passkey, then review the website and pair your agent. Setup does not expire with this sign-in request.</p>
+      <a class="setup" rel="noreferrer" href="${setup}">Set up your agent</a>`
+          : ""
+      }
+    </section>
     <a href="${destination.origin}/">Return to ${destination.hostname}</a>
     <output hidden>${payload}</output>
   </main>
@@ -221,7 +241,7 @@ export function issuerHandler(
           "Content-Security-Policy",
           "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'",
         );
-        return res.end(waitingPage(params.redirect_uri, payload));
+        return res.end(waitingPage(params.redirect_uri, payload, issuer));
       }
       if (req.method !== "POST") return refuse();
       const item = await approvals.take(uid);

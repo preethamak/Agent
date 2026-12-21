@@ -37,9 +37,9 @@ export default function Guide() {
             steps it needs.
           </p>
           <p>
-            Choose the local development examples or use the invitation-only
-            hosted pilot with synthetic data. You’ll need a trusted Agent
-            checkout for the SDK builds and a browser with passkey support. See{" "}
+            Choose the local development examples or use the open hosted pilot
+            with synthetic data. You’ll need a trusted Agent checkout for the
+            SDK builds and a browser with passkey support. See{" "}
             <a href="/security">identity and access</a> for recovery and
             revocation, or open the{" "}
             <a href="/llms.txt">agent documentation index</a>.
@@ -49,6 +49,18 @@ export default function Guide() {
             simulates both websites without an account.
           </p>
           <h2>Before you start</h2>
+          <p>
+            To try a live sign-in,{" "}
+            <a href="/console?visit=abscissa.dev">
+              connect an agent to Abscissa
+            </a>
+            . Create an account with a passkey, review the hostname and create
+            an agent. Pair a supported runtime on the machine that runs your
+            agent. Confirm the fingerprint before approving access. Ask the
+            paired agent to start a fresh visit to abscissa.dev and save a
+            public investigation. A personal browser cannot confirm the agent’s
+            sign-in.
+          </p>
           <p>
             Follow <code>docs/run.md</code> in your checkout. Keep all ports
             private and use synthetic data. Open the console on port 3000 and

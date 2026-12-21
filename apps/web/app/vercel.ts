@@ -14,6 +14,7 @@ export function vercelConfig(env: Record<string, string | undefined>) {
   } = env;
   const port = Number(env.PGPORT ?? "5432");
   const disposable = disposableVercelPilot(env, "console");
+  const signup = env.AGENT_BETA_SIGNUP ?? "open";
   if (
     env.VERCEL !== "1" ||
     env.VERCEL_ENV !== "production" ||
@@ -23,7 +24,10 @@ export function vercelConfig(env: Record<string, string | undefined>) {
     (!disposable && publicOrigin(origin) !== origin) ||
     !issuer ||
     (!disposable && publicOrigin(issuer) !== issuer) ||
-    (disposable && !/^[a-f0-9]{64}$/.test(env.AGENT_PILOT_INVITE_HASH ?? "")) ||
+    (disposable && signup !== "open" && signup !== "invite") ||
+    (disposable &&
+      signup === "invite" &&
+      !/^[a-f0-9]{64}$/.test(env.AGENT_PILOT_INVITE_HASH ?? "")) ||
     origin === issuer ||
     !host ||
     !/^[a-zA-Z0-9.-]+$/.test(host) ||
@@ -39,6 +43,7 @@ export function vercelConfig(env: Record<string, string | undefined>) {
     origin,
     issuer,
     disposable,
+    inviteRequired: disposable && signup === "invite",
     database: { host, port, user, database, password },
   };
 }

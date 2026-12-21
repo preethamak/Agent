@@ -8,8 +8,9 @@ import {
   type RegistrationResponseJSON,
   type AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
-import { disposablePilot } from "./platform.server";
-import { validPilotInvite } from "./pilot-invite";
+import { headers } from "next/headers";
+import { inviteRequired, disposablePilot } from "./platform.server";
+import { allowSignupAttempt, validPilotInvite } from "./pilot-invite";
 import { RegistryError } from "@agent/registry";
 import { operators } from "./registry.server";
 import { createPasskeyOptions } from "./passkey-options.server";
@@ -57,19 +58,32 @@ export async function registrationOptions(
   provider?: string,
 ) {
   if (!(await requestAllowed())) throw new Error("Invalid request");
+  if (disposablePilot && transfer)
+    return { error: "Beta accounts cannot import a development workspace." };
+  if (disposablePilot && !inviteRequired) {
+    const requestHeaders = await headers();
+    const network =
+      requestHeaders.get("x-real-ip") ??
+      requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+    if (!allowSignupAttempt(network))
+      return {
+        error:
+          "Too many signup attempts. Please wait one minute and try again.",
+      };
+  }
   const signup = provider ? await readDigest(signupCookie) : null;
   const invited = !!(
-    disposablePilot &&
+    inviteRequired &&
     provider === "google" &&
     signup &&
     configured("google") &&
     (await operators.googleInvitation(signup))?.invited
   );
   if (
-    disposablePilot &&
-    (transfer ||
-      (!invited &&
-        !validPilotInvite(invite, process.env.AGENT_PILOT_INVITE_HASH)))
+    inviteRequired &&
+    !invited &&
+    !validPilotInvite(invite, process.env.AGENT_PILOT_INVITE_HASH)
   )
     return {
       error: "This disposable beta requires a valid operator invitation.",

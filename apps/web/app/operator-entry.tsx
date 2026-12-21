@@ -28,6 +28,7 @@ export function OperatorEntry({
   count,
   expired,
   invitation,
+  beta = false,
   inviteRequired = false,
 }: {
   provider?: string;
@@ -39,6 +40,7 @@ export function OperatorEntry({
   count: number;
   expired: boolean;
   invitation?: { reference: string; invited: boolean };
+  beta?: boolean;
   inviteRequired?: boolean;
 }) {
   const [create, setCreate] = useState(!!provider);
@@ -143,6 +145,16 @@ export function OperatorEntry({
               in grants no permissions.
             </p>
           )}
+          {beta && !inviteRequired && !create && !provider && (
+            <button
+              type="button"
+              className="op-social w-full"
+              onClick={() => mode(true)}
+              disabled={busy}
+            >
+              Create a free account
+            </button>
+          )}
           {expired && !create && (
             <div className="op-note" role="status">
               Your session ended or workspace access changed. Sign in to return
@@ -245,13 +257,15 @@ export function OperatorEntry({
                         />
                       </>
                     )}
-                    <small>
-                      Beta identities are disposable and will not transfer to
-                      the permanent service.
-                    </small>
                   </>
                 )}
-                {count > 0 && !inviteRequired && !provider && (
+                {beta && (
+                  <small>
+                    Beta accounts and agent identities are temporary. They will
+                    not transfer to the permanent service.
+                  </small>
+                )}
+                {count > 0 && !beta && !provider && (
                   <label className="transfer">
                     <input name="transfer" type="checkbox" defaultChecked />
                     Move {count} existing {count === 1 ? "agent" : "agents"} to
@@ -283,34 +297,42 @@ export function OperatorEntry({
               </p>
             </details>
           )}
-          <button
-            disabled={busy}
-            className="op-other"
-            onClick={() =>
-              provider
-                ? window.location.assign(
-                    visit
-                      ? "/console?visit=" + encodeURIComponent(visit)
-                      : developer
-                        ? "/console?setup=website"
-                        : "/console",
-                  )
-                : mode(!create)
-            }
-          >
-            {create ? (
-              <>
-                <ChevronLeft size={15} />
-                Back to sign in
-              </>
-            ) : (
-              "Create operator account"
-            )}
-          </button>
+          {(create || !beta || inviteRequired || provider) && (
+            <button
+              disabled={busy}
+              className="op-other"
+              onClick={() =>
+                provider
+                  ? window.location.assign(
+                      visit
+                        ? "/console?visit=" + encodeURIComponent(visit)
+                        : developer
+                          ? "/console?setup=website"
+                          : "/console",
+                    )
+                  : mode(!create)
+              }
+            >
+              {create ? (
+                <>
+                  <ChevronLeft size={15} />
+                  Back to sign in
+                </>
+              ) : (
+                "Create operator account"
+              )}
+            </button>
+          )}
         </section>
       </main>
       <footer>
-        <span>{inviteRequired ? "Private beta" : "Operator console"}</span>
+        <span>
+          {beta
+            ? inviteRequired
+              ? "Private beta"
+              : "Open beta"
+            : "Operator console"}
+        </span>
         <a href="/get-started">Setup guide</a>
       </footer>
     </div>

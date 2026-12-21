@@ -252,6 +252,13 @@ export function RuntimePanel({
                   {target.sector} controls which accounts and data the agent can
                   access.
                 </p>
+                {visitor && (
+                  <p>
+                    Ask the paired agent to start a fresh visit in its own
+                    browser. Try “Go to {target.sector} and sign in with
+                    Continue with Agent.”
+                  </p>
+                )}
                 <a
                   className="rt-return"
                   href={
@@ -459,7 +466,16 @@ export function RuntimePanel({
                     {visitor && (
                       <p>
                         Check the exact host. Approve only a fingerprint from
-                        your own device.
+                        your own device.{" "}
+                        <a
+                          className="underline"
+                          href="/get-started?path=runtime"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Prepare your connector before requesting a code
+                        </a>
+                        .
                       </p>
                     )}
                   </div>

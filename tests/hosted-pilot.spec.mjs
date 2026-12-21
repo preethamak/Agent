@@ -25,8 +25,8 @@ test("attended disposable hosted website registration", async ({
     throw new Error("Invalid owner-managed client");
   const invite = process.env.AGENT_PILOT_INVITATION;
   const resume = process.env.AGENT_HOSTED_RESUME === "1";
-  if (!resume && !/^[a-f0-9]{64}$/.test(invite ?? ""))
-    throw new Error("Private beta invitation required");
+  if (!resume && invite && !/^[a-f0-9]{64}$/.test(invite))
+    throw new Error("Malformed beta invitation");
   const dir = process.env.AGENT_HOSTED_CHECKPOINT;
   if (!dir || !dir.startsWith("/"))
     throw new Error("Absolute private checkpoint directory required");
@@ -79,10 +79,16 @@ test("attended disposable hosted website registration", async ({
     );
     await operatorPage.goto("https://agent-wine-ten-57.vercel.app/console");
     await operatorPage
-      .getByRole("button", { name: "Create operator account" })
+      .getByRole("button", {
+        name: /^(Create a free account|Create operator account)$/,
+      })
       .click();
     await operatorPage.getByLabel("Display name").fill(label);
-    await operatorPage.getByLabel("Private beta invitation").fill(invite);
+    const field = operatorPage.getByLabel("Private beta invitation");
+    if (await field.isVisible()) {
+      if (!invite) throw new Error("Enrollment is still invite-only");
+      await field.fill(invite);
+    }
     await operatorPage.getByRole("button", { name: "Create passkey" }).click();
     await expect(
       operatorPage.getByRole("heading", { name: "Agents", exact: true }),

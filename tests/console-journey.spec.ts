@@ -71,7 +71,7 @@ test("workspace shows live counts, local setup commands and free usage", async (
 }) => {
   await createOperator(page);
   await expect(page.locator(".scope")).toContainText(
-    /(Private beta|Development) workspace[.]/,
+    /(Beta|Development) workspace[.]/,
   );
   const panel = page.getByRole("region", { name: "Workspace overview" });
   await expect(panel.locator("dd")).toHaveText(["0", "0", "0", "0"]);

@@ -5,6 +5,7 @@ import {
   allowConsole,
   pilotCommand,
   disposablePilot,
+  inviteRequired,
 } from "../platform.server";
 import { operators, websites } from "../registry.server";
 import { canPairWebsite } from "@agent/registry/site-details";
@@ -67,7 +68,7 @@ export default async function AgentsPage({
   const pending = signup ? await operators.pendingProvider(signup) : undefined;
   const provider = available.find((p) => p === pending);
   const invitation =
-    disposablePilot && provider === "google" && signup
+    inviteRequired && provider === "google" && signup
       ? await operators.googleInvitation(signup)
       : undefined;
   const legacy = await readDigest("agent_workspace");
@@ -93,9 +94,12 @@ export default async function AgentsPage({
       }
       choosing={pair === undefined && visit === undefined}
       invitation={invitation}
-      inviteRequired={disposablePilot}
+      inviteRequired={inviteRequired}
+      beta={disposablePilot}
       expired={!!session}
-      count={legacy ? await operators.legacyCount(legacy) : 0}
+      count={
+        !disposablePilot && legacy ? await operators.legacyCount(legacy) : 0
+      }
     />
   );
 }

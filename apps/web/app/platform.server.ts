@@ -5,6 +5,7 @@ import { matchesDeployment, vercelConfig } from "./vercel";
 
 const vercel = process.env.VERCEL === "1" || !!process.env.VERCEL_ENV;
 const config = vercelConfig(process.env);
+export const inviteRequired = config?.inviteRequired === true;
 export const disposablePilot = config?.disposable === true;
 export const workerOrigin = config?.origin;
 export const pilotIssuer = config?.issuer;

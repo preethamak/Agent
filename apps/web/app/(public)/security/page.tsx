@@ -91,7 +91,7 @@ export default function Trust() {
           </p>
         </section>
         <section id="beta">
-          <h2>Private beta limits</h2>
+          <h2>Beta limits</h2>
           <p>
             Use synthetic data on the temporary Vercel pilot. Treat those
             accounts as disposable. Moving to a different issuer and passkey

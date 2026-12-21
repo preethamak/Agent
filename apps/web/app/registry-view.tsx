@@ -382,8 +382,9 @@ export default function RegistryView({
             <EmptyArt />
             <h2>Create your first agent</h2>
             <p>
-              Give your agent a permanent ID. Its identity stays the same when
-              you change models or runtimes.
+              {target?.visitor
+                ? "Name your agent, then select Pair runtime to connect the browser it will use for this website."
+                : "Your agent keeps the same identity across models and paired runtimes."}
             </p>
             <button
               className="primary"
@@ -465,7 +466,7 @@ export default function RegistryView({
         </a>
         <p className="scope">
           Signed in as {context.actor.name} · {context.actor.role}.{" "}
-          {pilotCommand ? "Private beta workspace." : "Development workspace."}
+          {pilotCommand ? "Beta workspace." : "Development workspace."}
         </p>
         {context.actor.role === "owner" && (
           <a href="/websites" className="studio-entry">

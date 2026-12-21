@@ -91,7 +91,7 @@ export function WorkspaceOverview({
         )}
         {panel === "Usage and billing" && (
           <>
-            <h2>{pilot ? "Private beta" : "Development workspace"} · Free</h2>
+            <h2>{pilot ? "Beta" : "Development workspace"} · Free</h2>
             <p>
               This workspace has {agents.length} registered{" "}
               {agents.length === 1 ? "agent" : "agents"}. Paired runtimes

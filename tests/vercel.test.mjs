@@ -65,7 +65,7 @@ test("Requests must reach the exact HTTPS console, even on production aliases", 
   }
 });
 
-test("disposable console requires exact production aliases and an invitation digest", () => {
+test("open beta pins production aliases and supports an explicit invite-only fallback", () => {
   const beta = {
     ...env,
     AGENT_DISPOSABLE_PILOT: "1",
@@ -75,13 +75,24 @@ test("disposable console requires exact production aliases and an invitation dig
     AGENT_PILOT_INVITE_HASH: "a".repeat(64),
   };
   assert.equal(vercelConfig(beta).disposable, true);
+  assert.equal(vercelConfig(beta).inviteRequired, false);
+  assert.equal(
+    vercelConfig({ ...beta, AGENT_PILOT_INVITE_HASH: undefined })
+      .inviteRequired,
+    false,
+  );
+  assert.equal(
+    vercelConfig({ ...beta, AGENT_BETA_SIGNUP: "invite" }).inviteRequired,
+    true,
+  );
   for (const diff of [
     { AGENT_DISPOSABLE_PILOT: undefined },
     { OPERATOR_ORIGIN: "https://other.vercel.app" },
     { PILOT_ISSUER: "https://other.vercel.app" },
     { VERCEL_PROJECT_PRODUCTION_URL: "other.vercel.app" },
-    { AGENT_PILOT_INVITE_HASH: undefined },
-    { AGENT_PILOT_INVITE_HASH: "bad" },
+    { AGENT_BETA_SIGNUP: "invite", AGENT_PILOT_INVITE_HASH: undefined },
+    { AGENT_BETA_SIGNUP: "invite", AGENT_PILOT_INVITE_HASH: "bad" },
+    { AGENT_BETA_SIGNUP: "unknown" },
     { VERCEL_ENV: "preview" },
   ])
     assert.equal(vercelConfig({ ...beta, ...diff }), null);
