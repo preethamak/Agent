@@ -40,8 +40,8 @@ export async function siteFixture(issuer, app) {
     try {
       const url = new URL(req.url, origin);
       if (url.pathname === "/")
-        return res.end('<a href="/start">Continue with Agent</a>');
-      if (url.pathname === "/start") {
+        return res.end('<a href="/auth/agent/start">Continue with Agent</a>');
+      if (url.pathname === "/auth/agent/start") {
         const { transaction, location } = await auth.start();
         const key = randomUUID();
         flows.set(key, transaction);

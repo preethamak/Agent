@@ -1,3 +1,4 @@
+import { findAgentEntry } from "../packages/runtime/entry.mjs";
 // Run from a trusted Agent checkout with a dedicated synthetic Node installation.
 import { chromium } from "@playwright/test";
 import { openRuntime, registeredCallback } from "../packages/runtime/local.mjs";
@@ -29,16 +30,7 @@ export async function verifyWebsite({ id, callback, installation, directory }) {
       tab.setDefaultTimeout(8000);
       try {
         await tab.goto(origin + "/");
-        const link = tab.getByRole("link", {
-          name: "Continue with Agent",
-          exact: true,
-        });
-        if (
-          tab.url() !== origin + "/" ||
-          (await link.count()) !== 1 ||
-          (await link.getAttribute("href")) !== "/auth/agent/start" ||
-          !(await link.isVisible())
-        )
+        if (tab.url() !== origin + "/" || !(await findAgentEntry(tab, origin)))
           return { ...report, status: "check_button" };
         const outcome = await runtime.signIn(tab, id);
         if (outcome === "pending") {

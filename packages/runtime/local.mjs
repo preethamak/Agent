@@ -1,3 +1,4 @@
+import { findAgentEntry } from "./entry.mjs";
 import { developmentCallback, partnerCallback } from "@agent/registry/callback";
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -131,16 +132,10 @@ export async function openRuntime(installation, directory = stateRoot) {
       if (!callback) return "unavailable";
       const origin = new URL(callback).origin;
       if (expected && expected !== origin) return "unavailable";
-      if (
-        !origin ||
-        !["/", "/account", "/login"].some(
-          (path) => page.url() === origin + path,
-        )
-      )
+      const link = await findAgentEntry(page, origin);
+      if (!link)
         throw new Error("Open a supported site in the runtime browser first.");
-      await page
-        .getByRole("link", { name: "Continue with Agent", exact: true })
-        .click();
+      await link.click();
       const target = new URL(page.url());
       if (
         target.origin !== issuer ||
