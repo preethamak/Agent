@@ -9,7 +9,7 @@ import {
 import { operators, websites } from "../registry.server";
 import { canPairWebsite } from "@agent/registry/site-details";
 import { redirect } from "next/navigation";
-import { providers, configured } from "../social";
+import { providers, configured, visitorHost } from "../social";
 import { readDigest, sessionCookie, signupCookie } from "../request.server";
 import RegistryView from "../registry-view";
 import { OperatorEntry } from "../operator-entry";
@@ -86,6 +86,11 @@ export default async function AgentsPage({
               : undefined
       }
       developer={developer}
+      visit={
+        pair === undefined && setup === undefined
+          ? visitorHost(visit)
+          : undefined
+      }
       choosing={pair === undefined && visit === undefined}
       invitation={invitation}
       inviteRequired={disposablePilot}

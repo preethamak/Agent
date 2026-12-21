@@ -106,3 +106,37 @@ for (const name of ["github", "google"])
     invalid = true;
     await assert.rejects(finishSocial(config, base, seed, false, query));
   });
+
+test("visitor review binds provider state to the exact host and rejects URL-shaped input", async () => {
+  const { visitorHost } = await import("../apps/web/app/social.ts");
+  const host = "agent-pilot.abscissa.dev";
+  assert.equal(visitorHost(host), host);
+  for (const v of [
+    null,
+    [host],
+    "https://" + host,
+    host + "/path",
+    host + "?next=other",
+    "untrusted.localhost",
+    host + "@other.dev",
+  ])
+    assert.equal(visitorHost(v), undefined);
+  for (const name of ["github", "google"]) {
+    const config = { name, id: "fixture", secret: "fixture" };
+    const url = await beginSocial(config, base, seed, host);
+    assert.equal(
+      url.searchParams.get("redirect_uri"),
+      base + "/console/auth/" + name + "/callback",
+    );
+    assert.equal(url.href.includes(host), false);
+    const query = new URLSearchParams({
+      state: url.searchParams.get("state"),
+      code: "fixture",
+    });
+    for (const wrong of [true, false, "other.example.org"])
+      await assert.rejects(
+        finishSocial(config, base, seed, wrong, query),
+        /Invalid callback/,
+      );
+  }
+});

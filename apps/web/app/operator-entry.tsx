@@ -24,6 +24,7 @@ export function OperatorEntry({
   failed,
   developer,
   choosing,
+  visit,
   count,
   expired,
   invitation,
@@ -34,6 +35,7 @@ export function OperatorEntry({
   failed?: "expired" | "cancelled" | "failed";
   developer: boolean;
   choosing: boolean;
+  visit?: string;
   count: number;
   expired: boolean;
   invitation?: { reference: string; invited: boolean };
@@ -135,6 +137,12 @@ export function OperatorEntry({
                 ? "Your passkey opens the console. Each agent gets its own identity."
                 : "Use your passkey to manage your agents and workspace members."}
           </p>
+          {visit && (
+            <p className="op-note">
+              After sign-in, review access to <strong>{visit}</strong>. Signing
+              in grants no permissions.
+            </p>
+          )}
           {expired && !create && (
             <div className="op-note" role="status">
               Your session ended or workspace access changed. Sign in to return
@@ -158,7 +166,7 @@ export function OperatorEntry({
             </div>
           )}
           {!create &&
-            choosing &&
+            (choosing || visit) &&
             available.map((name) => (
               <a
                 className="op-social"
@@ -167,7 +175,11 @@ export function OperatorEntry({
                   "/console/auth/" +
                   name +
                   "/start" +
-                  (developer ? "?setup=website" : "")
+                  (visit
+                    ? "?visit=" + encodeURIComponent(visit)
+                    : developer
+                      ? "?setup=website"
+                      : "")
                 }
               >
                 Continue with {name === "google" ? "Google" : "GitHub"}
@@ -277,7 +289,11 @@ export function OperatorEntry({
             onClick={() =>
               provider
                 ? window.location.assign(
-                    developer ? "/console?setup=website" : "/console",
+                    visit
+                      ? "/console?visit=" + encodeURIComponent(visit)
+                      : developer
+                        ? "/console?setup=website"
+                        : "/console",
                   )
                 : mode(!create)
             }

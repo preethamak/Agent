@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { allowConsole } from "../../../../platform.server";
-import { configured, beginSocial, finishSocial } from "../../../../social";
+import {
+  configured,
+  beginSocial,
+  finishSocial,
+  visitorHost,
+} from "../../../../social";
 import { operators } from "../../../../registry.server";
 import {
   readDigest,
@@ -39,16 +44,31 @@ export async function GET(
   )
     return back("/console");
   let website = false;
+  let visit: string | undefined;
+  const context = () =>
+    visit
+      ? "&visit=" + encodeURIComponent(visit)
+      : website
+        ? "&setup=website"
+        : "";
   const failure = (reason: "failed" | "expired" | "cancelled") =>
-    back("/console?auth=" + reason + (website ? "&setup=website" : ""));
+    back("/console?auth=" + reason + context());
   try {
     if (step === "start") {
       if (request.headers.get("sec-fetch-site") !== "same-origin")
         return back("/console?auth=failed");
       const seed = token();
       website = query.get("setup") === "website";
-      const url = await beginSocial(config, origin, seed, website);
-      await setCookie(flowCookie, seed + (website ? "w" : "a"), 300);
+      if (query.has("visit")) {
+        visit = visitorHost(query.get("visit"));
+        if (!visit || query.size !== 1) return back("/console?auth=failed");
+      }
+      const url = await beginSocial(config, origin, seed, visit ?? website);
+      await setCookie(
+        flowCookie,
+        seed + (visit ? "v" + visit : website ? "w" : "a"),
+        300,
+      );
       await setCookie(signupCookie, "", 0);
       const response = NextResponse.redirect(url, 303);
       response.headers.set("Cache-Control", "private, no-store");
@@ -56,14 +76,17 @@ export async function GET(
     }
     const flow = (await cookies()).get(flowCookie)?.value;
     await setCookie(flowCookie, "", 0);
-    if (!flow || !/^([a-f0-9]{64})[wa]$/.test(flow)) return failure("expired");
-    website = flow.endsWith("w");
+    if (!flow || !/^[a-f0-9]{64}/.test(flow)) return failure("expired");
+    const intent = flow.slice(64);
+    if (intent.startsWith("v")) visit = visitorHost(intent.slice(1));
+    if (!visit && intent !== "w" && intent !== "a") return failure("expired");
+    website = intent === "w";
     if (query.get("error") === "access_denied") return failure("cancelled");
     const subject = await finishSocial(
       config,
       origin,
-      flow.slice(0, -1),
-      website,
+      flow.slice(0, 64),
+      visit ?? website,
       query,
     );
     const session = token(),
@@ -76,10 +99,16 @@ export async function GET(
     );
     if (result === "signed_in") {
       await setCookie(sessionCookie, session, 12 * 3600);
-      return back(website ? "/websites" : "/console");
+      return back(
+        visit
+          ? "/console?visit=" + encodeURIComponent(visit)
+          : website
+            ? "/websites"
+            : "/console",
+      );
     }
     await setCookie(signupCookie, signup, 300);
-    return back("/console?auth=enroll" + (website ? "&setup=website" : ""));
+    return back("/console?auth=enroll" + context());
   } catch {
     return failure("failed");
   }

@@ -1,3 +1,4 @@
+import { partnerCallback } from "@agent/registry/callback";
 import * as oidc from "openid-client";
 import { createHash } from "node:crypto";
 export const providers = ["google", "github"] as const;
@@ -14,16 +15,29 @@ export function configured(
   return { name: name as Provider, id, secret };
 }
 type Config = NonNullable<ReturnType<typeof configured>>;
-function options(config: Config, base: string, seed: string, website: boolean) {
+function options(
+  config: Config,
+  base: string,
+  seed: string,
+  website: boolean | string,
+) {
   if (!/^[a-f0-9]{64}$/.test(seed)) throw new Error("Expired sign-in");
   const google = config.name === "google";
   const callback = base + "/console/auth/" + config.name + "/callback";
   const hash = (label: string) =>
     createHash("sha256")
       .update(
-        [label, callback, config.id, website ? "website" : "agent", seed].join(
-          "|",
-        ),
+        [
+          label,
+          callback,
+          config.id,
+          typeof website === "string"
+            ? "visit:" + website
+            : website
+              ? "website"
+              : "agent",
+          seed,
+        ].join("|"),
       )
       .digest("base64url");
   const client = new oidc.Configuration(
@@ -60,7 +74,7 @@ export async function beginSocial(
   config: Config,
   base: string,
   seed: string,
-  website: boolean,
+  website: boolean | string,
 ) {
   const { client, google, callback, nonce, state, verifier } = options(
     config,
@@ -83,7 +97,7 @@ export async function finishSocial(
   config: Config,
   base: string,
   seed: string,
-  website: boolean,
+  website: boolean | string,
   query: URLSearchParams,
 ) {
   const { client, google, callback, nonce, state, verifier } = options(
@@ -127,4 +141,10 @@ export async function finishSocial(
   const { id } = (await user.json()) as { id: number };
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Invalid identity");
   return String(id);
+}
+
+// A visit is a bare partner hostname, never an external return URL.
+export function visitorHost(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  return partnerCallback("https://" + value + "/auth/agent/callback")?.sector;
 }

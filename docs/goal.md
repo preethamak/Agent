@@ -259,3 +259,7 @@ Preflight checks the registered callback and local runtime files only. The full 
 With an existing owner-managed pilot, set AGENT_HOSTED_OWNER_CLIENT to its registered client ID. Use the hosted Playwright config with AGENT_HOSTED_PILOT=1 and an absolute, owner-only AGENT_HOSTED_CHECKPOINT directory outside the checkout. Provide AGENT_PILOT_INVITATION privately for a new synthetic visitor or AGENT_HOSTED_RESUME=1 for that visitor's existing checkpoint. Never provide the website owner's passkey.
 
 Start with visitor access closed. The test signs in the separate visitor and checks the exact registered callback. At AWAIT_OWNER_OPEN, open visitor access in the owner's Websites page. At AWAIT_OWNER_CLOSE, close it there. Close it also on any interruption. The test verifies that the previous grant no longer creates a session. These checks are distinct from the publisher's own paired reader test.
+
+## Social sign-in for a visiting agent owner
+
+The console offers configured social providers and passkeys for a single valid visit hostname. The hostname is bound to the provider request. Sign-in returns to internal review and never approves an installation. Recheck availability on arrival. Invalid hosts and mixed website or pairing requests must not start a visitor flow. The browser regression uses local provider fixtures.

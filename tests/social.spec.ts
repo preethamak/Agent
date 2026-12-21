@@ -65,3 +65,53 @@ test("Social entry follows runtime configuration and keeps passkey fallback", as
     ),
   ).toBe(true);
 });
+
+test("visitor social sign-in preserves only a valid host through cancellation and retry", async ({
+  page,
+}) => {
+  const host = "agent-pilot.abscissa.dev";
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const provider of ["Google", "GitHub"]) {
+    const slug = provider.toLowerCase();
+    const enabled =
+      process.env.AGENT_SOCIAL_LOGIN === "1" &&
+      process.env["AGENT_" + slug.toUpperCase() + "_CLIENT_ID"] ===
+        "local-fixture";
+    const link = page.getByRole("link", { name: "Continue with " + provider });
+    await page.goto("/console?visit=" + host);
+    await expect(
+      page.getByRole("button", { name: "Sign in with passkey" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Signing in grants no permissions.", { exact: false }),
+    ).toBeVisible();
+    if (!enabled) {
+      await expect(link).toHaveCount(0);
+      continue;
+    }
+    const start = "/console/auth/" + slug + "/start?visit=" + host;
+    await expect(link).toHaveAttribute("href", start);
+    const get = (url: string) =>
+      page.request.get(url, {
+        headers: { "Sec-Fetch-Site": "same-origin" },
+        maxRedirects: 0,
+      });
+    for (const suffix of [
+      "&setup=website",
+      "&visit=other.example.org",
+      "%2Fpath",
+    ]) {
+      const invalid = await get(start + suffix);
+      expect(new URL(invalid.headers().location).pathname).toBe("/console");
+    }
+    expect((await get(start)).status()).toBe(303);
+    await page.goto("/console/auth/" + slug + "/callback?error=access_denied");
+    expect(new URL(page.url()).searchParams.get("visit")).toBe(host);
+    await expect(link).toHaveAttribute("href", start);
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Sign-in cancelled",
+    );
+    await page.goto("/console?visit=" + host + "&pair=other");
+    await expect(link).toHaveCount(0);
+  }
+});
