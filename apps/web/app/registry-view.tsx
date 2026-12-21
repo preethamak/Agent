@@ -465,15 +465,14 @@ export default function RegistryView({
         </a>
         <p className="scope">
           Signed in as {context.actor.name} · {context.actor.role}.{" "}
-          {pilotCommand ? "Private beta" : "Development"}
-          workspace.
+          {pilotCommand ? "Private beta workspace." : "Development workspace."}
         </p>
         {context.actor.role === "owner" && (
           <a href="/websites" className="studio-entry">
             <Code2 size={20} />
             <div>
               <strong>Websites</strong>
-              <p>Register a development site or manage its sign-in settings.</p>
+              <p>Register a website or manage its sign-in settings.</p>
             </div>
             <span className="ml-auto">
               Manage websites <ArrowUpRight size={15} />
