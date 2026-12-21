@@ -253,3 +253,9 @@ node scripts/check-abscissa-reader.mjs --run
 ```
 
 Preflight checks the registered callback and local runtime files only. The full test requires an empty reading list. It saves a public report, signs out, checks that the workspace redirects to the account page, and uses a fresh mobile browser context to remove the same report and sign out. If a run stops after saving, inspect the disposable reader’s list before retrying. Never run against production. A paired dashboard status alone does not establish a successful callback.
+
+## Attended independent visitor check
+
+With an existing owner-managed pilot, set AGENT_HOSTED_OWNER_CLIENT to its registered client ID. Use the hosted Playwright config with AGENT_HOSTED_PILOT=1 and an absolute, owner-only AGENT_HOSTED_CHECKPOINT directory outside the checkout. Provide AGENT_PILOT_INVITATION privately for a new synthetic visitor or AGENT_HOSTED_RESUME=1 for that visitor's existing checkpoint. Never provide the website owner's passkey.
+
+Start with visitor access closed. The test signs in the separate visitor and checks the exact registered callback. At AWAIT_OWNER_OPEN, open visitor access in the owner's Websites page. At AWAIT_OWNER_CLOSE, close it there. Close it also on any interruption. The test verifies that the previous grant no longer creates a session. These checks are distinct from the publisher's own paired reader test.

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { approveReader } from "./pair-website.mjs";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdir, writeFile, access, readFile } from "node:fs/promises";
+import { mkdir, writeFile, access, readFile, lstat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { bindingBytes } from "../packages/identity/site-key.ts";
@@ -15,6 +15,14 @@ test("attended disposable hosted website registration", async ({
     process.env.AGENT_HOSTED_PILOT !== "1",
     "Explicit hosted opt-in required",
   );
+  // A real website owner controls visitor access in a different browser.
+  // This mode never enrolls or restores the publisher or touches its domain.
+  const externalId = process.env.AGENT_HOSTED_OWNER_CLIENT;
+  if (
+    externalId !== undefined &&
+    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(externalId)
+  )
+    throw new Error("Invalid owner-managed client");
   const invite = process.env.AGENT_PILOT_INVITATION;
   const resume = process.env.AGENT_HOSTED_RESUME === "1";
   if (!resume && !/^[a-f0-9]{64}$/.test(invite ?? ""))
@@ -23,6 +31,22 @@ test("attended disposable hosted website registration", async ({
   if (!dir || !dir.startsWith("/"))
     throw new Error("Absolute private checkpoint directory required");
   await mkdir(dir, { recursive: true, mode: 0o700 });
+  const folder = await lstat(dir);
+  if (
+    !folder.isDirectory() ||
+    folder.mode & 0o077 ||
+    folder.uid !== process.getuid()
+  )
+    throw new Error("Use an owner-only checkpoint directory");
+  if (externalId && !resume) {
+    const prior = await lstat(join(dir, "visitor-passkey.json")).catch(
+      (error) => {
+        if (error.code !== "ENOENT") throw error;
+        return null;
+      },
+    );
+    if (prior) throw new Error("Existing visitor checkpoint. Use resume mode.");
+  }
   const callback = "https://agent-pilot.abscissa.dev/auth/agent/callback";
   const button = (name) => page.getByRole("button", { name, exact: true });
   const line = (name) =>
@@ -115,7 +139,9 @@ test("attended disposable hosted website registration", async ({
     }
   };
   let id;
-  if (resume) {
+  if (externalId) {
+    id = externalId;
+  } else if (resume) {
     await restoreOperator(page, "publisher-passkey.json");
     id = JSON.parse(await readFile(join(dir, "challenge.json"), "utf8")).id;
   } else {
@@ -184,34 +210,36 @@ test("attended disposable hosted website registration", async ({
     });
     console.log("HOSTED_WEBSITE_REGISTERED");
   }
-  // This stage deliberately waits for the isolated site's deployment, not production.
-  await expect
-    .poll(
-      async () => {
-        try {
-          await access(join(dir, "site-ready"));
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      { timeout: 600000, intervals: [3000] },
-    )
-    .toBe(true);
+  if (!externalId) {
+    // This stage deliberately waits for the isolated site's deployment, not production.
+    await expect
+      .poll(
+        async () => {
+          try {
+            await access(join(dir, "site-ready"));
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        { timeout: 600000, intervals: [3000] },
+      )
+      .toBe(true);
+  }
   const pilot = await request.get("https://agent-pilot.abscissa.dev/");
   expect(pilot.ok()).toBeTruthy();
-  await page.goto("/websites");
-  if (await button("Open visitor access").isVisible())
-    await button("Open visitor access").click();
-  await expect(button("Close visitor access")).toBeVisible();
+  if (!externalId) {
+    await page.goto("/websites");
+    if (await button("Open visitor access").isVisible())
+      await button("Open visitor access").click();
+    await expect(button("Close visitor access")).toBeVisible();
+  }
   const host = "agent-pilot.abscissa.dev";
   const visitorContext = await browser.newContext({
     baseURL: "https://agent-wine-ten-57.vercel.app",
   });
   const visitor = await visitorContext.newPage();
   const vb = (name) => visitor.getByRole("button", { name, exact: true });
-  const listing = await visitor.request.get("/api/visitors?host=" + host);
-  expect(await listing.json()).toEqual({ id, host });
   if (resume) await restoreOperator(visitor, "visitor-passkey.json");
   else
     await registerOperator(
@@ -220,6 +248,30 @@ test("attended disposable hosted website registration", async ({
       "visitor-passkey.json",
     );
   console.log("VISITOR_OPERATOR_READY");
+  if (externalId) {
+    const initial = await visitor.request.get("/api/visitors?host=" + host);
+    expect(initial.status()).toBe(404);
+    // Only open public discovery after the independent visitor is ready.
+    const registered = await visitor.request.get(
+      "https://agent-issuer.vercel.app/development/clients/" + externalId,
+    );
+    expect(registered.ok()).toBeTruthy();
+    expect(await registered.json()).toMatchObject({ id: externalId, callback });
+    console.log("AWAIT_OWNER_OPEN");
+    await expect
+      .poll(
+        async () => {
+          const response = await visitor.request.get(
+            "/api/visitors?host=" + host,
+          );
+          return response.status();
+        },
+        { timeout: 180000, intervals: [5000] },
+      )
+      .toBe(200);
+  }
+  const listing = await visitor.request.get("/api/visitors?host=" + host);
+  expect(await listing.json()).toEqual({ id, host });
   await visitor.goto("/console?visit=" + host);
   await expect(
     visitor.getByRole("heading", { name: "Choose an agent" }),
@@ -260,10 +312,10 @@ test("attended disposable hosted website registration", async ({
   const first = await visit();
   expect(first.status).toBe("signed_in");
   await expect(first.tab.getByRole("status")).toHaveText("0 saved");
-  await first.tab
-    .getByRole("button", { name: /^Save / })
-    .first()
-    .click();
+  const save = first.tab.getByRole("button", { name: /^Save / }).first();
+  const label = await save.getAttribute("aria-label");
+  expect(label).toMatch(/^Save .+/);
+  await save.click();
   await expect(first.tab.getByRole("status")).toHaveText("1 saved");
   await first.tab.getByRole("button", { name: "Sign out" }).click();
   await first.ctx.close();
@@ -271,15 +323,32 @@ test("attended disposable hosted website registration", async ({
   expect(returned.status).toBe("signed_in");
   await expect(returned.tab.getByRole("status")).toHaveText("1 saved");
   await returned.tab
-    .getByRole("button", { name: /^Remove / })
-    .first()
+    .getByRole("button", {
+      name: label.replace(/^Save /, "Remove "),
+      exact: true,
+    })
     .click();
   await expect(returned.tab.getByRole("status")).toHaveText("0 saved");
   await returned.tab.getByRole("button", { name: "Sign out" }).click();
   await returned.ctx.close();
-  await page.reload();
-  await button("Close visitor access").click();
-  await expect(button("Open visitor access")).toBeVisible();
+  if (externalId) {
+    console.log("AWAIT_OWNER_CLOSE");
+    await expect
+      .poll(
+        async () => {
+          const response = await visitor.request.get(
+            "/api/visitors?host=" + host,
+          );
+          return response.status();
+        },
+        { timeout: 180000, intervals: [5000] },
+      )
+      .toBe(404);
+  } else {
+    await page.reload();
+    await button("Close visitor access").click();
+    await expect(button("Open visitor access")).toBeVisible();
+  }
   expect(
     (await visitor.request.get("/api/visitors?host=" + host)).status(),
   ).toBe(404);
@@ -287,6 +356,8 @@ test("attended disposable hosted website registration", async ({
   const deniedPage = await deniedContext.newPage();
   await deniedPage.goto("https://" + host + "/");
   expect(await guest.runtime.signIn(deniedPage, id)).toBe("denied");
+  await deniedPage.goto("https://" + host + "/workspace");
+  await expect(deniedPage).toHaveURL("https://" + host + "/account");
   await deniedContext.close();
   await visitorContext.close();
   console.log("HOSTED_AUTH_RETURN_REVOCATION_PASSED");
