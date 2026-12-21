@@ -187,6 +187,13 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
     console.log("Visitor · Open listing");
     await button("Open visitor access").click();
     await expect(button("Close visitor access")).toBeVisible();
+    await page.goto(review);
+    await expect(page).toHaveURL("https://localhost:3210/console?pair=" + id);
+    await expect(
+      page.getByRole("link", { name: "Back to website" }),
+    ).toBeVisible();
+    await page.goto("/websites");
+    await expect(button("Close visitor access")).toBeVisible();
     const listing = await visitor.request.get(lookup);
     expect(listing.headers()["cache-control"]).toContain("no-store");
     expect(await listing.json()).toEqual({ id, host });

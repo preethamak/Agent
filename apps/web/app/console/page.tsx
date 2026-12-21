@@ -41,6 +41,20 @@ export default async function AgentsPage({
       if (actor.role !== "owner" || pair !== undefined) redirect("/console");
       const listing = await websites.discover(visit, workspaceId);
       if (listing) target = { ...listing, visitor: listing.version };
+      else if (visitorHost(visit)) {
+        // Discovery excludes the publisher. Use its authenticated site list
+        // and normal owner route, never a visitor grant for its own host.
+        const owned = await websites.manage(session, workspaceId, {
+          action: "list",
+        });
+        const site = owned.find(
+          (s) =>
+            s.environment === "partner" &&
+            s.sector === visit &&
+            canPairWebsite(s),
+        );
+        if (site) redirect("/console?pair=" + site.id);
+      }
     } else if (pair !== undefined) {
       if (actor.role !== "owner") redirect("/console");
       const sites = await websites.manage(session, workspaceId, {
