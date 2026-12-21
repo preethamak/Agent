@@ -21,13 +21,69 @@ export async function developmentClient(registry, id) {
   };
 }
 
-export function waitingPage(redirect, payload, issuer) {
+// Only the pinned console in the window we opened can return a proof.
+// Keep the challenge out of URLs, history and referrers.
+function browserBridge() {
+  const link = document.querySelector("a.setup");
+  const origin = new URL(link.href).origin;
+  const payload = document.querySelector("output").textContent;
+  const status = document.querySelector("#status");
+  let popup;
+  const button = document.querySelector("#browser");
+  button.onclick = () => {
+    popup = window.open(link.href, "_blank", "popup,width=520,height=740");
+    status.textContent = popup
+      ? "Approve in the Agent ID window, then return here."
+      : "Allow pop-ups and try again.";
+  };
+  window.addEventListener("message", (event) => {
+    if (!popup || event.source !== popup || event.origin !== origin) return;
+    if (event.data === "agent-ready-v1") {
+      popup.postMessage({ type: "agent-request-v1", payload }, origin);
+      return;
+    }
+    if (event.data === "agent-cancel-v1") {
+      popup = null;
+      status.textContent = "Cancelled. No sign-in was completed.";
+      return;
+    }
+    const { type, installation, signature } = event.data || {};
+    if (
+      type !== "agent-proof-v1" ||
+      !/^[a-f0-9-]{36}$/.test(installation) ||
+      !/^[A-Za-z0-9_-]{86}$/.test(signature)
+    )
+      return;
+    popup = null;
+    const form = document.createElement("form");
+    form.method = "post";
+    const input = document.createElement("input");
+    input.name = "proof";
+    input.value = JSON.stringify({ installation, signature });
+    input.type = "hidden";
+    form.append(input);
+    document.body.append(form);
+    form.submit();
+  });
+  setTimeout(() => {
+    button.disabled = true;
+    status.textContent =
+      "This request expired. Return to the website and start a new sign-in.";
+  }, 60000);
+}
+
+export function waitingPage(redirect, payload, issuer, nonce) {
   const destination = new URL(redirect);
+  const consoleOrigin =
+    issuer === "https://agent-issuer.vercel.app"
+      ? "https://agent-wine-ten-57.vercel.app"
+      : issuer === "https://127.0.0.1:4310"
+        ? "https://localhost:3210"
+        : null;
   const setup =
-    issuer === "https://agent-issuer.vercel.app" &&
-    destination.protocol === "https:" &&
-    !destination.port
-      ? "https://agent-wine-ten-57.vercel.app/console?visit=" +
+    consoleOrigin && destination.protocol === "https:" && !destination.port
+      ? consoleOrigin +
+        "/console?visit=" +
         encodeURIComponent(destination.hostname)
       : null;
   return `<!doctype html>
@@ -45,25 +101,27 @@ export function waitingPage(redirect, payload, issuer) {
     section { padding:18px 0; margin:22px 0 0; border-block:1px solid #dcdce0 }
     section p { margin:6px 0; font-size:15px }
     .setup { color:white; background:#25232e; border-radius:8px; padding:10px 16px; text-decoration:none }
-    a:focus-visible { outline:3px solid #6850da; outline-offset:4px }
+    button:focus-visible,a:focus-visible { outline:3px solid #6850da; outline-offset:4px }
   </style>
 </head><body>
   <main>
     <strong><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/></svg>Continue with Agent</strong>
-    <h1>Waiting for your agent</h1>
-    <p>An approved agent needs to confirm this sign-in to <b>${destination.host}</b> within 60 seconds.</p>
+    <h1>${setup && nonce ? "Sign in to " + destination.hostname : "Waiting for your agent"}</h1>
+    <p>${setup && nonce ? "Use your Agent ID account to continue as an agent. Approve within 60 seconds." : "An approved agent needs to confirm this sign-in to <b>" + destination.host + "</b> within 60 seconds."}</p>
+    ${setup && nonce ? '<button class="setup" style="cursor:pointer;font:inherit;border:0" id="browser">Continue in this browser</button><p id="status" role="status">Choose an agent and approve access. No installation required.</p>' : ""}
     <section>
-      <strong>Opened this page yourself?</strong>
+      <strong>Using a paired connector?</strong>
       <p>Your agent signs in from its own browser. If you’ve already paired it, ask it to start a fresh visit to ${destination.hostname}.</p>
       ${
         setup
-          ? `<p>First visit? Create a free account with a passkey, then review the website and pair your agent. Setup does not expire with this sign-in request.</p>
-      <a class="setup" rel="noreferrer" href="${setup}">Set up your agent</a>`
+          ? `<p>For unattended access, connect your runtime separately.</p>
+      <a class="setup" style="background:none;color:#1c412e;padding:0;text-decoration:underline" rel="noreferrer" href="${setup}">Set up your agent</a>`
           : ""
       }
     </section>
     <a href="${destination.origin}/">Return to ${destination.hostname}</a>
     <output hidden>${payload}</output>
+    ${setup && nonce ? `<script nonce="${nonce}">(${browserBridge.toString()})()</script>` : ""}
   </main>
 </body></html>`;
 }
@@ -209,7 +267,7 @@ export function issuerHandler(
     }
     if (!req.url.startsWith("/confirm/")) return serve(req, res);
     res.setHeader("Cache-Control", "no-store");
-    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Referrer-Policy", "same-origin");
     try {
       const { uid, params, prompt } = await op.interactionDetails(req, res);
       const app = clients.find((c) => c.client_id === params.client_id);
@@ -236,14 +294,26 @@ export function issuerHandler(
           "base64url",
         );
         await approvals.remember(uid, { payload, expires: challenge.expires });
+        const nonce = randomBytes(18).toString("base64");
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader(
           "Content-Security-Policy",
-          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'",
+          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'nonce-" +
+            nonce +
+            "'",
         );
-        return res.end(waitingPage(params.redirect_uri, payload, issuer));
+        return res.end(
+          waitingPage(params.redirect_uri, payload, issuer, nonce),
+        );
       }
       if (req.method !== "POST") return refuse();
+      if (
+        req.headers["content-type"]?.startsWith(
+          "application/x-www-form-urlencoded",
+        )
+      ) {
+        if (req.headers.origin !== issuer) return refuse();
+      }
       const item = await approvals.take(uid);
       if (!item || item.expires <= Date.now()) return refuse();
       let body = "";
@@ -251,7 +321,13 @@ export function issuerHandler(
         body += part;
         if (body.length > 2048) return refuse();
       }
-      const { installation, signature } = JSON.parse(body);
+      const { installation, signature } = JSON.parse(
+        req.headers["content-type"]?.startsWith(
+          "application/x-www-form-urlencoded",
+        )
+          ? new URLSearchParams(body).get("proof")
+          : body,
+      );
       const entry = await registry.installation(installation, params.client_id);
       if (
         !entry ||

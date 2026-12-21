@@ -125,3 +125,65 @@ test("new owner can connect an independent agent from Abscissa without an invita
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
+  test.skip(
+    process.env.AGENT_BROWSER_LIVE !== "1",
+    "Opt in to create a disposable hosted account",
+  );
+  test.setTimeout(160000);
+  const origin = "https://abscissa.dev";
+  const consoleOrigin = "https://agent-wine-ten-57.vercel.app";
+  const btn = (p, name) => p.getByRole("button", { name, exact: true });
+  for (const first of [true, false]) {
+    await page.goto(origin + "/account");
+    await page
+      .getByRole("link", { name: "Continue with Agent", exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      /^https:\/\/agent-issuer\.vercel\.app\/confirm\//,
+    );
+    const popup = page.waitForEvent("popup");
+    await btn(page, "Continue in this browser").click();
+    const panel = await popup;
+    await expect(panel).toHaveURL(
+      consoleOrigin + "/console?visit=abscissa.dev",
+    );
+    if (first) {
+      await addTestPasskey(panel);
+      await btn(panel, "Create a free account").click();
+      await panel.getByLabel("Display name").fill("Browser QA");
+      await btn(panel, "Create passkey").click();
+    }
+    await expect(
+      panel.getByRole("heading", { name: "Sign in to abscissa.dev" }),
+    ).toBeVisible({ timeout: 25000 });
+    await btn(panel, "Approve and continue").click();
+    await expect(page).toHaveURL(origin + "/workspace", { timeout: 25000 });
+    const ws = page.locator('[data-agent-session="active"]');
+    expect(
+      Boolean(
+        (await (await page.request.get(origin + "/api/auth/session")).json())
+          .user,
+      ),
+    ).toBe(false);
+    const count = ws.getByRole("status");
+    await expect(count).toHaveText(first ? "0 saved" : "1 saved");
+    await ws
+      .getByRole("button", {
+        name: first ? /^Save .*Nx Console/i : /^Remove .*Nx Console/i,
+      })
+      .click();
+    await expect(count).toHaveText(first ? "1 saved" : "0 saved");
+    await btn(ws, "Sign out").click();
+    await expect(page).toHaveURL(origin + "/");
+    console.log(first ? "BROWSER_SAVED" : "BROWSER_RETURNED");
+  }
+  await page.goto(consoleOrigin + "/console");
+  await btn(page, "1 runtime for My agent").click();
+  await btn(page, "Revoke Browser sign-in").click();
+  await btn(page, "Confirm revocation").click();
+  await expect(
+    page.getByText("Runtime revoked.", { exact: true }),
+  ).toBeVisible();
+});

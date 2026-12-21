@@ -28,3 +28,19 @@ test("manual setup shares only the registered host and preserves runtime confirm
     /agent-wine/,
   );
 });
+
+test("only a pinned HTTPS console receives the browser consent option", () => {
+  const cb = "https://abscissa.dev/auth/agent/callback";
+  const hosted = waitingPage(
+    cb,
+    "test",
+    "https://agent-issuer.vercel.app",
+    "abc",
+  );
+  assert.match(hosted, /Continue in this browser/);
+  assert.match(hosted, /<script nonce="abc">/);
+  assert.doesNotMatch(
+    waitingPage(cb, "test", "https://example.com", "abc"),
+    /<script|Continue in this browser/,
+  );
+});

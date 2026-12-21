@@ -1,4 +1,5 @@
 "use client";
+import { BrowserConsent, useBrowserRequest } from "./browser-consent";
 import { WorkspaceOverview } from "./workspace-overview";
 import { RuntimePanel } from "./runtime-panel";
 import { useRouter } from "next/navigation";
@@ -248,6 +249,16 @@ export default function RegistryView({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [message, setMessage] = useState("");
+  const request = useBrowserRequest(target);
+  if (request && target)
+    return (
+      <BrowserConsent
+        target={target}
+        agents={agents}
+        request={request}
+        workspace={context.workspaceId}
+      />
+    );
   const visible = agents.filter(
     (a) =>
       (filter === "all" || a.enabled === (filter === "active")) &&

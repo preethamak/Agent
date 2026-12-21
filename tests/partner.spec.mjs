@@ -211,6 +211,76 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
         expect(await call("agent_status")).toEqual({ status: "idle" });
       });
     }
+    // Independent owner, no CLI, key file, or pre-created agent.
+    const human = await browser.newPage({ baseURL: "https://localhost:3210" });
+    await createOperator(human, "Browser visitor");
+    for (const step of ["cancel", "first", "return"]) {
+      await human.goto(website.origin);
+      await human.getByRole("link", { name: "Continue with Agent" }).click();
+      const pop = human.waitForEvent("popup", { timeout: 10000 });
+      await human
+        .getByRole("button", { name: "Continue in this browser" })
+        .click();
+      const approval = await pop;
+      await expect(
+        approval.getByRole("heading", { name: "Sign in to " + host }),
+      ).toBeVisible({ timeout: 15000 });
+      if (step === "cancel") {
+        await approval
+          .getByRole("button", { name: "Cancel", exact: true })
+          .press("Enter")
+          .catch((e) => {
+            if (!approval.isClosed()) throw e;
+          });
+        await expect(
+          human.getByRole("status").filter({ hasText: "Cancelled" }),
+        ).toBeVisible();
+        continue;
+      }
+      if (step === "first")
+        await expect(approval.getByText(/Approving creates/)).toBeVisible();
+      else
+        await expect(approval.getByRole("combobox")).toContainText("My agent");
+      await approval
+        .getByRole("button", { name: "Approve and continue" })
+        .press("Enter")
+        .catch((e) => {
+          if (!approval.isClosed()) throw e;
+        });
+      await expect(
+        human.getByText("Saved revisions: " + (step === "first" ? 0 : 1)),
+      ).toBeVisible({ timeout: 18000 });
+      if (step === "first")
+        await human.getByRole("button", { name: "Save revision" }).click();
+      await expect(human.getByText("Saved revisions: 1")).toBeVisible();
+      await human.getByRole("button", { name: "Sign out" }).click();
+    }
+    await human.goto("/console");
+    await expect(
+      human.getByRole("row").filter({ hasText: "My agent" }),
+    ).toHaveCount(1);
+    const accountButton = (name) =>
+      human.getByRole("button", { name, exact: true });
+    await accountButton("1 runtime for My agent").click();
+    await accountButton("Revoke Browser sign-in").click();
+    await accountButton("Confirm revocation").click();
+    await expect(
+      human.getByText("Runtime revoked.", { exact: true }),
+    ).toBeVisible();
+    await human.goto(website.origin);
+    await human.getByRole("link", { name: "Continue with Agent" }).click();
+    const retry = human.waitForEvent("popup");
+    await accountButton("Continue in this browser").click();
+    const removed = await retry;
+    await removed.getByRole("button", { name: "Approve and continue" }).click();
+    await expect(
+      removed.getByText(/browser’s access was revoked/),
+    ).toBeVisible();
+    await removed.close();
+    await human.close();
+    console.log(
+      "Browser consent · cancel, create, sign, save and return passed",
+    );
     console.log("Visitor · Review host");
     await visitor.goto(review);
     await expect(

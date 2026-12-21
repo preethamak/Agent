@@ -23,3 +23,40 @@ export async function manageRuntime(
     };
   }
 }
+
+// Verify possession and approve exactly the key just proven. The registry
+// rechecks workspace ownership, pending request and site access under lock.
+export async function proveBrowser(
+  workspace: string,
+  agent: string,
+  id: string,
+  pem: string,
+  proof: string,
+) {
+  const session = await readDigest(sessionCookie);
+  if (!session || !(await requestAllowed())) return false;
+  try {
+    const { pending } = await enrollment.manage(session, workspace, agent, {
+      action: "list",
+    });
+    if (
+      !pending ||
+      pending.id !== id ||
+      pending.replaces ||
+      pending.sites.length !== 1 ||
+      pending.label !== "Browser sign-in"
+    )
+      return false;
+    const { fingerprint } = await enrollment.prove(id, pem, proof);
+    const panel = await enrollment.manage(session, workspace, agent, {
+      action: "approve",
+      id,
+      fingerprint,
+    });
+    return panel.active.some(
+      (i) => i.id === pending.installation && i.fingerprint === fingerprint,
+    );
+  } catch {
+    return false;
+  }
+}
