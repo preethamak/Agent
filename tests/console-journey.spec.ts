@@ -65,3 +65,28 @@ test("An owner can find and cancel a pending pairing from the mobile access over
     ),
   ).toBe(true);
 });
+
+test("workspace shows live counts, local setup commands and free usage", async ({
+  page,
+}) => {
+  await createOperator(page);
+  const panel = page.getByRole("region", { name: "Workspace overview" });
+  await expect(panel.locator("dd")).toHaveText(["0", "0", "0", "0"]);
+  await panel.getByRole("button", { name: "MCP" }).click();
+  await expect(panel.locator("code")).toContainText("python:codex");
+  await panel.getByRole("button", { name: "Skills" }).click();
+  await expect(panel.locator("code")).toContainText("--install-skill");
+  await panel.getByRole("button", { name: "Usage and billing" }).click();
+  await expect(panel.getByRole("heading")).toContainText("Free");
+  await page.setViewportSize({ width: 320, height: 750 });
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.getByRole("button", { name: "Create agent" }).click();
+  await page.getByLabel("Agent name").fill("Research");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create agent" })
+    .click();
+  await expect(panel.locator("dd")).toHaveText(["1", "0", "1", "0"]);
+});

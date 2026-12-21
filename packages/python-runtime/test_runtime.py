@@ -58,6 +58,26 @@ class PartnerLanding(unittest.IsolatedAsyncioTestCase):
         marker.wait_for.side_effect = navigate
         self.assertFalse(await active_landing(page, origin))
 
+    async def test_account_entry_and_origin_check(self):
+        runtime = Runtime(discovery_only=True)
+        runtime.origin = "https://partner.example.org"
+        page = runtime.page = Mock()
+        link = AsyncMock()
+        page.get_by_role.return_value = link
+
+        async def navigate(url):
+            page.url = url
+
+        page.goto = AsyncMock(side_effect=navigate)
+        link.count.side_effect = [0, 1, 1]
+        link.get_attribute.return_value = "/auth/agent/start"
+        self.assertIs(await runtime._entry(), link)
+        self.assertEqual(page.url, runtime.origin + "/account")
+        page.goto = AsyncMock()
+        page.url = "https://elsewhere.example.org/"
+        self.assertIsNone(await runtime._entry())
+        link.click.assert_not_called()
+
     async def test_partner_account_logout(self):
         runtime = Runtime(discovery_only=True)
         runtime.status = "signed_in"

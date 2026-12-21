@@ -131,7 +131,12 @@ export async function openRuntime(installation, directory = stateRoot) {
       if (!callback) return "unavailable";
       const origin = new URL(callback).origin;
       if (expected && expected !== origin) return "unavailable";
-      if (!origin || page.url() !== origin + "/")
+      if (
+        !origin ||
+        !["/", "/account", "/login"].some(
+          (path) => page.url() === origin + path,
+        )
+      )
         throw new Error("Open a supported site in the runtime browser first.");
       await page
         .getByRole("link", { name: "Continue with Agent", exact: true })

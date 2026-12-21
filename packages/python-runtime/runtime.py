@@ -215,16 +215,33 @@ class Runtime:
                 if self.status == "connecting":
                     await self.close()
 
+    async def _entry(self):
+        page = self.page
+        link = page.get_by_role("link", name="Continue with Agent", exact=True)
+        for path in ("/", "/account", "/login"):
+            url = self.origin + path
+            await page.goto(url)
+            if page.url != url:
+                return None
+            if path != "/":
+                try:
+                    await link.first.wait_for(state="visible", timeout=3000)
+                except BrowserTimeout:
+                    continue
+            if await link.count():
+                if (
+                    page.url != url
+                    or await link.count() != 1
+                    or await link.get_attribute("href") != "/auth/agent/start"
+                ):
+                    return None
+                return link
+        return None
+
     async def _sign_in(self, site, callback):
         page = self.page
-        await page.goto(self.origin + "/")
-        if page.url != self.origin + "/":
-            return "unsupported"
-        link = page.get_by_role("link", name="Continue with Agent", exact=True)
-        if (
-            await link.count() != 1
-            or await link.get_attribute("href") != "/auth/agent/start"
-        ):
+        link = await self._entry()
+        if link is None:
             return "unsupported"
         await link.click()
         target = page.url
@@ -275,11 +292,11 @@ class Runtime:
                     await self.page.get_by_role(
                         "button", name="Sign out", exact=True
                     ).click()
-                    if (
-                        self.page.url == self.origin + "/"
-                        and await self.page.get_by_role(
+                    if self.page.url == self.origin + "/" and (
+                        await self.page.get_by_role(
                             "link", name="Continue with Agent", exact=True
                         ).is_visible()
+                        or await self._entry() is not None
                     ):
                         return "signed_out"
                 return "closed"

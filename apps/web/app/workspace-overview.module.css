@@ -1,0 +1,114 @@
+.overview {
+  margin: 0 0 24px;
+}
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-bottom: 14px;
+}
+.menu :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  color: #484850;
+  font-weight: 500;
+}
+.menu :is(button, a):hover,
+.menu button[aria-expanded="true"] {
+  color: #4931b8;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.overview dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.overview dl div {
+  padding: 16px 20px;
+}
+.overview dl div + div {
+  border-left: 1px solid var(--border);
+}
+.overview dt {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.overview dd {
+  font-size: 26px;
+  letter-spacing: -0.045em;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.panel {
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--border);
+  margin-top: 12px;
+  border-radius: 14px;
+  line-height: 1.6;
+}
+.panel h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.panel p {
+  max-width: 74ch;
+  margin: 10px 0;
+  color: #484850;
+}
+.panel a {
+  color: #4331a8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.panel label,
+.panel :global(.host-command) > div,
+.panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+.panel :global(.host-command) > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.panel :global(.host-command) span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel input {
+  accent-color: #4931b8;
+}
+.panel pre {
+  background: #191923;
+  color: white;
+  padding: 14px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+}
+@media (max-width: 650px) {
+  .overview dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview dl div {
+    padding: 12px;
+  }
+  .overview dl div:nth-child(odd) {
+    border-left: 0;
+  }
+  .overview dl div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+  .panel {
+    padding: 14px;
+  }
+}

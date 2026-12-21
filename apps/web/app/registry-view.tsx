@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceOverview } from "./workspace-overview";
 import { RuntimePanel } from "./runtime-panel";
 import { useRouter } from "next/navigation";
 import { WorkspaceBar } from "./workspace-bar";
@@ -325,6 +326,13 @@ export default function RegistryView({
             </button>
           )}
         </div>
+        {!target && !unavailableVisit && (
+          <WorkspaceOverview
+            agents={agents}
+            owner={context.actor.role === "owner"}
+            pilot={!!pilotCommand}
+          />
+        )}
         <div role="status" className="sr-only">
           {message}
         </div>
@@ -456,7 +464,8 @@ export default function RegistryView({
           Account security
         </a>
         <p className="scope">
-          Signed in as {context.actor.name} · {context.actor.role}. Development
+          Signed in as {context.actor.name} · {context.actor.role}.{" "}
+          {pilotCommand ? "Private beta" : "Development"}
           workspace.
         </p>
         {context.actor.role === "owner" && (
