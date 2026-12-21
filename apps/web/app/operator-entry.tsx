@@ -1,6 +1,6 @@
 "use client";
 import { AgentMark } from "./agent-mark";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Fingerprint,
   KeyRound,
@@ -17,6 +17,11 @@ import {
   authenticationOptions,
   finish,
 } from "./operator-actions";
+
+// The server can render the form before its click and WebAuthn handlers are attached.
+const subscribe = () => () => {};
+const ready = () => true;
+const pending = () => false;
 
 export function OperatorEntry({
   provider,
@@ -43,6 +48,7 @@ export function OperatorEntry({
   beta?: boolean;
   inviteRequired?: boolean;
 }) {
+  const interactive = useSyncExternalStore(subscribe, ready, pending);
   const [create, setCreate] = useState(!!provider);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,7 +156,7 @@ export function OperatorEntry({
               type="button"
               className="op-social w-full"
               onClick={() => mode(true)}
-              disabled={busy}
+              disabled={busy || !interactive}
             >
               Create a free account
             </button>
@@ -222,7 +228,7 @@ export function OperatorEntry({
                   maxLength={48}
                   required
                   autoFocus
-                  disabled={busy}
+                  disabled={busy || !interactive}
                 />
                 {inviteRequired && (
                   <>
@@ -253,7 +259,7 @@ export function OperatorEntry({
                           minLength={64}
                           maxLength={64}
                           required
-                          disabled={busy}
+                          disabled={busy || !interactive}
                         />
                       </>
                     )}
@@ -279,7 +285,7 @@ export function OperatorEntry({
               </>
             )}
             {message && <div role="alert">{message}</div>}
-            <button className="op-submit" disabled={busy}>
+            <button className="op-submit" disabled={busy || !interactive}>
               <KeyRound size={17} />
               {busy
                 ? "Waiting for your device…"
@@ -299,7 +305,7 @@ export function OperatorEntry({
           )}
           {(create || !beta || inviteRequired || provider) && (
             <button
-              disabled={busy}
+              disabled={busy || !interactive}
               className="op-other"
               onClick={() =>
                 provider
