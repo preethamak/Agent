@@ -99,7 +99,7 @@ export async function connect({
       });
       return {
         location: location.href,
-        transaction: { verifier, state, nonce, expires: Date.now() + 120000 },
+        transaction: { verifier, state, nonce, expires: Date.now() + 600000 },
       };
     },
     async finish(current, tx) {

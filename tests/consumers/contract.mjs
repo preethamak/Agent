@@ -49,7 +49,9 @@ for (const language of ["python", "java"]) {
           (key) => tx[key] && tx[key] !== second[key],
         ),
       );
-      assert.ok(tx.expires > Date.now() && tx.expires <= Date.now() + 120000);
+      assert.ok(
+        tx.expires > Date.now() + 540000 && tx.expires <= Date.now() + 600000,
+      );
       const response = new URL(callback);
       response.search = new URLSearchParams({
         state: tx.state,

@@ -122,7 +122,7 @@ export function journalServer({
         const id = randomUUID();
         flows.delete(cookies.flow);
         flows.set(id, transaction);
-        cookie("flow", id);
+        cookie("flow", id, 600);
         return redirect(location);
       }
       if (get && url.pathname === pathname) {

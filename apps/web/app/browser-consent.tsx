@@ -7,6 +7,54 @@ import { AgentMark } from "./agent-mark";
 type Target = { id: string; sector: string; visitor?: string };
 
 type RequestData = { issuer: string; payload: string; expires: number };
+function decode(payload: string) {
+  if (typeof payload !== "string" || !/^[\w-]{1,4096}$/.test(payload))
+    throw Error("invalid");
+  return JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
+}
+function freshChallenge(request: RequestData) {
+  const source = window.opener;
+  if (!source || source.closed) throw Error("expired");
+  const original = decode(request.payload);
+  return new Promise<RequestData>((resolve, reject) => {
+    const timer = window.setTimeout(expire, 15000);
+    function clear() {
+      window.clearTimeout(timer);
+      window.removeEventListener("message", receive);
+    }
+    function expire() {
+      clear();
+      reject(Error("expired"));
+    }
+    function receive(e: MessageEvent) {
+      if (
+        e.source !== source ||
+        e.origin !== request.issuer ||
+        e.data?.type !== "agent-challenge-v2"
+      )
+        return;
+      try {
+        const payload = e.data.payload;
+        const c = decode(payload);
+        if (
+          !["uid", "issuer", "site", "redirect", "scope"].every(
+            (k) => c[k] === original[k],
+          ) ||
+          !Number.isSafeInteger(c.expires) ||
+          c.expires <= Date.now() ||
+          c.nonce === original.nonce
+        )
+          return expire();
+        clear();
+        resolve({ issuer: request.issuer, payload, expires: c.expires });
+      } catch {
+        expire();
+      }
+    }
+    window.addEventListener("message", receive);
+    source.postMessage("agent-approve-v2", request.issuer);
+  });
+}
 export function useBrowserRequest(target?: Target) {
   const [request, set] = useState<RequestData | null>(null);
   const id = target?.id,
@@ -32,11 +80,7 @@ export function useBrowserRequest(target?: Target) {
         return;
       try {
         const { payload } = e.data;
-        if (typeof payload !== "string" || !/^[\w-]{1,4096}$/.test(payload))
-          return;
-        const c = JSON.parse(
-          atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
-        );
+        const c = decode(payload);
         if (
           c.issuer !== issuer ||
           c.scope !== "openid" ||
@@ -179,7 +223,7 @@ export function BrowserConsent({
   async function approve() {
     lock(true);
     try {
-      if (Date.now() >= request.expires) throw Error("expired");
+      const fresh = await freshChallenge(request);
       let id = choice;
       if (!agents.length) {
         const data = new FormData();
@@ -192,8 +236,8 @@ export function BrowserConsent({
       }
       if (!id) throw Error();
       const d = await device(workspace, id, target);
-      const signature = await sign(d.key, request.payload);
-      if (Date.now() >= request.expires) throw Error("expired");
+      const signature = await sign(d.key, fresh.payload);
+      if (Date.now() >= fresh.expires) throw Error("expired");
       window.opener.postMessage(
         { type: "agent-proof-v1", installation: d.id, signature },
         issuer,
@@ -202,7 +246,7 @@ export function BrowserConsent({
     } catch (e) {
       fail(
         e instanceof Error && e.message === "expired"
-          ? "Sign-in expired. Start again from the website."
+          ? "This request expired or was replaced. Close this window and start a new sign-in from the website."
           : e instanceof Error && e.message === "revoked"
             ? "This browser’s access was revoked. Review access in your dashboard."
             : "Could not authorize this browser. Check browser storage and pending requests in your dashboard.",

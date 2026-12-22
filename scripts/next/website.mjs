@@ -122,7 +122,7 @@ export async function handle(request) {
               transaction.expires,
             ),
         );
-        cookie("flow", flow, 120);
+        cookie("flow", flow, 600);
         return redirect(location);
       }
       callback.search = url.search;

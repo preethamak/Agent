@@ -176,7 +176,7 @@ class AgentClient:
             token_urlsafe(48),
             token_urlsafe(),
             token_urlsafe(),
-            int(time() * 1000) + 120000,
+            int(time() * 1000) + 600000,
         )
         with self._session() as client:
             location, _ = client.create_authorization_url(

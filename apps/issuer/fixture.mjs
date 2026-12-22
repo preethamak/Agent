@@ -31,15 +31,43 @@ function browserBridge() {
   let popup;
   const button = document.querySelector("#browser");
   button.onclick = () => {
+    if (popup && !popup.closed) {
+      popup.focus();
+      return;
+    }
     popup = window.open(link.href, "_blank", "popup,width=520,height=740");
     status.textContent = popup
       ? "Approve in the Agent ID window, then return here."
       : "Allow pop-ups and try again.";
   };
-  window.addEventListener("message", (event) => {
+  window.addEventListener("message", async (event) => {
     if (!popup || event.source !== popup || event.origin !== origin) return;
     if (event.data === "agent-ready-v1") {
       popup.postMessage({ type: "agent-request-v1", payload }, origin);
+      return;
+    }
+    // Mint a short-lived proof only when the owner acts. Never transfer
+    // an interaction cookie or accept a URL from the popup.
+    if (event.data === "agent-approve-v2") {
+      const sender = popup;
+      try {
+        const res = await fetch(location.pathname, {
+          headers: { "X-Agent-Approval": "1" },
+          cache: "no-store",
+          redirect: "error",
+        });
+        if (!res.ok) throw Error();
+        const fresh = await res.json();
+        if (sender === popup)
+          sender.postMessage(
+            { type: "agent-challenge-v2", payload: fresh.payload },
+            origin,
+          );
+      } catch {
+        sender.postMessage({ type: "agent-challenge-v2" }, origin);
+        status.textContent =
+          "Request unavailable. Start a fresh sign-in from the website.";
+      }
       return;
     }
     if (event.data === "agent-cancel-v1") {
@@ -69,7 +97,7 @@ function browserBridge() {
     button.disabled = true;
     status.textContent =
       "This request expired. Return to the website and start a new sign-in.";
-  }, 60000);
+  }, 600000);
 }
 
 export function waitingPage(redirect, payload, issuer, nonce) {
@@ -107,7 +135,7 @@ export function waitingPage(redirect, payload, issuer, nonce) {
   <main>
     <strong><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2.5 19 11 4q1-2 2 0l8.5 15M7.5 19l4.5-8 4.5 8M3 19h4m10 0h4"/></svg>Continue with Agent</strong>
     <h1>${setup && nonce ? "Sign in to " + destination.hostname : "Waiting for your agent"}</h1>
-    <p>${setup && nonce ? "Use your Agent ID account to continue as an agent. Approve within 60 seconds." : "An approved agent needs to confirm this sign-in to <b>" + destination.host + "</b> within 60 seconds."}</p>
+    <p>${setup && nonce ? "Sign in to Agent ID, then review access. You have up to 10 minutes." : "An approved agent needs to confirm this sign-in to <b>" + destination.host + "</b> within 60 seconds."}</p>
     ${setup && nonce ? '<button class="setup" style="cursor:pointer;font:inherit;border:0" id="browser">Continue in this browser</button><p id="status" role="status">Choose an agent and approve access. No installation required.</p>' : ""}
     <section>
       <strong>Using a paired connector?</strong>
@@ -199,7 +227,7 @@ export function issuerHandler(
     },
     interactions: { url: (_ctx, interaction) => "/confirm/" + interaction.uid },
     ttl: {
-      Interaction: 90,
+      Interaction: 600,
       Grant: 300,
       Session: 300,
       AccessToken: 120,
@@ -241,8 +269,12 @@ export function issuerHandler(
   const serve = op.callback();
   return async (req, res) => {
     const refuse = () => {
-      res.writeHead(403, { "Cache-Control": "no-store" });
-      res.end("Sign-in unavailable");
+      res.statusCode = 403;
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end(
+        "Sign-in unavailable. Close this tab and start again from the website. Use only one sign-in window at a time.",
+      );
     };
     if (req.headers.host !== new URL(issuer).host) return refuse();
     if (secure) {
@@ -281,6 +313,12 @@ export function issuerHandler(
         return refuse();
       if (!(await activeClient(app))) return refuse();
       if (req.method === "GET") {
+        if (
+          req.headers["x-agent-approval"] !== undefined &&
+          (req.headers["x-agent-approval"] !== "1" ||
+            req.headers["sec-fetch-site"] !== "same-origin")
+        )
+          return refuse();
         const challenge = {
           issuer,
           uid,
@@ -294,11 +332,15 @@ export function issuerHandler(
           "base64url",
         );
         await approvals.remember(uid, { payload, expires: challenge.expires });
+        if (req.headers["x-agent-approval"] === "1") {
+          res.setHeader("Content-Type", "application/json");
+          return res.end(JSON.stringify({ payload }));
+        }
         const nonce = randomBytes(18).toString("base64");
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader(
           "Content-Security-Policy",
-          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'nonce-" +
+          "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; connect-src 'self'; script-src 'nonce-" +
             nonce +
             "'",
         );

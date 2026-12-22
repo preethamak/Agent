@@ -16,7 +16,7 @@ import { registeredCallback } from "../packages/runtime/local.mjs";
 test("An exact partner host proves DNS and its key before a real HTTPS return", async ({
   page,
 }) => {
-  test.setTimeout(210000);
+  test.setTimeout(390000);
   const home = process.env.AGENT_TEST_SOCKET;
   if (!home || process.env.AGENT_TEST_HTTPS !== "1")
     throw new Error("Requires HTTPS test Workers");
@@ -217,6 +217,9 @@ test("An exact partner host proves DNS and its key before a real HTTPS return", 
     for (const step of ["cancel", "first", "return"]) {
       await human.goto(website.origin);
       await human.getByRole("link", { name: "Continue with Agent" }).click();
+      // Real elapsed time crosses both the old proof and interaction limits.
+      if (step === "first" && process.env.AGENT_SLOW_APPROVAL === "1")
+        await new Promise((resolve) => setTimeout(resolve, 95000));
       const pop = human.waitForEvent("popup", { timeout: 10000 });
       await human
         .getByRole("button", { name: "Continue in this browser" })

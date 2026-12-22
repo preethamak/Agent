@@ -131,7 +131,8 @@ test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
     process.env.AGENT_BROWSER_LIVE !== "1",
     "Opt in to create a disposable hosted account",
   );
-  test.setTimeout(160000);
+  const delayed = process.env.AGENT_SLOW_APPROVAL === "1";
+  test.setTimeout(delayed ? 540000 : 160000);
   const origin = "https://abscissa.dev";
   const consoleOrigin = "https://agent-wine-ten-57.vercel.app";
   const btn = (p, name) => p.getByRole("button", { name, exact: true });
@@ -150,6 +151,7 @@ test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
       consoleOrigin + "/console?visit=abscissa.dev",
     );
     if (first) {
+      if (delayed) await new Promise((resolve) => setTimeout(resolve, 305000));
       await addTestPasskey(panel);
       await btn(panel, "Create a free account").click();
       await panel.getByLabel("Display name").fill("Browser QA");

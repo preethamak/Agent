@@ -146,7 +146,7 @@ public final class AgentClient {
             .state(state).nonce(nonce).prompt(Prompt.Type.LOGIN)
             .codeChallenge(verifier, CodeChallengeMethod.S256).build();
         var tx = new Transaction(verifier.getValue(), state.getValue(), nonce.getValue(),
-            Instant.now().plusSeconds(120).toEpochMilli());
+            Instant.now().plusSeconds(600).toEpochMilli());
         return new Login(auth.toURI(), tx);
     }
 
