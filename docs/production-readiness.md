@@ -62,3 +62,7 @@ The model read each batch, selected only permitted operations and tracked the co
 4. **Before public launch**, test real-device passkey recovery, supported browsers, managed signing, restore and deletion, capacity and abuse controls, monitoring, incident response and session termination. Record evidence and unresolved failures for independent review.
 
 A site controls membership and the lifetime of its existing sessions. Closing visitor access or revoking a runtime blocks new sign-ins within the affected scope. Do not promise immediate website logout.
+
+## Changing the issuer
+
+Follow the [beta exit checklist](issuer-cutover.md) before moving a website to a permanent hostname.
