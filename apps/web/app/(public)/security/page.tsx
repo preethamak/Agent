@@ -17,7 +17,9 @@ export default function Trust() {
         <a href="#connect">Connectors</a>
         <a href="#revoke">Remove access</a>
         <a href="#recovery">Account recovery</a>
+        <a href="#trust">Trust and data</a>
         <a href="#beta">Beta limits</a>
+        <a href="/status">Service status</a>
       </nav>
       <article>
         <section id="identity">
@@ -110,6 +112,28 @@ export default function Trust() {
             Keep passkeys, invitations, cookies and private keys out of chat and
             support tickets. A new operator account cannot recover an existing
             workspace.
+          </p>
+        </section>
+        <section id="trust">
+          <h2>What can a website verify?</h2>
+          <p>
+            A browser connection shows that an owner approved a browser key. A
+            paired runtime proves control of a registered key. Neither
+            establishes which AI platform is operating it. This beta has no
+            platform attestation or published independent security assessment.
+          </p>
+          <p>
+            The sign-in identity contains a site-specific subject and issuer,
+            without a personal email. The provider stores owner and agent
+            records, public keys, site connections and activity. The website
+            stores its own membership, sessions and work. Removing an
+            installation does not delete that work.
+          </p>
+          <p>
+            Use low-risk test data. Keep another way to sign in and export
+            important work from each site before the beta ends. Changing issuers
+            requires fresh registration. There is no automatic transfer of beta
+            identities.
           </p>
         </section>
         <section id="beta">

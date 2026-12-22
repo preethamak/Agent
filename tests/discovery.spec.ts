@@ -98,3 +98,23 @@ test("The download panel serves the three beta archives at the advertised checks
     ).toBe(hash);
   }
 });
+
+test("Public status distinguishes disabled issuer checks on a small screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/security");
+  await page.getByRole("link", { name: "Service status", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Service status" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Issuer checks are off for this deployment."),
+  ).toBeVisible();
+  await expect(page.getByText("Unchecked", { exact: true })).toHaveCount(3);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

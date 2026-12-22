@@ -43,6 +43,7 @@ export default function PublicLayout({
             <a href="/docs#runtime">Pair an agent</a>
             <a href="/docs#examples">Examples</a>
             <a href="/security">Security</a>
+            <a href="/status">Status</a>
           </nav>
           <span>Developer preview</span>
         </div>

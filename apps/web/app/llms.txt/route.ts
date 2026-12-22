@@ -7,6 +7,7 @@ export function GET() {
     ["Synthetic local trial", "/get-started.md?path=trial"],
     ["SDK and project skills", "/docs"],
     ["Agent access and revocation", "/security"],
+    ["Public endpoint status", "/status"],
   ];
   return new Response(
     [
