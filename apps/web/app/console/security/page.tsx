@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { RegistryError } from "@agent/registry";
 import { operators } from "../../registry.server";
 import {
   sessionCookie,
@@ -11,14 +12,32 @@ export const metadata = {
   title: "Account security",
   robots: { index: false, follow: false },
 };
-async function endOthers(form: FormData) {
+async function end(form: FormData) {
   "use server";
   const session = await readDigest(sessionCookie);
   if (!session || !(await requestAllowed())) redirect("/console");
-  await operators.endOtherSessions(session, String(form.get("operator")));
+  const operator = String(form.get("operator"));
+  try {
+    if (form.get("end") === "others")
+      await operators.endOtherSessions(session, operator);
+    else
+      await operators.endSession(
+        session,
+        operator,
+        String(form.get("reference")),
+      );
+  } catch (error) {
+    if (error instanceof RegistryError) redirect("/console/security?changed=1");
+    throw error;
+  }
   revalidatePath("/console/security");
 }
-export default async function Security() {
+export default async function Security({
+  searchParams,
+}: {
+  searchParams: Promise<{ changed?: string }>;
+}) {
+  const { changed } = await searchParams;
   const session = await readDigest(sessionCookie);
   const data = session ? await operators.security(session) : null;
   if (!data) redirect("/console");
@@ -61,7 +80,7 @@ export default async function Security() {
             Console sessions
           </h2>
           <p className="mt-3 text-sm text-zinc-600">
-            This session expires{" "}
+            This session · <code>{data.reference.slice(0, 8)}</code> · Expires{" "}
             {data.expires.toISOString().slice(0, 16).replace("T", " ")} UTC.
           </p>
           <p role="status" className="my-4 font-medium">
@@ -71,13 +90,61 @@ export default async function Security() {
                 (data.others === 1 ? "session" : "sessions")
               : "No other active sessions"}
           </p>
+          {changed === "1" && (
+            <p role="alert" className="my-4 text-sm text-amber-900">
+              That session changed or expired. Review the current list.
+            </p>
+          )}
           {data.others > 0 && (
-            <form action={endOthers}>
-              <input type="hidden" name="operator" value={data.operator} />
-              <button className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-medium text-rose-800 hover:bg-rose-50">
-                Sign out other sessions
-              </button>
-            </form>
+            <>
+              <p className="text-sm text-zinc-600">
+                Match the reference with Account security in another browser
+                before signing it out.
+              </p>
+              <ul className="my-4 divide-y divide-zinc-200">
+                {data.sessions.map(({ reference, expires }) => (
+                  <li
+                    key={reference}
+                    className="flex flex-wrap items-center justify-between gap-3 py-4"
+                  >
+                    <div className="text-sm">
+                      <code className="font-medium">
+                        {reference.slice(0, 8)}
+                      </code>
+                      <time
+                        className="mt-1 block text-zinc-600"
+                        dateTime={expires.toISOString()}
+                      >
+                        Expires{" "}
+                        {expires.toISOString().slice(0, 16).replace("T", " ")}{" "}
+                        UTC
+                      </time>
+                    </div>
+                    <form action={end}>
+                      <input
+                        type="hidden"
+                        name="operator"
+                        value={data.operator}
+                      />
+                      <input type="hidden" name="reference" value={reference} />
+                      <button
+                        className="rounded-lg border border-zinc-300 px-3 py-2 text-sm hover:bg-zinc-50"
+                        aria-label={"Sign out session " + reference.slice(0, 8)}
+                      >
+                        Sign out
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+              <form action={end}>
+                <input type="hidden" name="end" value="others" />
+                <input type="hidden" name="operator" value={data.operator} />
+                <button className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-medium text-rose-800 hover:bg-rose-50">
+                  Sign out other sessions
+                </button>
+              </form>
+            </>
           )}
           <p className="mt-4 text-sm text-zinc-600">
             Signing out affects your console access. Your agents and their

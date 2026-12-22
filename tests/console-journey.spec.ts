@@ -102,3 +102,31 @@ test("workspace shows live counts, local setup commands and free usage", async (
     .click();
   await expect(panel.locator("dd")).toHaveText(["1", "0", "1", "0"]);
 });
+
+test("A returning owner can identify and sign out just the previous console session", async ({
+  page,
+  context,
+}) => {
+  await createOperator(page);
+  await page.goto("/console/security");
+  const first = await page.locator("code").first().innerText();
+  await context.clearCookies();
+  await page.goto("/console");
+  await page.getByRole("button", { name: "Sign in with passkey" }).click();
+  await page.getByRole("link", { name: "Account security" }).click();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await expect(page.getByText("1 other active session")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("button", { name: "Sign out session " + first, exact: true })
+    .click();
+  await expect(page.getByText("No other active sessions")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Console sessions" }),
+  ).toBeVisible();
+});

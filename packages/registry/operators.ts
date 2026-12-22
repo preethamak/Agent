@@ -33,6 +33,11 @@ async function issue(db: PoolClient, id: string, digest: string) {
 // A reference identifies a Google subject for an invitation. It is never a login credential.
 const googleReference =
   "left(encode(sha256(convert_to('agent-id:pilot:google:' || subject, 'UTF8')), 'hex'),32)";
+// A display reference is never accepted as a credential. Do not expose the
+// stored digest to the console, even to the signed-in operator.
+const sessionReference =
+  "encode(sha256(convert_to('console-ref:' || digest, 'UTF8')), 'hex')";
+
 export class Operators {
   private registry: Registry;
   constructor(registry: Registry) {
@@ -221,20 +226,50 @@ export class Operators {
       const actor = await lookup(db, session, false);
       if (!actor) return null;
       const { rows } = await db.query<{
-        others: number;
         keys: number;
         expires: Date;
       }>(
         `
         SELECT s.expires_at AS expires,
-        (SELECT count(*)::int FROM operator_sessions x WHERE x.operator_id=s.operator_id AND x.digest<>s.digest AND x.expires_at>clock_timestamp()) AS others,
         (SELECT count(*)::int FROM operator_passkeys k WHERE k.operator_id=s.operator_id AND k.revoked_at IS NULL) AS keys
         FROM operator_sessions s WHERE s.digest=$1 AND s.operator_id=$2 AND s.expires_at>clock_timestamp()`,
         [session, actor.id],
       );
-      return rows[0]
-        ? { ...rows[0], name: actor.name, operator: actor.id }
-        : null;
+      if (!rows[0]) return null;
+      const { rows: active } = await db.query<{
+        reference: string;
+        expires: Date;
+        current: boolean;
+      }>(
+        `SELECT ${sessionReference} AS reference, expires_at AS expires, digest=$1 AS current
+           FROM operator_sessions WHERE operator_id=$2 AND expires_at>clock_timestamp()
+           ORDER BY expires_at DESC, reference`,
+        [session, actor.id],
+      );
+      const current = active.find((row) => row.current);
+      if (!current) return null;
+      const sessions = active.filter((row) => !row.current);
+      return {
+        ...rows[0],
+        name: actor.name,
+        operator: actor.id,
+        reference: current.reference,
+        others: sessions.length,
+        sessions,
+      };
+    });
+  }
+  async endSession(session: string, operator: string, reference: string) {
+    if (!/^[0-9a-f]{64}$/.test(reference)) unavailable();
+    return this.registry.transaction(async (db) => {
+      const actor = await lookup(db, session, true);
+      if (!actor || actor.id !== operator) unavailable();
+      const result = await db.query(
+        `DELETE FROM operator_sessions WHERE operator_id=$1 AND digest<>$2
+         AND expires_at>clock_timestamp() AND ${sessionReference}=$3`,
+        [actor.id, session, reference],
+      );
+      if (result.rowCount !== 1) unavailable();
     });
   }
   async endOtherSessions(session: string, operator: string) {

@@ -255,3 +255,42 @@ test("One Google invitation is bound to a subject and consumed only on a success
   );
   assert.ok(await accounts.dashboard(session));
 });
+
+test("Selective console sign-out affects only the selected active session of this operator", async () => {
+  const owner = await register(),
+    other = await register();
+  const [first, second, expired] = [digest(), digest(), digest()];
+  await registry.transaction((db) =>
+    db.query(
+      "INSERT INTO operator_sessions(digest,operator_id,workspace_id,expires_at) VALUES ($1,$4,$5,now()+interval '1 hour'), ($2,$4,$5,now()+interval '2 hours'), ($3,$4,$5,now()-interval '1 hour')",
+      [first, second, expired, owner.id, owner.workspace],
+    ),
+  );
+  const list = await accounts.security(owner.session);
+  assert.equal(list.others, 2);
+  const reference = (await accounts.security(first)).reference;
+  assert.ok(list.sessions.some((s) => s.reference === reference));
+  assert.ok(!JSON.stringify(list).includes(first));
+  for (const ref of [
+    "",
+    list.reference,
+    (await accounts.security(other.session)).reference,
+  ])
+    await assert.rejects(
+      accounts.endSession(owner.session, owner.id, ref),
+      RegistryError,
+    );
+  await assert.rejects(
+    accounts.endSession(owner.session, other.id, reference),
+    RegistryError,
+  );
+  await accounts.endSession(owner.session, owner.id, reference);
+  assert.equal(await accounts.security(first), null);
+  await assert.rejects(
+    accounts.endSession(owner.session, owner.id, reference),
+    RegistryError,
+  );
+  assert.equal((await accounts.security(owner.session)).others, 1);
+  assert.ok(await accounts.security(second));
+  assert.ok(await accounts.security(other.session));
+});
