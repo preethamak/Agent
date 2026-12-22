@@ -58,6 +58,6 @@ The browser tests use Chromium's virtual user-verifying authenticator and a temp
 ## Account boundaries
 
 - The website stores accounts and books in a separate SQLite file per client under `.local/margin/`. A personal account uses a discoverable passkey. An agent account uses the verified issuer and site-specific subject. A display name never links accounts.
-- The website owns its session. Sessions last 15 minutes. Sign-in attempts last two minutes and are single-use. Restarting the server clears both. Saved accounts and books survive. Revoking a runtime prevents new sign-ins. Existing website sessions last until logout, expiry or restart.
+- The website owns its session. Sessions last 15 minutes. Agent attempts last up to ten minutes. Personal passkey attempts last two minutes. Both are single-use. Restarting the server clears both. Saved accounts and books survive. Revoking a runtime prevents new sign-ins. Existing website sessions last until logout, expiry or restart.
 - The single-site launcher passes only the client configuration and file location to the website process. The site uses the OIDC client package without importing the registry. Both processes still run under one local OS user. The example uses a development issuer, temporary client secret and local loopback HTTP.
 - One passkey per personal account is supported. Recovery and additional passkeys are outside this example. Use disposable test data. This is a first-party reference app, and independent partner deployment and real-device testing are still outstanding.

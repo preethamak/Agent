@@ -30,9 +30,11 @@ export function ephemeralStore(seconds, clock = Date.now) {
       for (const [id, item] of records)
         if (predicate(item.value)) records.delete(id);
     },
-    put(value) {
+    put(value, ttl = seconds) {
+      if (!Number.isInteger(ttl) || ttl < 1 || ttl > seconds)
+        throw new RangeError("Invalid record lifetime");
       const token = randomBytes(32).toString("hex");
-      records.set(digest(token), { until: clock() + seconds * 1000, value });
+      records.set(digest(token), { until: clock() + ttl * 1000, value });
       return token;
     },
     close() {

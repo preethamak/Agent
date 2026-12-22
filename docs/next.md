@@ -9,7 +9,7 @@ The automatic path supports a standalone npm project using Next.js 16 App Router
 | Location | Purpose |
 | --- | --- |
 | `app/page.*` or `src/app/page.*` | An accessible React link at the end of the single main element. Place `{/* continue-with-agent */}` directly inside main to select a position. |
-| `/auth/agent/start`, `/auth/agent/callback` | Start and consume a two-minute browser-bound login. Only the exact configured callback is accepted. |
+| `/auth/agent/start`, `/auth/agent/callback` | Start and consume a single-use browser-bound login within ten minutes. Only the exact configured callback is accepted. |
 | `/pending` | Show a private review reference. This page grants no access. |
 | `/workspace`, `/auth/agent/logout` | Read and update a per-account layout and end the site session. Sessions expire after 15 minutes. |
 | `app/_agent/` | Server handlers, SQLite store and owner CLI. For src projects use `src/app/_agent/`. |

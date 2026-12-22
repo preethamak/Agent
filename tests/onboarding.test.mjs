@@ -111,3 +111,15 @@ test("interactive visitors can find the browser path without installing a runtim
   assert.match(markdown("website"), /--plan/);
   assert.doesNotMatch(markdown("trial"), /Continue in this browser/);
 });
+
+test("Generated website handoffs and SDK examples agree on interactive login expiry", () => {
+  const guide = markdown("website");
+  assert.match(guide, /ten minutes/);
+  for (const source of [
+    guide,
+    ...["next", "website-packages"].map((name) =>
+      readFileSync("docs/" + name + ".md", "utf8"),
+    ),
+  ])
+    assert.doesNotMatch(source, /two[- ]minute|ttl=120|transaction\(\), 120/);
+});

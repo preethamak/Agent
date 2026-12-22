@@ -117,3 +117,21 @@ test("The account owner scopes all book updates, including equal names and subje
     shelf.close();
   }
 });
+
+test("An interactive agent attempt can outlast a passkey prompt without extending it", () => {
+  let now = 0;
+  const attempts = ephemeralStore(600, () => now);
+  try {
+    const human = attempts.put("passkey", 120);
+    const agent = attempts.put("agent");
+    assert.throws(() => attempts.put("other", 601), RangeError);
+    now = 120000;
+    assert.equal(attempts.read(human), null);
+    now = 305000;
+    assert.equal(attempts.read(agent), "agent");
+    now = 600000;
+    assert.equal(attempts.read(agent), null);
+  } finally {
+    attempts.close();
+  }
+});

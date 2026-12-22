@@ -44,7 +44,7 @@ export function marginServer({ filename, client, origin = callback.origin }) {
     throw new Error("Registered origin required");
   const db = new Shelf(filename);
   const sessions = ephemeralStore(15 * 60);
-  const attempts = ephemeralStore(120);
+  const attempts = ephemeralStore(600);
   const offers = ephemeralStore(120);
   const cancelOffers = (person) =>
     offers.discard((offer) => offer.person === person);
@@ -91,7 +91,8 @@ export function marginServer({ filename, client, origin = callback.origin }) {
     }
     function begin(value) {
       attempts.read(ticket, true);
-      setCookie("attempt", attempts.put(value), attempts.seconds);
+      const ttl = value.mode === "agent" ? attempts.seconds : 120;
+      setCookie("attempt", attempts.put(value, ttl), ttl);
     }
     function consume() {
       setCookie("attempt", "", 0);
