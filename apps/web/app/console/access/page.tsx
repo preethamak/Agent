@@ -45,12 +45,20 @@ async function remove(form: FormData) {
 export default async function Access({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; changed?: string }>;
+  searchParams: Promise<{
+    q?: string | string[];
+    changed?: string;
+    status?: string | string[];
+  }>;
 }) {
   const session = await readDigest(sessionCookie);
   const data = session ? await operators.access(session) : null;
   if (!data) redirect("/console");
-  const { q, changed } = await searchParams;
+  const { q, changed, status } = await searchParams;
+  const filter =
+    status === "allowed" || status === "pending" || status === "unavailable"
+      ? status
+      : "all";
   const query = typeof q === "string" ? q.trim().slice(0, 120) : "";
   const byRuntime = new Map<string, typeof data.rows>();
   for (const row of data.rows) {
@@ -60,10 +68,18 @@ export default async function Access({
   }
   const groups = Array.from(byRuntime.values());
   const visible = groups.filter((rows) =>
-    rows.some((r) =>
-      [r.name, r.label, r.host].some((s) =>
-        s.toLowerCase().includes(query.toLowerCase()),
-      ),
+    rows.some(
+      (r) =>
+        (filter === "all" ||
+          filter ===
+            (r.pending
+              ? "pending"
+              : r.available
+                ? "allowed"
+                : "unavailable")) &&
+        [r.name, r.label, r.host, r.id.slice(-8)].some((s) =>
+          s.toLowerCase().includes(query.toLowerCase()),
+        ),
     ),
   );
   return (
@@ -83,7 +99,9 @@ export default async function Access({
         </p>
         <p className="mt-5 max-w-xl text-sm leading-6 text-zinc-700">
           Review which runtimes can request a new sign-in. Each website controls
-          membership, in-app permissions and existing sessions.
+          membership, in-app permissions and existing sessions. Matching
+          connections show all their websites so you can review the impact
+          before revoking access.
         </p>
         <dl className="my-7 grid grid-cols-3 gap-3 border-y border-zinc-200 py-5">
           {Object.entries({
@@ -114,14 +132,25 @@ export default async function Access({
               type="search"
               aria-label="Find access"
               name="q"
-              placeholder="Agent, device or website"
+              placeholder="Agent, device, site or reference"
               defaultValue={query}
               maxLength={120}
             />
+            <select
+              name="status"
+              aria-label="Access status"
+              defaultValue={filter}
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">All access</option>
+              <option value="allowed">Sign-in allowed</option>
+              <option value="pending">Pending</option>
+              <option value="unavailable">Unavailable</option>
+            </select>
             <button className="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white">
               Search
             </button>
-            {query && (
+            {(query || filter !== "all") && (
               <a className="text-sm underline" href="/console/access">
                 Clear
               </a>
@@ -160,6 +189,9 @@ export default async function Access({
                     View agent
                   </a>
                 </div>
+                <p className="mt-1 text-xs text-zinc-600">
+                  Connection reference <code>{r.id.slice(-8)}</code>
+                </p>
                 {r.pending && r.expires && (
                   <p className="mt-3 text-sm text-amber-900">
                     {r.proof

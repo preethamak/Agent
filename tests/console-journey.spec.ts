@@ -52,6 +52,15 @@ test("An owner can find and cancel a pending pairing from the mobile access over
   await button("Close runtime settings").click();
   await page.getByRole("link", { name: "Website access", exact: true }).click();
   await expect(page.getByText("Cedar · Laptop")).toBeVisible();
+  await expect(
+    page.getByText("Connection reference", { exact: false }),
+  ).toBeVisible();
+  await page.getByLabel("Access status").selectOption("allowed");
+  await button("Search").click();
+  await expect(page.getByText("No matching access")).toBeVisible();
+  await page.getByLabel("Access status").selectOption("pending");
+  await button("Search").click();
+  await expect(page.getByText("Cedar · Laptop")).toBeVisible();
   await page.getByLabel("Find access").fill("notes");
   await button("Search").click();
   await expect(page.getByText("No matching access")).toBeVisible();
