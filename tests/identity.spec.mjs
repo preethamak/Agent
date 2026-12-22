@@ -329,7 +329,9 @@ test("Passkey owner pairs a CLI runtime, rotates mid-login and revokes access ac
       access.getByText("Remove access to Board", { exact: true }),
     ).toHaveCount(0);
     await expect(
-      access.getByText("Sign-in allowed", { exact: true }),
+      access
+        .getByRole("listitem")
+        .getByText("Sign-in allowed", { exact: true }),
     ).toHaveCount(2);
     expect(
       await access.evaluate(

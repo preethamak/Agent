@@ -166,6 +166,7 @@ test("Website pairing stays scoped and refresh follows suspension and revocation
     await link("Back to website").click();
     await expect(page.getByRole("heading", { name: "River" })).toBeVisible();
     await expect(access).toContainText("Travel laptop");
+    await expect(access.locator("dd")).toHaveText(["1", "1"]);
     await expect(access).toContainText("Approved");
     await checkLayout(page);
     await page.setViewportSize({ width: 1280, height: 850 });

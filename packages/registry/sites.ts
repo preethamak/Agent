@@ -21,6 +21,7 @@ export type DomainStatus = {
 export type Site = SiteDetails & {
   domain?: DomainStatus;
   visitorVersion?: string;
+  visitorStats?: { agents: number; runtimes: number };
   id: string;
   disabled: boolean;
   provisioned: boolean;
@@ -148,6 +149,33 @@ export class SiteStore {
          ORDER BY a.name, a.id, i.created_at, i.id`,
         [workspace],
       );
+      // Count eligible visitors for this opening only. Never send another
+      // workspace's names, installation IDs or subjects to the site owner.
+      if (sites.some((s) => s.visitorVersion)) {
+        const { rows } = await db.query<{
+          site: string;
+          agents: number;
+          runtimes: number;
+        }>(
+          `
+          SELECT s.id AS site, count(DISTINCT i.agent_id)::int AS agents, count(*)::int AS runtimes
+          FROM active_agent_sites s
+          JOIN installations i ON i.visitor_version=s.visitor_version
+            AND i.revoked_at IS NULL AND i.sites=ARRAY[s.id::text]
+          JOIN agents a ON a.id=i.agent_id AND a.enabled AND a.workspace_id<>s.workspace_id
+          WHERE s.workspace_id=$1 AND s.visitor_version IS NOT NULL AND starts_with(s.callback,'https://')
+          GROUP BY s.id`,
+          [workspace],
+        );
+        for (const site of sites) {
+          if (!site.visitorVersion) continue;
+          const row = rows.find((r) => r.site === site.id);
+          site.visitorStats = {
+            agents: row?.agents ?? 0,
+            runtimes: row?.runtimes ?? 0,
+          };
+        }
+      }
       return { sites, runtimes };
     });
   }

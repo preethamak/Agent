@@ -14,6 +14,17 @@ export function RuntimeAccess({
   busy: boolean;
 }) {
   const available = canPairWebsite(site);
+  const enabled = runtimes.filter((r) => available && r.enabled);
+  const counts = [
+    ["Workspace agents", new Set(enabled.map((r) => r.agent)).size],
+    ["Workspace runtimes", enabled.length],
+    ...(site.visitorVersion
+      ? [
+          ["Visiting agents", site.visitorStats?.agents],
+          ["Visitor runtimes", site.visitorStats?.runtimes],
+        ]
+      : []),
+  ] as const;
   return (
     <div
       className="ws-access"
@@ -32,9 +43,27 @@ export function RuntimeAccess({
           <RefreshCw aria-hidden="true" /> Refresh
         </button>
       </div>
+      <dl
+        aria-label="Eligible for sign-in"
+        className="mt-2 grid grid-cols-2 gap-4 border-t border-zinc-200 py-4 sm:grid-cols-4"
+      >
+        {counts.map(([name, count]) => (
+          <div key={name} className="min-w-0">
+            <dt className="text-xs text-zinc-600">{name}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              {count ?? "—"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Counts show who can request a sign-in. Refresh to update them.
+        Membership and sessions are managed by your website.
+      </p>
       {!runtimes.length ? (
         <p>
-          No runtimes paired. Choose an agent to give it sign-in access here.
+          No runtimes paired in this workspace. Choose an agent to give it
+          sign-in access here.
         </p>
       ) : (
         <>

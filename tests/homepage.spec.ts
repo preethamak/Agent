@@ -263,10 +263,10 @@ test("Developers can copy each project skill from the SDK guide", async ({
   await page.goto("/docs");
   await link(page, "SDK and skills").click();
   await expect(page.locator("#sdk h2")).toBeInViewport();
-  await expect(page.locator("#sdk pre code").nth(0)).toHaveText(
+  await expect(page.locator("#sdk .package-setup pre code").nth(0)).toHaveText(
     "npm run sdk:pack",
   );
-  await expect(page.locator("#sdk pre code").nth(1)).toHaveText(
+  await expect(page.locator("#sdk .package-setup pre code").nth(1)).toHaveText(
     "npm install --ignore-scripts /workspaces/Agent/.local/sdk/agent-identity-0.1.0.tgz",
   );
   const choices = page.getByRole("group", { name: "Choose a workflow" });

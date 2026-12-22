@@ -133,7 +133,14 @@ test("Visitor pairing requires both owners and never restores retired grants", a
   );
   assert.equal(await db.installation(row.installation, "board"), null);
   assert.deepEqual(await visitor.overview(), { sites: [], runtimes: [] });
-  assert.deepEqual((await publisher.overview()).runtimes, []);
+  const publicOverview = await publisher.overview();
+  assert.deepEqual(publicOverview.runtimes, []);
+  assert.deepEqual(publicOverview.sites.find((s) => s.id === id).visitorStats, {
+    agents: 1,
+    runtimes: 1,
+  });
+  assert.ok(!JSON.stringify(publicOverview).includes(visitor.agent));
+  assert.ok(!JSON.stringify(publicOverview).includes(row.installation));
   const next = (await visitor.pair({ action: "rotate", id: row.installation }))
     .pending;
   await approve(visitor, next);
@@ -148,6 +155,10 @@ test("Visitor pairing requires both owners and never restores retired grants", a
   await publisher.manage(open);
   const current = await discovery();
   assert.notEqual(current.version, listing.version);
+  assert.deepEqual(
+    (await publisher.overview()).sites.find((s) => s.id === id).visitorStats,
+    { agents: 0, runtimes: 0 },
+  );
   await assert.rejects(publisher.manage(close), RegistryError);
   await assert.rejects(approve(third, waiting), RegistryError);
   await assert.rejects(
