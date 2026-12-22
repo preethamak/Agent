@@ -2,6 +2,16 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Browser sign-in and website controls · 23 December 2026
+
+Abscissa accepted an interactive sign-in after a real 305-second wait. A disposable Chromium passkey account saved the Nx Console investigation, signed out, returned to the same record, removed it, signed out again and revoked its browser runtime. The two visits found no personal Abscissa login in the agent browser. The test completed in 6.2 minutes. It used a virtual authenticator. It did not exercise Google, a physical device or automatic termination of an existing Abscissa session.
+
+The beta console now supports selective logout by session reference. Website owners see eligible workspace and visitor counts separately. The status page checks the issuer's HTTP response, discovery document and public key listing. These on-demand checks do not measure completed sign-ins or historical uptime.
+
+The [Next.js installer](next.md) bundles the server SDK, React button and project skills. In a fresh consumer, a read-only plan, install, repeat install and build succeeded. A pending agent had no workspace access. An approved agent returned twice and signed out twice. Python MCP changed and recovered its layout. The site enforced read-only access, ended sessions without removing membership and blocked access after revocation. These are site-local controls in the generated app. They do not change existing partner websites.
+
+The production build, type check, formatting, 57 local Chromium scenarios, 12 Python tests, and the Node/Python two-site return exercise passed. The attended registration test was skipped. Independent assessment, permanent domains, physical passkey recovery and independently operated sites remain open. The beta has no metered billing.
+
 ## Website setup and return visits · 18 December 2026
 
 The [Next.js installer](next.md) and [visitor connector](visitors.md) have local evidence. Run `npm run test:next` after building the provider and preparing the test host. A disposable npm app installed both SDKs, preserved its personal login link on a second run and built with Next.js. The browser verified pending membership, matching invitation references, two clean sign-ins and logouts to one account, a Codex-hosted layout change and readback, and termination of an active session when membership was revoked. The separate HTTPS partner test exercised an unpaired connector, owner review, selected identity, browser continuation and closure with simulated DNS.
