@@ -1,40 +1,79 @@
-import { reviewCode, withAccountStore } from "./store.mjs";
+import { record, reviewCode, withAccountStore } from "./store.mjs";
 const [op, id, ...extra] = process.argv.slice(2);
 try {
   withAccountStore((db) => {
-    if (op === "list" && !id) {
+    if (op === "list" && id === undefined) {
       for (const row of db
-        .prepare("SELECT id,approved FROM accounts ORDER BY rowid")
+        .prepare("SELECT id,approved,can_edit FROM accounts ORDER BY rowid")
         .all())
-        console.log(row.id, row.approved ? "active" : "pending");
+        console.log(
+          row.id,
+          !row.approved ? "pending" : row.can_edit ? "active" : "viewer",
+        );
       for (const row of db
         .prepare("SELECT account,hash FROM invitations WHERE expires>?")
         .all(Date.now()))
         console.log(row.account, "review", reviewCode(row.hash));
       return;
     }
-    if (!["approve", "revoke"].includes(op) || !id || extra.length)
-      throw Error();
-    db.exec("BEGIN IMMEDIATE");
+    if (op === "usage" && id === undefined) {
+      console.log(
+        JSON.stringify(
+          db
+            .prepare(
+              `SELECT
+        count(*) FILTER (WHERE approved=1 AND can_edit=1) AS editors,
+        count(*) FILTER (WHERE approved=1 AND can_edit=0) AS viewers,
+        (SELECT count(DISTINCT account) FROM invitations WHERE expires>?) AS waiting,
+        (SELECT count(*) FROM sessions WHERE expires>?) AS sessions
+        FROM accounts`,
+            )
+            .get(Date.now(), Date.now()),
+        ),
+      );
+      return;
+    }
     if (
-      !db
-        .prepare("UPDATE accounts SET approved=? WHERE id=?")
-        .run(Number(op === "approve"), id).changes
+      !id ||
+      extra.length ||
+      !db.prepare("SELECT 1 FROM accounts WHERE id=?").get(id)
     )
       throw Error();
-    db.prepare("DELETE FROM invitations WHERE account=?").run(id);
-    if (op === "revoke")
+    if (op === "history") {
+      for (const row of db
+        .prepare(
+          "SELECT at,action FROM activity WHERE account=? ORDER BY id DESC LIMIT 100",
+        )
+        .all(id))
+        console.log(new Date(row.at).toISOString(), row.action);
+      return;
+    }
+    if (!["approve", "viewer", "revoke", "end-sessions"].includes(op))
+      throw Error();
+    db.exec("BEGIN IMMEDIATE");
+    if (op !== "end-sessions") {
+      const result = db
+        .prepare("UPDATE accounts SET approved=?,can_edit=? WHERE id=?")
+        .run(Number(op !== "revoke"), Number(op === "approve"), id);
+      if (!result.changes) throw Error();
+      db.prepare("DELETE FROM invitations WHERE account=?").run(id);
+    }
+    if (op === "revoke" || op === "end-sessions")
       db.prepare("DELETE FROM sessions WHERE account=?").run(id);
+    record(db, id, op);
     db.exec("COMMIT");
     console.log(
-      op === "approve"
-        ? "Membership approved. Sign in again."
-        : "Membership removed. Sessions ended.",
+      {
+        approve: "Membership approved. Sign in again.",
+        viewer: "Read-only membership granted.",
+        revoke: "Membership removed. Sessions ended.",
+        "end-sessions": "Sessions ended. Membership unchanged.",
+      }[op],
     );
   });
 } catch {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use list, approve <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use list, usage, history <account>, approve <account>, viewer <account>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }

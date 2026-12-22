@@ -52,12 +52,37 @@ export function withAccountStore(operation) {
         id TEXT PRIMARY KEY, issuer TEXT NOT NULL, subject TEXT NOT NULL,
         approved INTEGER NOT NULL DEFAULT 0, compact INTEGER NOT NULL DEFAULT 0,
         UNIQUE(issuer,subject));
+      CREATE TABLE IF NOT EXISTS activity(
+        id INTEGER PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), action TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS account_activity ON activity(account,id DESC);
       CREATE TABLE IF NOT EXISTS flows(
         hash TEXT PRIMARY KEY, tx TEXT NOT NULL, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS invitations(
       hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(
         hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);`);
+    // Existing approved accounts had permission to edit before roles were added.
+    if (
+      !db
+        .prepare(
+          "SELECT 1 FROM pragma_table_info('accounts') WHERE name='can_edit'",
+        )
+        .get()
+    ) {
+      db.exec("BEGIN IMMEDIATE");
+      if (
+        !db
+          .prepare(
+            "SELECT 1 FROM pragma_table_info('accounts') WHERE name='can_edit'",
+          )
+          .get()
+      ) {
+        db.exec(
+          "ALTER TABLE accounts ADD COLUMN can_edit INTEGER NOT NULL DEFAULT 0 CHECK(can_edit IN(0,1)); UPDATE accounts SET can_edit=1 WHERE approved=1;",
+        );
+      }
+      db.exec("COMMIT");
+    }
     db.prepare("DELETE FROM invitations WHERE expires<=?").run(Date.now());
     db.prepare("DELETE FROM flows WHERE expires<=?").run(Date.now());
     db.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
@@ -67,8 +92,21 @@ export function withAccountStore(operation) {
   }
 }
 
+// Store site-local actions only. Keep the newest 100 per account.
+export function record(db, account, action) {
+  db.prepare("INSERT INTO activity(account,action,at) VALUES(?,?,?)").run(
+    account,
+    action,
+    Date.now(),
+  );
+  db.prepare(
+    "DELETE FROM activity WHERE account=? AND id <= (SELECT id FROM activity WHERE account=? ORDER BY id DESC LIMIT 1 OFFSET 100)",
+  ).run(account, account);
+}
+
 export function enter({ issuer, subject }, session) {
   return withAccountStore((db) => {
+    db.exec("BEGIN IMMEDIATE");
     const row = db
       .prepare(
         `INSERT INTO accounts(id,issuer,subject) VALUES(?,?,?)
@@ -88,6 +126,8 @@ export function enter({ issuer, subject }, session) {
         row.id,
         Date.now() + 900000,
       );
+    record(db, row.id, row.approved ? "sign-in" : "requested");
+    db.exec("COMMIT");
     return row;
   });
 }

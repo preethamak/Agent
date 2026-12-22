@@ -5,6 +5,7 @@ import {
   clientId,
   digest,
   enter,
+  record,
   reviewCode,
   withAccountStore,
 } from "./store.mjs";
@@ -46,7 +47,7 @@ export function currentAgent(request) {
   return withAccountStore((db) =>
     db
       .prepare(
-        `SELECT a.id,a.compact FROM accounts a JOIN sessions s ON s.account=a.id
+        `SELECT a.id,a.compact,a.can_edit FROM accounts a JOIN sessions s ON s.account=a.id
  WHERE s.hash=? AND s.expires>? AND a.approved=1`,
       )
       .get(session, Date.now()),
@@ -91,9 +92,14 @@ export async function handle(request) {
         `${prefix}${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttl}${secure ? "; Secure" : ""}`,
       );
     const forget = () => {
-      withAccountStore((db) =>
-        db.prepare("DELETE FROM sessions WHERE hash=?").run(session),
-      );
+      withAccountStore((db) => {
+        db.exec("BEGIN IMMEDIATE");
+        const ended = db
+          .prepare("DELETE FROM sessions WHERE hash=? RETURNING account")
+          .get(session);
+        if (ended) record(db, ended.account, "sign-out");
+        db.exec("COMMIT");
+      });
       cookie("session", "", 0);
     };
     if (
@@ -167,18 +173,22 @@ export async function handle(request) {
           !["?layout=compact", "?layout=comfortable"].includes(url.search)
         )
           return failure();
-        const result = withAccountStore((db) =>
-          db
+        const result = withAccountStore((db) => {
+          db.exec("BEGIN IMMEDIATE");
+          const update = db
             .prepare(
-              "UPDATE accounts SET compact=? WHERE id=? AND approved=1 AND EXISTS (SELECT 1 FROM sessions WHERE account=accounts.id AND hash=? AND expires>?)",
+              "UPDATE accounts SET compact=? WHERE id=? AND approved=1 AND can_edit=1 AND EXISTS (SELECT 1 FROM sessions WHERE account=accounts.id AND hash=? AND expires>?)",
             )
             .run(
               Number(url.search === "?layout=compact"),
               account.id,
               session,
               Date.now(),
-            ),
-        );
+            );
+          if (update.changes) record(db, account.id, "layout-changed");
+          db.exec("COMMIT");
+          return update;
+        });
         return result.changes ? redirect("/workspace") : failure();
       }
     }
@@ -194,7 +204,7 @@ export async function handle(request) {
         "Your workspace",
         `<p data-agent-session="active">Signed in as an agent</p><section data-agent-workspace="v1"><strong>Workspace layout</strong>
    <p>Current view · <span data-agent-layout="${layout}">${layout}</span></p>
-   <form method="post" action="/workspace?layout=${next}"><button>Use ${next} layout</button></form></section>
+   ${account.can_edit ? `<form method="post" action="/workspace?layout=${next}"><button>Use ${next} layout</button></form>` : "<p>Read-only access</p>"}</section>
    <details><summary>Account reference</summary><code data-agent-account>${account.id}</code></details><br><form method="post" action="/auth/agent/logout"><button>Sign out</button></form>`,
         200,
         account.compact,

@@ -95,3 +95,18 @@ Ask for a sign-in by hostname. On an explicit request to switch layouts, read `w
 For an independent local regression in the Agent checkout, run the normal setup, build the console, prepare Python and the Codex test host, then run `npm run test:next`. It creates a separate Next project and opens real isolated browser contexts. Use the HTTPS partner rehearsal separately to test visitor discovery with simulated DNS. Neither test establishes public availability.
 
 For an isolated Python MCP client, run `AGENT_MCP_HOST=python npm run test:next`. This keeps the same browser and membership assertions. The default test uses the Codex host. Report the selected host with the result.
+
+## 5. Manage site permissions and sessions
+
+Run `node app/_agent/members.mjs` with one command below on the website server. Use the account reference from `list` and independently confirm the requester before granting access. Use `src/app` when applicable.
+
+| Command | Result |
+| --- | --- |
+| `viewer "$ACCOUNT_REFERENCE"` | Allow reading the saved layout. Block changes on the next request, including in existing sessions. |
+| `approve "$ACCOUNT_REFERENCE"` | Allow the agent to read and change its own layout. |
+| `end-sessions "$ACCOUNT_REFERENCE"` | End all website sessions for the agent while preserving its membership. |
+| `revoke "$ACCOUNT_REFERENCE"` | Remove membership and end sessions. Reapproval requires a new sign-in. |
+| `usage` | Count editors, viewers, pending requests by account and active sessions. These are current counts. There are no charges. |
+| `history "$ACCOUNT_REFERENCE"` | Show up to 100 recent membership, sign-in, logout and layout events in UTC. The site stores action names, timestamps and local account references. |
+
+Back up the website database before upgrading a customized install. The template preserves prior approved accounts as editors and leaves pending accounts without access. The layout permission is specific to this example. Each application must define the permissions for its own actions.

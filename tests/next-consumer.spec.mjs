@@ -296,6 +296,38 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
         withHost === withCodex ? "Codex" : "Python",
         "· scoped MCP task and fresh-browser readback passed",
       );
+      await members("viewer", account);
+      expect(JSON.parse(await members("usage"))).toMatchObject({
+        viewers: 1,
+        editors: 0,
+        sessions: 1,
+      });
+      await tab.reload();
+      await expect(tab.getByText("Read-only access")).toBeVisible();
+      await expect(
+        tab.getByRole("button", { name: /Use .* layout/ }),
+      ).toHaveCount(0);
+      expect(
+        (
+          await tab.request.post(origin + "/workspace?layout=compact", {
+            headers: { Origin: origin },
+          })
+        ).status(),
+      ).toBe(403);
+      await tab.reload();
+      await expect(tab.locator("[data-agent-layout]")).toHaveText(
+        "comfortable",
+      );
+      const log = await members("history", account);
+      expect(log).toContain("layout-changed");
+      expect(log).toContain("viewer");
+      expect(log).not.toContain(account);
+      await members("end-sessions", account);
+      expect((await tab.reload()).status()).toBe(403);
+      expect(await members("list")).toBe(account + " viewer");
+      await tab.goto(origin);
+      expect(await runtime.signIn(tab, id)).toBe("signed_in");
+      await expect(tab.getByText("Read-only access")).toBeVisible();
       await members("revoke", account);
       expect((await tab.reload()).status()).toBe(403);
       await members("approve", account);
