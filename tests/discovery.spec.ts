@@ -66,3 +66,35 @@ test("Agent documentation index serves public, reachable guides without reflecti
     ),
   ).toBe(true);
 });
+
+test("The download panel serves the three beta archives at the advertised checksums", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/docs");
+  const panel = page.locator("#next-installer");
+  test.skip(
+    (await panel.count()) === 0,
+    "Only the Next production build ships downloads",
+  );
+  const { createHash } = await import("node:crypto");
+  const manifest = await request.get("/downloads/SHA256SUMS.txt");
+  expect(manifest.ok()).toBeTruthy();
+  const lines = (await manifest.text()).trim().split("\n");
+  expect(lines).toHaveLength(3);
+  for (const row of lines) {
+    const [hash, file] = row.split("  ");
+    expect(file).toMatch(
+      /^(create-agent-auth|agent-react|agent-identity)-0\.1\.0\.tgz$/,
+    );
+    const path = "/downloads/" + file;
+    await expect(page.locator('a[href="' + path + '"]')).toBeVisible();
+    const response = await request.get(path);
+    expect(response.ok()).toBeTruthy();
+    expect(
+      createHash("sha256")
+        .update(await response.body())
+        .digest("hex"),
+    ).toBe(hash);
+  }
+});

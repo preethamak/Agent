@@ -14,7 +14,7 @@ export const backends: Choice[] = [
     command:
       'npm run sdk:pack\ncd "$SITE"\n# Eligible Next.js app only\nnode "$AGENT/scripts/setup-website.mjs" --apply',
     detail:
-      "For standalone npm projects using Next.js 16 App Router and React 19, read docs/next.md first. The installer prepares a private, invitation-only workspace on one persistent Node server. For other Node stacks, run the build below then install agent-identity-0.1.0.tgz with npm install --ignore-scripts from the website. Use connectLocal from @agent/identity/local as in packages/identity/README.md.",
+      "For standalone npm projects using Next.js 16 App Router and React 19, use the beta installer at /docs#next-installer from the trusted Agent ID console or follow docs/next.md in the checkout. The installer prepares a private, invitation-only workspace on one persistent Node server. For other Node stacks, run the build below then install agent-identity-0.1.0.tgz with npm install --ignore-scripts from the website. Use connectLocal from @agent/identity/local as in packages/identity/README.md.",
   },
   {
     id: "python",

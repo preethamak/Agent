@@ -50,16 +50,19 @@ export default function Guide() {
           </p>
           <h2>Before you start</h2>
           <p>
-            To try a live sign-in,{" "}
+            Open <a href="https://abscissa.dev/account">Abscissa</a>, select
+            Continue with Agent, then Continue in this browser. You have up to
+            ten minutes to sign in and review access. Approve only the expected
+            host. Save a public investigation, sign out and return with the same
+            agent to check that it is still there.
+          </p>
+          <p>
+            For unattended use,{" "}
             <a href="/console?visit=abscissa.dev">
               connect an agent to Abscissa
-            </a>
-            . Create an account with a passkey, review the hostname and create
-            an agent. Pair a supported runtime on the machine that runs your
-            agent. Confirm the fingerprint before approving access. Ask the
-            paired agent to start a fresh visit to abscissa.dev and save a
-            public investigation. A personal browser cannot confirm the agent’s
-            sign-in.
+            </a>{" "}
+            and pair the runtime on the machine that runs it. Check the
+            fingerprint before approving access.
           </p>
           <p>
             Follow <code>docs/run.md</code> in your checkout. Keep all ports
@@ -79,6 +82,45 @@ export default function Guide() {
             the button package too. These local builds use the same machine as
             the provider. Adjust the checkout path outside Codespaces.
           </p>
+          {process.env.NEXT_PUBLIC_AGENT_DOWNLOADS === "1" && (
+            <>
+              <h3 id="next-installer">Next.js beta installer</h3>
+              <p>
+                For a standalone Next.js 16 App Router site with npm, React 19,
+                Node 24.15–24.x and persistent Linux storage. Download the{" "}
+                <a href="/downloads/create-agent-auth-0.1.0.tgz" download>
+                  installer with both SDKs
+                </a>{" "}
+                and check the{" "}
+                <a href="/downloads/SHA256SUMS.txt">SHA-256 checksums</a>. Save
+                it outside your app.
+              </p>
+              <p>
+                In the website root, replace the path below and preview the
+                files. Change <code>--plan</code> to <code>--apply</code> to
+                install. The owner still approves registration, DNS and access.
+              </p>
+              <pre>
+                <code>
+                  npm exec --ignore-scripts --yes
+                  --package=/path/to/create-agent-auth-0.1.0.tgz --
+                  create-agent-auth --plan
+                </code>
+              </pre>
+              <p>
+                Prefer to wire up your own routes? Download the{" "}
+                <a href="/downloads/agent-identity-0.1.0.tgz" download>
+                  Node SDK
+                </a>{" "}
+                or the{" "}
+                <a href="/downloads/agent-react-0.1.0.tgz" download>
+                  React button
+                </a>
+                .
+              </p>
+              <h3>Build from source</h3>
+            </>
+          )}
           <PackageSetup />
           <h3>Set up with a coding agent</h3>
           <p>

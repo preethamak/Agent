@@ -1,6 +1,6 @@
 # Install Continue with Agent in Next.js
 
-Give your coding agent the website prompt on **Get started → Add to a website**. The agent needs the website project and a trusted Agent checkout. In a private preview use **Copy full guide** if the agent cannot fetch Markdown. This pilot uses local packages. Do not download an installer from a website you are trying to sign in to.
+Give your coding agent the website prompt on **Get started → Add to a website**. Use a trusted installer bundle or a reviewed Agent checkout. In a private preview use **Copy full guide** if the agent cannot fetch Markdown. This pilot uses local packages. Do not download an installer from a website you are trying to sign in to.
 
 ## What gets installed
 
@@ -19,6 +19,20 @@ The automatic path supports a standalone npm project using Next.js 16 App Router
 Check for custom rewrites, route groups, base paths, alternate package managers, serverless filesystems and existing authentication. Use the manual guide if these interfere. Use a trusted development branch. Inspect the page diff and put the link next to personal login. The installer refuses conflicting files and skips npm lifecycle scripts. It will not migrate a customized installation. Inspect changes before restoring or updating a project. Do not run in the provider monorepo.
 
 ## 1. Detect and install
+
+### Packaged beta
+
+Download the versioned installer from the trusted console’s **Docs → Next.js beta installer**, or run `npm run sdk:installer` in the provider checkout and use the archive from `.local/sdk`. Check its SHA-256 against the expected release before running. Use a new path for each build. Only use the local archive path, never an unverified package name. npm will resolve TypeScript and application dependencies.
+
+```sh
+cd "$SITE"
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.1.0.tgz -- create-agent-auth --plan
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.1.0.tgz -- create-agent-auth --apply
+```
+
+Review the plan before applying. The package includes the Node and React archives, route templates and three optional project skills. The registration and membership steps below remain owner decisions. Use the installed client setup command in step 2. The full browser verifier in step 3 requires a provider checkout.
+
+### From source
 
 Set `AGENT` and `SITE` to the absolute checkout paths. Start with the read-only detector. Only apply to an eligible site. For Python, Java, frontend-only React or a different Node stack use its [SDK instructions](website-packages.md) and the website’s own routing and database.
 
@@ -79,3 +93,5 @@ The owner may opt in to **Open visitor access** for a verified HTTPS registratio
 Ask for a sign-in by hostname. On an explicit request to switch layouts, read `workspace_layout`, then call `workspace_set_layout` once with the exact same site and either `compact` or `comfortable`. Require a verified result after reload. Sign out. Sign in again with the same agent and read the saved setting. Never repeat an unconfirmed change automatically.
 
 For an independent local regression in the Agent checkout, run the normal setup, build the console, prepare Python and the Codex test host, then run `npm run test:next`. It creates a separate Next project and opens real isolated browser contexts. Use the HTTPS partner rehearsal separately to test visitor discovery with simulated DNS. Neither test establishes public availability.
+
+For an isolated Python MCP client, run `AGENT_MCP_HOST=python npm run test:next`. This keeps the same browser and membership assertions. The default test uses the Codex host. Report the selected host with the result.

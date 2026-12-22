@@ -8,7 +8,10 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { Registry } from "@agent/registry";
 import { createOperator } from "./operator-helper.ts";
 import { pairPython } from "./python-client.mjs";
-import { withHost } from "./codex-host/host.mjs";
+import { withHost as withCodex } from "./codex-host/host.mjs";
+import { withPython } from "./consumers/workspace.mjs";
+const withHost =
+  process.env.AGENT_MCP_HOST === "python" ? withPython : withCodex;
 import { pairReaderInstallation, pairForWebsite } from "./pair-website.mjs";
 import { restartExample } from "./restart-example.mjs";
 import { verifyWebsite } from "../scripts/verify-website.mjs";
@@ -61,12 +64,40 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
     );
     expect(await command(cli)).toContain("Next.js App Router");
-    expect(JSON.parse(await command(cli, "--apply"))).toMatchObject({
+    const archive = resolve(".local/sdk/create-agent-auth-0.1.0.tgz");
+    const install = async (option) =>
+      JSON.parse(
+        (
+          await run(
+            "npm",
+            [
+              "exec",
+              "--ignore-scripts",
+              "--yes",
+              "--package=" + archive,
+              "--",
+              "create-agent-auth",
+              option,
+            ],
+            { cwd: dir, env, timeout: 145000 },
+          )
+        ).stdout,
+      );
+    const preview = await install("--plan");
+    expect(preview).toMatchObject({
+      status: "planned",
+      sdkReady: true,
+      registration: "owner_required",
+    });
+    expect(await readFile(join(dir, "app/page.jsx"), "utf8")).not.toContain(
+      "ContinueWithAgent",
+    );
+    expect(await install("--apply")).toMatchObject({
       status: "installed",
       verification: "not_run",
     });
     const installed = await readFile(join(dir, "app/page.jsx"), "utf8");
-    expect(JSON.parse(await command(cli, "--apply")).status).toBe("unchanged");
+    expect((await install("--apply")).status).toBe("unchanged");
     expect(await readFile(join(dir, "app/page.jsx"), "utf8")).toBe(installed);
     const manifest = JSON.parse(
       await readFile(join(dir, "package.json"), "utf8"),
@@ -261,7 +292,10 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
           });
         },
       );
-      console.log("Codex · scoped MCP task and fresh-browser readback passed");
+      console.log(
+        withHost === withCodex ? "Codex" : "Python",
+        "· scoped MCP task and fresh-browser readback passed",
+      );
       await members("revoke", account);
       expect((await tab.reload()).status()).toBe(403);
       await members("approve", account);

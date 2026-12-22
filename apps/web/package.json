@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build",
+    "build": "node ../../scripts/pack-sdk.mjs && node ../../scripts/pack-installer.mjs --web && NEXT_PUBLIC_AGENT_DOWNLOADS=1 next build",
     "dev": "next dev",
     "start": "next start",
     "build:worker": "vite build && next typegen",

@@ -24,3 +24,5 @@ packages/python-identity/build/
 packages/python-identity/*.egg-info/
 __pycache__/
 .vercel/
+
+/apps/web/public/downloads/
