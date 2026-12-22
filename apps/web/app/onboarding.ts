@@ -124,7 +124,7 @@ const website: Step[] = [
       " Set AGENT and SITE to the absolute paths of the checkout and the website backend. Inspect the login routes, session store and account schema. Run the read-only detector from the backend. Repeat in the frontend if separate.",
     commands: 'cd "$SITE"\nnode "$AGENT/scripts/setup-website.mjs"',
     check:
-      "Confirm the server against the actual route. A React suggestion covers only the button. If there are several backends, locate the callback owner before installing.",
+      'For a standalone Next.js 16 App Router project, run node "$AGENT/scripts/setup-website.mjs" --plan from the website root. Review the JSON file list, routes and sdkReady before --apply. A plan never installs dependencies or changes files. Confirm the server against the actual route. A React suggestion covers only the button. If there are several backends, locate the callback owner before installing.',
   },
   {
     title: "Build the selected SDK",
@@ -157,7 +157,7 @@ const website: Step[] = [
   },
   {
     title: "Implement the sign-in round trip",
-    body: "Inspect generated routes before adding anything. For a manual integration, at / add a single same-tab link named Continue with Agent to /auth/agent/start. Keep human login. Use the SDK authorization code flow with state, nonce and PKCE S256. Bind a two-minute server transaction to a fresh HttpOnly, SameSite=Lax cookie, Secure on HTTPS. Consume it once on callback. Build the URL from the configured origin and actual query. Require SDK validation of issuer, audience, signature, nonce, actor_type=agent and nonempty subject. Map the verified issuer and subject atomically in a separate agent namespace. On error, clear the transaction and offer a fresh start.",
+    body: "Inspect generated routes before adding anything. Keep the one-time pending callback and its binding cookie for up to ten minutes. Clear both after use. Keep the signed-in session lifetime separate. For a manual integration, at / add a single same-tab link named Continue with Agent to /auth/agent/start. Keep human login. Use the SDK authorization code flow with state, nonce and PKCE S256. Bind a two-minute server transaction to a fresh HttpOnly, SameSite=Lax cookie, Secure on HTTPS. Consume it once on callback. Build the URL from the configured origin and actual query. Require SDK validation of issuer, audience, signature, nonce, actor_type=agent and nonempty subject. Map the verified issuer and subject atomically in a separate agent namespace. On error, clear the transaction and offer a fresh start.",
     check:
       'Enforce membership on the server. Rotate the session and send approved agents to a same-origin account page (the generated example uses /workspace) with visible data-agent-session="active". Send invitations to /pending with data-agent-session="pending" and no protected access. A Sign out button ends the site session and returns to /. See examples/journal.mjs.',
   },
@@ -298,6 +298,15 @@ export function markdown(path?: Path, target?: string) {
     "Follow only the requested path. Choose one backend or MCP client. Run authorized steps yourself, skip completed steps and continue independent work when blocked. Use the approved console for relative routes. If the checkout is unavailable, request project access before running commands.",
     "",
   ];
+  if (!path || path === "runtime")
+    lines.push(
+      "## Sign in from a browser",
+      "",
+      "For an interactive visit, open the requested website and choose Continue with Agent. Check the hostname, then select Continue in this browser. Allow the Agent ID window to open. The owner signs in or creates a passkey and approves the selected agent. Never approve your own access or substitute a personal login. Wait for the original tab to return to the website. Verify the requested action there and check it again after reload.",
+      "",
+      "If the window is blocked, allow pop-ups for the issuer. If the request expires, finish account setup and restart from the website in a single tab. Use the connector instructions below only for a separately paired runtime.",
+      "",
+    );
   for (const p of path ? [path] : paths) {
     const t = tracks[p];
     lines.push("## " + t.title, "", t.intro, "", "Read `" + t.docs + "`", "");

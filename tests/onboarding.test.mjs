@@ -103,3 +103,11 @@ test("Documented npm commands exist and the pilot stops at operator and membersh
     assert.ok(website.includes(value));
   assert.doesNotMatch(markdown("trial"), /Open visitor access|python:pair/);
 });
+
+test("interactive visitors can find the browser path without installing a runtime", () => {
+  const guide = markdown("runtime");
+  assert.match(guide, /Continue in this browser/);
+  assert.match(guide, /Never approve your own access/);
+  assert.match(markdown("website"), /--plan/);
+  assert.doesNotMatch(markdown("trial"), /Continue in this browser/);
+});

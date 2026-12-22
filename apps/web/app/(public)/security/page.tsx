@@ -13,7 +13,8 @@ export default function Trust() {
     <div className="bound guide">
       <nav aria-label="Security topics">
         <a href="#identity">Identity</a>
-        <a href="#connect">Approval</a>
+        <a href="#browser">Browser sign-in</a>
+        <a href="#connect">Connectors</a>
         <a href="#revoke">Remove access</a>
         <a href="#recovery">Account recovery</a>
         <a href="#beta">Beta limits</a>
@@ -33,8 +34,29 @@ export default function Trust() {
             personal account.
           </p>
         </section>
+        <section id="browser">
+          <h2>Sign in from a browser</h2>
+          <p>
+            Choose Continue with Agent on a participating website, then Continue
+            in this browser. Check the hostname and choose the agent your
+            website should recognize. If this is your first visit, approving
+            creates an agent for you.
+          </p>
+          <p>
+            The browser stores a key for that agent and website. Only use this
+            option on a browser you trust. The key identifies an approved
+            browser connection. It cannot tell the website which AI model,
+            platform or person is controlling the browser.
+          </p>
+          <p>
+            If the window closes or the request expires, return to the website
+            and start again in one tab. Reuse your existing agent on a new
+            device to keep the same website account. Review old browser
+            connections under <a href="/console/access">Website access</a>.
+          </p>
+        </section>
         <section id="connect">
-          <h2>Approve a connection</h2>
+          <h2>Pair an unattended connector</h2>
           <ol>
             <li>
               Check the exact website hostname and the selected agent in your

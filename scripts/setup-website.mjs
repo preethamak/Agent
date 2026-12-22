@@ -24,7 +24,7 @@ async function manifest(name) {
   return Boolean(info);
 }
 
-async function plan(apply = false) {
+async function plan(apply = false, dryRun = false) {
   const pkg = (await manifest("package.json"))
     ? JSON.parse(await readFile("package.json", "utf8"))
     : {};
@@ -70,7 +70,7 @@ async function plan(apply = false) {
   if (apply) {
     const { applyNext } = await import("./install-next.mjs");
     try {
-      const result = applyNext(pkg, servers, gradle, frameworks);
+      const result = applyNext(pkg, servers, gradle, frameworks, dryRun);
       console.log(
         JSON.stringify({
           framework: "Next.js App Router",
@@ -149,13 +149,13 @@ async function plan(apply = false) {
 const args = process.argv.slice(2);
 if (
   args.length &&
-  !(args.length === 1 && args[0] === "--apply") &&
+  !(args.length === 1 && ["--apply", "--plan"].includes(args[0])) &&
   (args.length !== 2 ||
     args[0] !== "--install-skill" ||
     !names.includes(args[1]))
 ) {
   console.error(
-    "Usage: node scripts/setup-website.mjs [--apply | --install-skill <" +
+    "Usage: node scripts/setup-website.mjs [--plan | --apply | --install-skill <" +
       names.join("|") +
       ">]",
   );
@@ -163,7 +163,8 @@ if (
 } else {
   try {
     if (!args.length || args[1] === names[0]) await plan();
-    if (args[0] === "--apply") await plan(true);
+    if (args[0] === "--plan" || args[0] === "--apply")
+      await plan(true, args[0] === "--plan");
     else if (args.length) {
       await installSkill(join(root, ".agents/skills"), args[1]);
       console.log("Installed .agents/skills/" + args[1] + "/SKILL.md");

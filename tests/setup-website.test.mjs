@@ -114,6 +114,12 @@ test("Automatic install stops before touching ambiguous backends, existing route
     assert.ok(!(await readdir(cwd)).includes("node_modules"));
   };
   await writeFile(page, good);
+  const preview = JSON.parse(await run("--plan"));
+  assert.equal(preview.status, "planned");
+  assert.ok(preview.routes.includes("/auth/agent/callback"));
+  assert.equal(preview.verification, "not_run");
+  assert.deepEqual((await readdir(cwd)).sort(), ["app", "package.json"]);
+  assert.equal(await readFile(page, "utf8"), good);
   await writeFile(join(cwd, "pom.xml"), "");
   await stop("standalone");
   await unlink(join(cwd, "pom.xml"));
@@ -125,5 +131,6 @@ test("Automatic install stops before touching ambiguous backends, existing route
   await unlink(join(cwd, "app/auth"));
   await mkdir(join(cwd, "app/workspace"));
   await stop("Existing workspace");
+  await assert.rejects(run("--plan"), /Existing workspace/);
   assert.equal(await readFile(page, "utf8"), good);
 });

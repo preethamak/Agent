@@ -99,7 +99,7 @@ function pageWithButton(page, source) {
   );
 }
 
-export function applyNext(pkg, servers, gradle, frameworks) {
+export function applyNext(pkg, servers, gradle, frameworks, dryRun = false) {
   requireSafe(
     servers.length === 1 &&
       servers[0] === "node" &&
@@ -198,7 +198,7 @@ export function applyNext(pkg, servers, gradle, frameworks) {
     "Review existing local data or SDKs before installing.",
   );
   requireSafe(
-    archives.every((archive) => info(archive)?.isFile()),
+    dryRun || archives.every((archive) => info(archive)?.isFile()),
     "Run npm run sdk:pack in the Agent checkout first.",
   );
   requireSafe(
@@ -206,6 +206,28 @@ export function applyNext(pkg, servers, gradle, frameworks) {
     "Existing agent-sdk directory left unchanged.",
   );
   const updated = pageWithButton(page, source);
+  if (dryRun)
+    return {
+      status: "planned",
+      app,
+      page,
+      routes: Object.keys(routes).map((path) => "/" + path),
+      files: [
+        ...files.keys(),
+        page,
+        ".gitignore",
+        "package.json",
+        "package-lock.json",
+        ...archives.map((file) => join("agent-sdk", basename(file))),
+      ],
+      sdkReady: archives.every((file) => info(file)?.isFile() === true),
+      nextSteps: [
+        "Build missing SDK archives in the Agent checkout",
+        "Run --apply from this project",
+        "Register your exact callback and verify HTTPS ownership",
+        "Connect the server key and test a returning agent",
+      ],
+    };
   const saved = ["package.json", "package-lock.json"].map((path) => [
     path,
     existing(path),

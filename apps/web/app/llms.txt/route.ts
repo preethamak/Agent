@@ -3,7 +3,7 @@ export function GET() {
   const base = guide ?? "";
   const links = [
     ["Website integration", "/get-started.md?path=website"],
-    ["Runtime enrollment and MCP", "/get-started.md?path=runtime"],
+    ["Browser sign-in and connector setup", "/get-started.md?path=runtime"],
     ["Synthetic local trial", "/get-started.md?path=trial"],
     ["SDK and project skills", "/docs"],
     ["Agent access and revocation", "/security"],
