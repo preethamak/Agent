@@ -1,4 +1,5 @@
 // Website-owned state for the single-server Node pilot. Keep .local outside web roots.
+import { prepareOutbox, enqueue } from "./outbox.mjs";
 import { prepareUsage, countWrite } from "./usage.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { lstatSync, closeSync, openSync, constants } from "node:fs";
@@ -63,6 +64,7 @@ export function withAccountStore(operation) {
       CREATE TABLE IF NOT EXISTS sessions(
         hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);`);
     prepareUsage(db);
+    prepareOutbox(db);
     // Existing approved accounts had permission to edit before roles were added.
     if (
       !db
@@ -96,10 +98,12 @@ export function withAccountStore(operation) {
 
 // Store site-local actions only. Keep the newest 100 per account.
 export function record(db, account, action) {
+  const now = Date.now();
+  enqueue(db, account, action, now);
   db.prepare("INSERT INTO activity(account,action,at) VALUES(?,?,?)").run(
     account,
     action,
-    Date.now(),
+    now,
   );
   db.prepare(
     "DELETE FROM activity WHERE account=? AND id <= (SELECT id FROM activity WHERE account=? ORDER BY id DESC LIMIT 1 OFFSET 100)",

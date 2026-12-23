@@ -146,7 +146,14 @@ export function applyNext(pkg, servers, gradle, frameworks, dryRun = false) {
   const page = pages[0],
     source = existing(page);
   const files = new Map();
-  for (const module of ["store.mjs", "website.mjs", "members.mjs", "usage.mjs"])
+  for (const module of [
+    "store.mjs",
+    "website.mjs",
+    "members.mjs",
+    "usage.mjs",
+    "outbox.mjs",
+    "hooks.mjs",
+  ])
     files.set(
       join(app, "_agent", module),
       existing(join(root, "scripts/next", module)),

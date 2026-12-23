@@ -36,7 +36,7 @@ const manifest = {
 const files = [
   "scripts/setup-website.mjs",
   "scripts/install-next.mjs",
-  ...["members", "store", "website", "usage"].map(
+  ...["members", "store", "website", "usage", "outbox", "hooks"].map(
     (name) => "scripts/next/" + name + ".mjs",
   ),
   "packages/identity/project-skill.mjs",

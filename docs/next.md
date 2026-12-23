@@ -128,3 +128,24 @@ The second command allows ten accepted layout writes per UTC minute and 2,000 pe
 The report counts accounts with accepted writes, accepted writes and requests blocked by a limit. Each accepted save counts once, including a repeat of the same layout. Reads, denied access and rolled-back changes do not count toward cost. Data begins when the updated routes are installed. The store prunes months older than the previous twelve when a new account-month is recorded. For an inactive or unrecorded month, the report returns zero.
 
 The last command models five paise per accepted write. Supply a three-letter currency code and an integer unit price in minor units. The estimate uses that price across the selected month, including any partial month. It never creates an invoice or charges a payment method. The meter covers the generated layout route. Apply equivalent checks inside each additional operation's database transaction.
+
+## 7. Deliver website events
+
+The optional worker runs on the same host as the website. It needs access to the same site database. The default is off. No event leaves the server until an owner enables the queue and runs the worker.
+
+Use a trusted HTTPS receiver you control. Configure `AGENT_WEBHOOK_URL` without user information, query or fragment and a separate random 32-byte `AGENT_WEBHOOK_SECRET` encoded as 64 hex characters in the worker environment. Keep these out of source, chat and browser data. Set the same signing key at the receiver. The web process only needs the existing site registration.
+
+```sh
+node app/_agent/hooks.mjs enable
+node app/_agent/hooks.mjs status
+node app/_agent/hooks.mjs drain
+node app/_agent/hooks.mjs pause
+node app/_agent/hooks.mjs retry
+```
+
+- Run `drain` periodically from a scheduler. A run processes up to ten events, waits at most four seconds per request and never follows redirects. HTTP 2xx acknowledges receipt. Exit 2 means at least one attempt needs a retry or failed. Exit 1 means setup or storage needs attention.
+- Each POST contains an event ID, a site-local account reference, the action and an ISO UTC time in `id`, `account`, `type` and `at`. Actions include requested, approve, viewer, revoke, end-sessions, sign-in, sign-out, limits-changed and layout-changed. Rate-limited attempts appear in the report only.
+- Verify the `Agent-Timestamp` Unix seconds within a short window, such as five minutes. Compute HMAC-SHA256 over the timestamp, a literal dot and the original request body bytes with the hex-decoded key. Compare the complete `v1=` plus lowercase hex value against `Agent-Signature` using a constant-time comparison. Verify before parsing. Persist the event ID and skip duplicate effects. Deliveries can arrive out of order.
+- Failed deliveries retry after 1, 5, 30, 120 and 720 minutes. After the sixth failure the event stays in the failed count. Run `retry` to requeue failed events after fixing the receiver. An interrupted worker's claim expires after 30 seconds. A crash after acknowledgement can cause a duplicate.
+- `pause` stops new events and claims. Requests already in flight may still finish. Resume with `enable`. Drain the existing queue before switching endpoints. A new URL cannot inherit queued events.
+- Status lists queued, failed and cumulative dropped counts. Up to 1,000 events fit in the queue, including failures. A full queue drops new notifications. Events expire after seven days and are removed on the next queue operation. Monitor drops and do not rely on webhooks as the sole audit record.
