@@ -108,7 +108,7 @@ const installer = await pack(manifest, files);
 const connector = await pack(
   {
     name: "agent-mcp",
-    version: "0.1.0",
+    version: "0.2.0",
     private: true,
     description: "Agent ID standalone Python connector for MCP hosts",
   },

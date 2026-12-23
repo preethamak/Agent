@@ -287,6 +287,36 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
             status: "verified",
             layout: "comfortable",
           });
+          await members("requester", account);
+          const beforeReview = await members("report");
+          const proposed = await call("workspace_set_layout", {
+            ...target,
+            layout: "compact",
+          });
+          expect(proposed).toEqual({
+            status: "approval_required",
+            layout: "comfortable",
+            requested: "compact",
+            request: expect.stringMatching(/^[a-f0-9-]{36}$/),
+          });
+          expect(await call("workspace_layout", target)).toEqual(proposed);
+          expect(JSON.parse(await members("requests"))).toEqual([
+            {
+              id: proposed.request,
+              account,
+              layout: "compact",
+              expires: expect.any(String),
+            },
+          ]);
+          expect(
+            JSON.parse(await members("deny", account, proposed.request)),
+          ).toEqual({ status: "denied" });
+          expect(await call("workspace_layout", target)).toEqual({
+            status: "verified",
+            layout: "comfortable",
+          });
+          expect(await members("report")).toBe(beforeReview);
+          await members("approve", account);
           expect(await call("agent_sign_out")).toEqual({
             status: "signed_out",
           });
@@ -388,6 +418,50 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       expect((await traffic("resume")).mode).toBe("open");
       expect(await runtime.signIn(tab, id)).toBe("signed_in");
       await expect(tab.locator("[data-agent-account]")).toHaveText(account);
+      await members("requester", account);
+      expect(await members("list")).toBe(account + " requester");
+      await tab.reload();
+      await expect(
+        tab.getByText("Changes require owner approval."),
+      ).toBeVisible();
+      const beforeApproval = JSON.parse(await members("report"));
+      const request = tab.getByRole("button", {
+        name: "Request compact layout",
+      });
+      await request.click();
+      const pending = tab.locator("[data-agent-request]");
+      await expect(pending).toHaveAttribute("data-agent-change", "compact");
+      const requestId = await pending.getAttribute("data-agent-request");
+      expect(JSON.parse(await members("usage"))).toMatchObject({
+        requesters: 1,
+        requests: 1,
+        viewers: 0,
+        editors: 0,
+      });
+      await expect(tab.locator("[data-agent-layout]")).toHaveText(
+        "comfortable",
+      );
+      expect(JSON.parse(await members("report"))).toEqual(beforeApproval);
+      expect(JSON.parse(await members("accept", account, requestId))).toEqual({
+        status: "saved",
+      });
+      await tab.reload();
+      await expect(tab.locator("[data-agent-layout]")).toHaveText("compact");
+      expect(JSON.parse(await members("report"))).toEqual({
+        ...beforeApproval,
+        writes: beforeApproval.writes + 1,
+      });
+      expect(JSON.parse(await members("requests"))).toEqual([]);
+      await tab
+        .getByRole("button", { name: "Request comfortable layout" })
+        .click();
+      await expect(pending).toHaveAttribute("data-agent-change", "comfortable");
+      await tab.getByRole("button", { name: "Sign out" }).click();
+      await expect(tab).toHaveURL(origin + "/");
+      expect(JSON.parse(await members("requests"))).toEqual([]);
+      console.log(
+        "Independent app · owner rejection, approval, write count and cancellation on logout passed",
+      );
     } finally {
       await tab.close();
     }

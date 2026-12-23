@@ -19,7 +19,7 @@ def build_server(runtime, examples=False, workspace=False):
             await runtime.close()
 
     app = MCPServer(
-        "Continue with Agent", version="0.1.0", lifespan=lifespan, log_level="WARNING"
+        "Continue with Agent", version="0.2.0", lifespan=lifespan, log_level="WARNING"
     )
 
     def outcome(status, site):

@@ -7,6 +7,7 @@ import {
 import { claimFlow, startGeneration, rememberFlow } from "./traffic.mjs";
 import { connectLocal } from "@agent/identity/local";
 import {
+  activeAccount,
   clientId,
   digest,
   enter,
@@ -52,14 +53,23 @@ function local(request) {
 export function currentAgent(request) {
   const { session, issuer, callback } = local(request);
   return withAccountStore((db) =>
-    db
-      .prepare(
-        `SELECT a.id,a.compact,a.can_edit FROM accounts a JOIN sessions s ON s.account=a.id
- WHERE s.hash=? AND s.expires>? AND a.approved=1 AND a.issuer=? AND EXISTS
-    (SELECT 1 FROM agent_traffic WHERE mode!='paused' AND (issuer IS NULL OR (issuer=a.issuer AND callback=?)))`,
-      )
-      .get(session, Date.now(), issuer, callback.href),
+    activeAccount(db, session, issuer, callback.href, Date.now()),
   );
+}
+
+function layoutAction(account, next) {
+  if (account.requester) {
+    if (account.request) {
+      const proposed = account.proposed ? "compact" : "comfortable";
+      return `<p role="status" data-agent-change="${proposed}" data-agent-request="${account.request}">Waiting for the owner to approve the ${proposed} layout.</p>
+        <p>Refresh to check the result. The request expires within five minutes or when the requesting session ends.</p>
+        <details><summary>Request reference</summary><code>${account.request}</code></details>`;
+    }
+    return `<p>Changes require owner approval.</p><form method="post" action="/workspace?request=${next}"><button>Request ${next} layout</button></form>`;
+  }
+  return account.can_edit
+    ? `<form method="post" action="/workspace?layout=${next}"><button>Use ${next} layout</button></form>`
+    : "<p>Read-only access</p>";
 }
 
 export async function handle(request) {
@@ -183,9 +193,9 @@ export async function handle(request) {
       const pending = withAccountStore((db) =>
         db
           .prepare(
-            "SELECT a.id FROM invitations i JOIN accounts a ON a.id=i.account WHERE i.hash=? AND a.approved=0 AND i.expires>? AND a.issuer=?",
+            "SELECT a.id FROM invitations i JOIN accounts a ON a.id=i.account WHERE i.hash=? AND a.approved=0 AND i.expires>? AND a.issuer=? AND EXISTS (SELECT 1 FROM agent_traffic WHERE mode!='paused' AND issuer=a.issuer AND callback=?)",
           )
-          .get(hash, Date.now(), issuer),
+          .get(hash, Date.now(), issuer, callback.href),
       );
       if (!pending) return failure();
       const code = reviewCode(hash);
@@ -201,13 +211,16 @@ export async function handle(request) {
         return redirect("/");
       }
       if (path === "/workspace") {
-        if (!["?layout=compact", "?layout=comfortable"].includes(url.search))
-          return failure();
+        const action = /^\?(layout|request)=(compact|comfortable)$/.exec(
+          url.search,
+        );
+        if (!action) return failure();
         const result = saveLayout(
           session,
-          url.search === "?layout=compact",
+          action[2] === "compact",
           issuer,
           callback.href,
+          action[1] === "request",
         );
         if (result.status === "limited") {
           headers.set("Retry-After", String(result.retry));
@@ -217,7 +230,9 @@ export async function handle(request) {
             429,
           );
         }
-        return result.status === "saved" ? redirect("/workspace") : failure();
+        return ["saved", "pending"].includes(result.status)
+          ? redirect("/workspace")
+          : failure();
       }
     }
     if (request.method === "GET" && path === "/workspace") {
@@ -232,7 +247,7 @@ export async function handle(request) {
         "Your workspace",
         `<p data-agent-session="active">Signed in as an agent</p><section data-agent-workspace="v1"><strong>Workspace layout</strong>
    <p>Current view · <span data-agent-layout="${layout}">${layout}</span></p>
-   ${account.can_edit ? `<form method="post" action="/workspace?layout=${next}"><button>Use ${next} layout</button></form>` : "<p>Read-only access</p>"}</section>
+   ${layoutAction(account, next)}</section>
    <details><summary>Account reference</summary><code data-agent-account>${account.id}</code></details><br><form method="post" action="/auth/agent/logout"><button>Sign out</button></form>`,
         200,
         account.compact,

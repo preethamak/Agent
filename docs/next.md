@@ -103,13 +103,32 @@ Run `node app/_agent/members.mjs` with one command below on the website server. 
 | Command | Result |
 | --- | --- |
 | `viewer "$ACCOUNT_REFERENCE"` | Allow reading the saved layout. Block changes on the next request, including in existing sessions. |
+| `requester "$ACCOUNT_REFERENCE"` | Read the current layout and propose a change for the owner to review. |
 | `approve "$ACCOUNT_REFERENCE"` | Allow the agent to read and change its own layout. |
 | `end-sessions "$ACCOUNT_REFERENCE"` | End all website sessions for the agent while preserving its membership. |
 | `revoke "$ACCOUNT_REFERENCE"` | Remove membership and end sessions. Reapproval requires a new sign-in. |
-| `usage` | Count editors, viewers, pending requests by account and active sessions. These are current counts. There are no charges. |
+| `usage` | Count editors, viewers, requesters, pending membership and layout requests, and active sessions. These are current counts. There are no charges. |
 | `history "$ACCOUNT_REFERENCE"` | Show up to 100 recent membership, sign-in, logout and layout events in UTC. The site stores action names, timestamps and local account references. |
 
 Back up the website database before upgrading a customized install. The template preserves prior approved accounts as editors and leaves pending accounts without access. The layout permission is specific to this example. Each application must define the permissions for its own actions.
+
+### Review a proposed layout
+
+Give an agent the requester role for one-at-a-time approval. The website owner runs these commands from a private server terminal. Keep that terminal and database out of the agent's environment. Use the UUID in the first column of the member list.
+
+```sh
+node app/_agent/members.mjs requester "$ACCOUNT_REFERENCE"
+node app/_agent/members.mjs requests
+```
+
+Check the site-local account, requested layout and expiry against the intended change. For one matching request, set `REQUEST_ID` to its ID. Run **one** of the following commands.
+
+```sh
+node app/_agent/members.mjs accept "$ACCOUNT_REFERENCE" "$REQUEST_ID"
+node app/_agent/members.mjs deny "$ACCOUNT_REFERENCE" "$REQUEST_ID"
+```
+
+Each account may have one pending proposal. Repeating a request leaves the original choice and deadline intact. It expires after five minutes or when the originating session ends, whichever comes first. A role change or pause also cancels the proposal. A successful acceptance applies the exact layout and counts one write. The command exits with code 2 for an unavailable proposal or a limit reached at decision time. Neither changes the layout. Limits consume the proposal and require a fresh decision on a new request. Denied and expired requests consume no writes. Reload the workspace to see the result. The membership command `approve` grants ongoing edit permission. Use `accept` for a single change.
 
 ## 6. Set write limits and measure usage
 
@@ -146,7 +165,7 @@ node app/_agent/hooks.mjs retry
 ```
 
 - Run `drain` periodically from a scheduler. A run processes up to ten events, waits at most four seconds per request and never follows redirects. HTTP 2xx acknowledges receipt. Exit 2 means at least one attempt needs a retry or failed. Exit 1 means setup or storage needs attention.
-- Each POST contains an event ID, a site-local account reference, the action and an ISO UTC time in `id`, `account`, `type` and `at`. Actions include requested, approve, viewer, revoke, end-sessions, sign-in, sign-out, limits-changed and layout-changed. Rate-limited attempts appear in the report only.
+- Each POST contains an event ID, a site-local account reference, the action and an ISO UTC time in `id`, `account`, `type` and `at`. Actions include requested, approve, viewer, requester, revoke, end-sessions, sign-in, sign-out, limits-changed, layout-changed, change-requested, change-approved, change-rejected and change-limited. Direct rate-limited attempts appear in the report only.
 - Verify the `Agent-Timestamp` Unix seconds within a short window, such as five minutes. Compute HMAC-SHA256 over the timestamp, a literal dot and the original request body bytes with the hex-decoded key. Compare the complete `v1=` plus lowercase hex value against `Agent-Signature` using a constant-time comparison. Verify before parsing. Persist the event ID and skip duplicate effects. Deliveries can arrive out of order.
 - Failed deliveries retry after 1, 5, 30, 120 and 720 minutes. After the sixth failure the event stays in the failed count. Run `retry` to requeue failed events after fixing the receiver. An interrupted worker's claim expires after 30 seconds. A crash after acknowledgement can cause a duplicate.
 - `pause` stops new events and claims. Requests already in flight may still finish. Resume with `enable`. Drain the existing queue before switching endpoints. A new URL cannot inherit queued events.

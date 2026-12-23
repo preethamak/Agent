@@ -377,7 +377,7 @@ test("Public navigation reaches the console, studio and setup guides", async ({
   await expect(page.locator("#python h2")).toBeInViewport();
   if (await page.locator("#next-installer").count()) {
     await expect(page.locator("#mcp-install code")).toContainText(
-      "tar -xzf agent-mcp-0.1.0.tgz",
+      "tar -xzf agent-mcp-0.2.0.tgz",
     );
     await expect(page.locator("#mcp-install code")).toContainText(
       "bash scripts/setup-python.sh",

@@ -9,7 +9,7 @@ Download the archive from the Agent ID console and verify its SHA-256 against th
 ```sh
 umask 077
 mkdir -m 700 "$HOME/agent-mcp"
-tar -xzf agent-mcp-0.1.0.tgz -C "$HOME/agent-mcp" --strip-components=1
+tar -xzf agent-mcp-0.2.0.tgz -C "$HOME/agent-mcp" --strip-components=1
 cd "$HOME/agent-mcp"
 bash scripts/setup-python.sh
 ```
@@ -43,3 +43,9 @@ Configure a dedicated stdio server with these settings. Replace the home directo
 The default tools are `agent_status`, `agent_sign_in` and `agent_sign_out`. Check the exact website with `agent_status` before requesting sign-in. Follow owner review when required. The optional workspace tools read and update the layout of the generated site only. Confirm a permitted change from a fresh browser and sign out when done. Remove the host configuration and revoke the installation at the console when retiring a device.
 
 The optional skills are under `.agents/skills/` in the archive. Review them before adding them to your own project. The skills cannot grant access or complete owner approval.
+
+## Changes requiring approval
+
+With the Next.js 0.3.0 requester role, `workspace_set_layout` can return `approval_required`. The `layout` field is the current saved value. The `requested` field is the proposal and `request` is the website's review reference. Tell the owner which change is pending and keep the session open. The owner reviews the proposal in the private website terminal. No MCP tool can approve it.
+
+Use `workspace_layout` to read the saved value again after the owner responds. This read never submits another proposal. If the saved value is unchanged and the request is gone, report that the change was not applied. The reason may be denial, expiry or a limit. Sign-out cancels the originating session's pending request. Never automatically retry a proposal or an unconfirmed write.

@@ -11,7 +11,7 @@ export async function withPython({ home, id }, run) {
   try {
     execFileSync("tar", [
       "-xzf",
-      resolve(".local/sdk/agent-mcp-0.1.0.tgz"),
+      resolve(".local/sdk/agent-mcp-0.2.0.tgz"),
       "-C",
       dir,
     ]);

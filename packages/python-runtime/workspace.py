@@ -1,5 +1,6 @@
 """An opt-in, website-specific adapter for the generated account workspace."""
 
+import re
 from typing import Literal
 
 from playwright.async_api import Error as BrowserError
@@ -11,13 +12,30 @@ async def read_layout(runtime):
         return None
     if not await tab.locator('[data-agent-session="active"]').is_visible():
         return None
-    value = tab.locator('[data-agent-workspace="v1"] [data-agent-layout]')
+    workspace = tab.locator('[data-agent-workspace="v1"]')
+    value = workspace.locator("[data-agent-layout]")
     if not await value.is_visible():
         return None
     layout = await value.get_attribute("data-agent-layout")
-    if layout in ("compact", "comfortable") and await value.inner_text() == layout:
-        return layout
-    return None
+    if layout not in ("compact", "comfortable") or await value.inner_text() != layout:
+        return None
+    proposal = workspace.locator("[data-agent-change]")
+    if await proposal.count() == 0:
+        return {"status": "verified", "layout": layout}
+    if not await proposal.is_visible():
+        return None
+    requested = await proposal.get_attribute("data-agent-change")
+    reference = await proposal.get_attribute("data-agent-request")
+    if requested not in ("compact", "comfortable") or not re.fullmatch(
+        r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", reference or ""
+    ):
+        return None
+    return {
+        "status": "approval_required",
+        "layout": layout,
+        "requested": requested,
+        "request": reference,
+    }
 
 
 def mount_workspace(app, runtime):
@@ -29,17 +47,28 @@ def mount_workspace(app, runtime):
                 return {"status": "unavailable"}
             attempted = False
             try:
+                tab = runtime.page
+                if tab.url != runtime.origin + "/workspace":
+                    return {"status": "unavailable"}
+                # A decision or role change can happen in the owner's terminal.
+                await tab.reload()
                 before = await read_layout(runtime)
                 if not before:
                     return {"status": "unavailable"}
-                if layout is None or before == layout:
-                    return {"status": "verified", "layout": before}
-                tab = runtime.page
+                if layout is None or before["layout"] == layout or "request" in before:
+                    return before
                 form = tab.locator('[data-agent-workspace="v1"] form[method="post"]')
-                if await form.get_attribute("action") != "/workspace?layout=" + layout:
+                if await form.count() != 1:
+                    return {"status": "unavailable"}
+                action = await form.get_attribute("action")
+                if action == "/workspace?layout=" + layout:
+                    verb = "Use"
+                elif action == "/workspace?request=" + layout:
+                    verb = "Request"
+                else:
                     return {"status": "unavailable"}
                 button = form.get_by_role(
-                    "button", name="Use " + layout + " layout", exact=True
+                    "button", name=f"{verb} {layout} layout", exact=True
                 )
                 if (
                     not await button.is_visible()
@@ -48,22 +77,26 @@ def mount_workspace(app, runtime):
                     return {"status": "unavailable"}
                 attempted = True
                 await button.click()
-                if await read_layout(runtime) == layout:
+                if tab.url == runtime.origin + "/workspace":
                     await tab.reload()
-                    if await read_layout(runtime) == layout:
-                        return {"status": "verified", "layout": layout}
+                    after = await read_layout(runtime)
+                    if after and (
+                        after.get("requested") == layout
+                        or (after["status"] == "verified" and after["layout"] == layout)
+                    ):
+                        return after
             except BrowserError:
                 pass
             return {"status": "unconfirmed" if attempted else "unavailable"}
 
     @app.tool()
     async def workspace_layout(site: str) -> dict[str, str]:
-        """Read the signed-in account layout for the exact site used to sign in."""
+        """Read the current layout and any pending owner review. Never resubmits a request."""
         return await operation(site)
 
     @app.tool()
     async def workspace_set_layout(
         site: str, layout: Literal["comfortable", "compact"]
     ) -> dict[str, str]:
-        """Only on explicit user request, change this account's layout. Never retry unconfirmed writes."""
+        """On explicit request, set or propose a layout. Wait for owner review on approval_required. Never retry an unconfirmed write."""
         return await operation(site, layout)

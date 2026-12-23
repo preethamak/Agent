@@ -158,13 +158,6 @@ node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE" 10 2000
 node app/_agent/members.mjs report > usage.json`}</code>
           </pre>
           <p>
-            Run <code>node app/_agent/members.mjs traffic drain</code> to stop
-            new agent sign-ins. Use <code>traffic status</code> to check for
-            remaining attempts. <code>traffic pause</code> cancels them and
-            closes agent sessions. Use <code>traffic resume</code> to reopen the
-            same registration.
-          </p>
-          <p>
             Use an account reference from the first command. The example allows
             ten layout writes per minute and 2,000 per month across the
             account’s sessions. Windows reset at UTC boundaries. The default is
@@ -176,6 +169,31 @@ node app/_agent/members.mjs report > usage.json`}</code>
             browser reads the file locally. Only accepted writes count toward
             the estimate. Add a month such as <code>2026-12</code> after{" "}
             <code>report</code> for earlier totals.
+          </p>
+          <h3>Require approval for each change</h3>
+          <p>
+            Grant the requester role to let an agent propose a layout. Review
+            the account, requested layout and expiry on your server. Use{" "}
+            <code>accept</code> for one change or <code>deny</code> to leave the
+            layout alone. Only an applied change uses the write allowance.
+          </p>
+          <pre>
+            <code>{`node app/_agent/members.mjs requester "$ACCOUNT_REFERENCE"
+node app/_agent/members.mjs requests
+node app/_agent/members.mjs accept "$ACCOUNT_REFERENCE" "$REQUEST_ID"`}</code>
+          </pre>
+          <p>
+            Requests expire within five minutes or when the requesting session
+            ends. MCP reports <code>approval_required</code> while a change is
+            pending. Use <code>workspace_layout</code> to check the result.
+          </p>
+          <h3>Pause agent sign-in</h3>
+          <p>
+            Run <code>node app/_agent/members.mjs traffic drain</code> to stop
+            new agent sign-ins. Use <code>traffic status</code> to check for
+            remaining attempts. <code>traffic pause</code> cancels them and
+            closes agent sessions. Use <code>traffic resume</code> to reopen the
+            same registration.
           </p>
           <h3>Signed notifications</h3>
           <p>
@@ -325,7 +343,7 @@ node app/_agent/members.mjs report > usage.json`}</code>
               <h3>Standalone connector</h3>
               <p>
                 Download the{" "}
-                <a href="/downloads/agent-mcp-0.1.0.tgz" download>
+                <a href="/downloads/agent-mcp-0.2.0.tgz" download>
                   Python MCP connector and skills
                 </a>{" "}
                 and verify the{" "}
@@ -336,7 +354,7 @@ node app/_agent/members.mjs report > usage.json`}</code>
               <pre id="mcp-install">
                 <code>{`umask 077
 mkdir -m 700 "$HOME/agent-mcp"
-tar -xzf agent-mcp-0.1.0.tgz -C "$HOME/agent-mcp" --strip-components=1
+tar -xzf agent-mcp-0.2.0.tgz -C "$HOME/agent-mcp" --strip-components=1
 cd "$HOME/agent-mcp"
 bash scripts/setup-python.sh`}</code>
               </pre>
