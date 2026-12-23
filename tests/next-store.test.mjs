@@ -17,6 +17,8 @@ test("The website upgrade preserves membership and bounds history separately for
   const filename = join(directory, "accounts.sqlite");
   const db = new DatabaseSync(filename);
   db.exec(`CREATE TABLE accounts(id TEXT PRIMARY KEY, issuer TEXT, subject TEXT,approved INTEGER,compact INTEGER);
+    CREATE TABLE sessions(hash TEXT PRIMARY KEY,account TEXT,expires INTEGER);
+    INSERT INTO sessions VALUES('previous','member',9999999999999);
     INSERT INTO accounts VALUES('member','issuer','one',1,1),('pending','issuer','two',0,0);`);
   db.close();
   const { chmod } = await import("node:fs/promises");
@@ -24,6 +26,7 @@ test("The website upgrade preserves membership and bounds history separately for
   const source = pathToFileURL(resolve("scripts/next/store.mjs")).href;
   const script = `import {record,withAccountStore} from ${JSON.stringify(source)};
     withAccountStore(db=>{
+      if(db.prepare("SELECT count(*) AS total FROM sessions").get().total!==0) throw Error("Upgrade retained an unbound session");
       record(db,'pending','requested');
       for(let i=0;i<105;i++) record(db,'member','sign-in');
       console.log(JSON.stringify(db.prepare("SELECT id,can_edit,compact,(SELECT count(*) FROM activity WHERE account=a.id) AS count FROM accounts a ORDER BY id").all()));

@@ -18,7 +18,7 @@ An issuer URL is part of the account identifier. A DNS change alone cannot trans
 
 ## Controls in the Next.js 0.3.0 template
 
-Run these commands from the website root using the site's local client ID and private database. For a source directory use `src/app`. Deploy the updated routes and server modules together. Older generated sites need a manual upgrade and database backup first.
+Run these commands from the website root using the site's local client ID and private database. For a source directory use `src/app`. Deploy the updated routes and server modules together. Older generated sites need a manual upgrade and database backup first. The first upgrade clears unbound agent sessions, invitations and unfinished attempts. Accounts and preferences remain. Ask agents to sign in again.
 
 1. Run `node app/_agent/members.mjs traffic drain` to block new attempts. Existing sign-ins can finish and current sessions continue. Poll `node app/_agent/members.mjs traffic status` until `attempts` reaches zero. It counts callbacks still exchanging a code.
 2. Run `node app/_agent/members.mjs traffic pause` to cancel any remaining attempts and invitations and close agent sessions. This retains local accounts and preferences. It does not disable human sign-in or remove provider installations.

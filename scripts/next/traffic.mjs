@@ -3,8 +3,18 @@ export function prepareTraffic(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS agent_traffic (
     singleton INTEGER PRIMARY KEY CHECK (singleton=1),
     mode TEXT NOT NULL DEFAULT 'open' CHECK (mode IN ('open','draining','paused')),
-    generation INTEGER NOT NULL DEFAULT 0, issuer TEXT, callback TEXT);
-    INSERT OR IGNORE INTO agent_traffic(singleton) VALUES(1);`);
+    generation INTEGER NOT NULL DEFAULT 0, issuer TEXT, callback TEXT);`);
+  if (db.prepare("SELECT 1 FROM agent_traffic").get()) return;
+  db.exec("BEGIN IMMEDIATE");
+  // Older templates recorded no callback for temporary sign-in state.
+  if (
+    db.prepare("INSERT OR IGNORE INTO agent_traffic(singleton) VALUES(1)").run()
+      .changes
+  )
+    db.exec(
+      "DELETE FROM flows; DELETE FROM invitations; DELETE FROM sessions;",
+    );
+  db.exec("COMMIT");
 }
 
 export function traffic(db, action = "status") {
@@ -60,7 +70,10 @@ export function rememberFlow(
   if (
     generation === null ||
     startGeneration(db, issuer, callback) !== generation ||
-    db.prepare("SELECT 1 FROM accounts WHERE issuer<>? LIMIT 1").get(issuer)
+    (db.prepare("SELECT 1 FROM agent_traffic WHERE issuer IS NULL").get() &&
+      db
+        .prepare("SELECT 1 FROM accounts WHERE issuer IS NOT ? LIMIT 1")
+        .get(issuer))
   ) {
     db.exec("ROLLBACK");
     return false;
