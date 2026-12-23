@@ -1,8 +1,13 @@
+import { traffic } from "./traffic.mjs";
 import { estimate, report, policy, changeLimits } from "./usage.mjs";
 import { clientId, record, reviewCode, withAccountStore } from "./store.mjs";
 const [op, id, ...extra] = process.argv.slice(2);
 try {
   withAccountStore((db) => {
+    if (op === "traffic" && !extra.length) {
+      console.log(JSON.stringify(traffic(db, id)));
+      return;
+    }
     if (op === "list" && id === undefined) {
       for (const row of db
         .prepare("SELECT id,approved,can_edit FROM accounts ORDER BY rowid")
@@ -89,7 +94,7 @@ try {
   });
 } catch {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, end-sessions <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use traffic [status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }

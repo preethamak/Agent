@@ -1,5 +1,10 @@
 // Server only. Use the configured registration for all redirects and cookie policy.
 import { randomBytes } from "node:crypto";
+import {
+  configuredPilot,
+  developmentIssuer,
+} from "@agent/identity/development";
+import { claimFlow, startGeneration, rememberFlow } from "./traffic.mjs";
 import { connectLocal } from "@agent/identity/local";
 import {
   clientId,
@@ -36,6 +41,7 @@ function local(request) {
   const prefix = (secure ? "__Host-" : "") + "agent-";
   return {
     callback,
+    issuer: configuredPilot()?.issuer ?? developmentIssuer,
     secure,
     prefix,
     session: digest(readCookie(request, prefix + "session")),
@@ -44,14 +50,15 @@ function local(request) {
 
 // Use this in additional server routes. No identity comes from page parameters.
 export function currentAgent(request) {
-  const { session } = local(request);
+  const { session, issuer, callback } = local(request);
   return withAccountStore((db) =>
     db
       .prepare(
         `SELECT a.id,a.compact,a.can_edit FROM accounts a JOIN sessions s ON s.account=a.id
- WHERE s.hash=? AND s.expires>? AND a.approved=1`,
+ WHERE s.hash=? AND s.expires>? AND a.approved=1 AND a.issuer=? AND EXISTS
+    (SELECT 1 FROM agent_traffic WHERE mode!='paused' AND (issuer IS NULL OR (issuer=a.issuer AND callback=?)))`,
       )
-      .get(session, Date.now()),
+      .get(session, Date.now(), issuer, callback.href),
   );
 }
 
@@ -84,7 +91,7 @@ export async function handle(request) {
   const failure = (status = 403) =>
     render("Sign-in unavailable", '<a href="/">Return to sign in</a>', status);
   try {
-    const { callback, prefix, secure, session } = local(request);
+    const { callback, prefix, secure, session, issuer } = local(request);
     const url = new URL(request.url);
     const path = url.pathname;
     const cookie = (name, value, ttl) =>
@@ -108,35 +115,61 @@ export async function handle(request) {
       (path === "/auth/agent/start" || path === callback.pathname)
     ) {
       const previous = digest(readCookie(request, prefix + "flow"));
-      const saved = withAccountStore((db) =>
-        db.prepare("DELETE FROM flows WHERE hash=? RETURNING tx").get(previous),
-      );
-      if (path === callback.pathname) {
-        cookie("flow", "", 0);
-        if (!saved) return failure();
-      }
-      const client = await connectLocal(clientId);
-      if (client.callback !== callback.href) return failure();
+      const closed = () =>
+        render(
+          "Agent sign-in is paused",
+          '<p>Contact the website owner or return to the other sign-in options.</p><a href="/">Return to sign in</a>',
+          503,
+        );
       if (path === "/auth/agent/start") {
+        const generation = withAccountStore((db) =>
+          startGeneration(db, issuer, callback.href),
+        );
+        if (generation === null) return closed();
+        const client = await connectLocal(clientId);
+        if (client.callback !== callback.href) return failure();
         const { location, transaction } = await client.start();
         const flow = secret();
-        withAccountStore((db) =>
-          db
-            .prepare("INSERT INTO flows VALUES(?,?,?)")
-            .run(
+        if (
+          !withAccountStore((db) =>
+            rememberFlow(
+              db,
+              previous,
               digest(flow),
-              JSON.stringify(transaction),
-              transaction.expires,
+              transaction,
+              issuer,
+              callback.href,
+              generation,
             ),
-        );
+          )
+        )
+          return closed();
         cookie("flow", flow, 600);
         return redirect(location);
       }
-      callback.search = url.search;
-      const identity = await client.finish(callback, JSON.parse(saved.tx));
-      forget();
+      cookie("flow", "", 0);
+      const saved = withAccountStore((db) =>
+        claimFlow(db, previous, issuer, callback.href),
+      );
+      if (!saved) return failure();
       const fresh = secret();
-      const account = enter(identity, fresh);
+      let account;
+      try {
+        const client = await connectLocal(clientId);
+        if (client.callback !== callback.href) return failure();
+        callback.search = url.search;
+        const identity = await client.finish(callback, saved);
+        forget();
+        account = enter(identity, fresh, previous);
+        if (!account) return failure();
+      } finally {
+        if (!account)
+          withAccountStore((db) =>
+            db
+              .prepare("DELETE FROM flows WHERE hash=? AND tx=''")
+              .run(previous),
+          );
+      }
       if (!account.approved) {
         cookie("pending", fresh, 900);
         return redirect("/pending");
@@ -150,9 +183,9 @@ export async function handle(request) {
       const pending = withAccountStore((db) =>
         db
           .prepare(
-            "SELECT a.id FROM invitations i JOIN accounts a ON a.id=i.account WHERE i.hash=? AND a.approved=0 AND i.expires>?",
+            "SELECT a.id FROM invitations i JOIN accounts a ON a.id=i.account WHERE i.hash=? AND a.approved=0 AND i.expires>? AND a.issuer=?",
           )
-          .get(hash, Date.now()),
+          .get(hash, Date.now(), issuer),
       );
       if (!pending) return failure();
       const code = reviewCode(hash);
@@ -170,7 +203,12 @@ export async function handle(request) {
       if (path === "/workspace") {
         if (!["?layout=compact", "?layout=comfortable"].includes(url.search))
           return failure();
-        const result = saveLayout(session, url.search === "?layout=compact");
+        const result = saveLayout(
+          session,
+          url.search === "?layout=compact",
+          issuer,
+          callback.href,
+        );
         if (result.status === "limited") {
           headers.set("Retry-After", String(result.retry));
           return render(

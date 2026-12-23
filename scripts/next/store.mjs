@@ -1,3 +1,4 @@
+import { prepareTraffic, finishFlow } from "./traffic.mjs";
 // Website-owned state for the single-server Node pilot. Keep .local outside web roots.
 import { prepareOutbox, enqueue } from "./outbox.mjs";
 import { prepareUsage, countWrite } from "./usage.mjs";
@@ -63,6 +64,7 @@ export function withAccountStore(operation) {
       hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(
         hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);`);
+    prepareTraffic(db);
     prepareUsage(db);
     prepareOutbox(db);
     // Existing approved accounts had permission to edit before roles were added.
@@ -110,9 +112,13 @@ export function record(db, account, action) {
   ).run(account, account);
 }
 
-export function enter({ issuer, subject }, session) {
+export function enter({ issuer, subject }, session, flow) {
   return withAccountStore((db) => {
     db.exec("BEGIN IMMEDIATE");
+    if (!finishFlow(db, flow, issuer)) {
+      db.exec("ROLLBACK");
+      return null;
+    }
     const row = db
       .prepare(
         `INSERT INTO accounts(id,issuer,subject) VALUES(?,?,?)
@@ -139,16 +145,16 @@ export function enter({ issuer, subject }, session) {
 }
 
 // Check the live membership under the same lock as the meter and the write.
-export function saveLayout(session, compact) {
+export function saveLayout(session, compact, issuer, callback) {
   return withAccountStore((db) => {
     db.exec("BEGIN IMMEDIATE");
     const now = Date.now();
     const row = db
       .prepare(
         `SELECT a.id FROM accounts a JOIN sessions s ON s.account=a.id
-      WHERE s.hash=? AND s.expires>? AND a.approved=1 AND a.can_edit=1`,
+      WHERE s.hash=? AND s.expires>? AND a.approved=1 AND a.can_edit=1 AND a.issuer=? AND EXISTS (SELECT 1 FROM agent_traffic WHERE mode!='paused' AND (issuer IS NULL OR (issuer=a.issuer AND callback=?)))`,
       )
-      .get(session, now);
+      .get(session, now, issuer, callback);
     if (!row) {
       db.exec("ROLLBACK");
       return { status: "forbidden" };

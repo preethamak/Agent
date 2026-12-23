@@ -89,7 +89,7 @@ export default function Guide() {
               <p>
                 For a standalone Next.js 16 App Router site with npm, React 19,
                 Node 24.15–24.x and persistent Linux storage. Download the{" "}
-                <a href="/downloads/create-agent-auth-0.2.0.tgz" download>
+                <a href="/downloads/create-agent-auth-0.3.0.tgz" download>
                   installer with both SDKs
                 </a>{" "}
                 and check the{" "}
@@ -104,7 +104,7 @@ export default function Guide() {
               <pre>
                 <code>
                   npm exec --ignore-scripts --yes
-                  --package=/path/to/create-agent-auth-0.2.0.tgz --
+                  --package=/path/to/create-agent-auth-0.3.0.tgz --
                   create-agent-auth --plan
                 </code>
               </pre>
@@ -147,7 +147,7 @@ export default function Guide() {
         <section id="usage">
           <h2>Website usage and limits</h2>
           <p>
-            The Next.js 0.2.0 installer includes account limits, monthly reports
+            The Next.js 0.3.0 installer includes account limits, monthly reports
             and optional signed webhooks. These tools run on the website server.
             Use <code>src/app</code> in place of <code>app</code> if your routes
             live there.
@@ -157,6 +157,13 @@ export default function Guide() {
 node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE" 10 2000
 node app/_agent/members.mjs report > usage.json`}</code>
           </pre>
+          <p>
+            Run <code>node app/_agent/members.mjs traffic drain</code> to stop
+            new agent sign-ins. Use <code>traffic status</code> to check for
+            remaining attempts. <code>traffic pause</code> cancels them and
+            closes agent sessions. Use <code>traffic resume</code> to reopen the
+            same registration.
+          </p>
           <p>
             Use an account reference from the first command. The example allows
             ten layout writes per minute and 2,000 per month across the

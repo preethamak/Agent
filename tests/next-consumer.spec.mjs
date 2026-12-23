@@ -64,7 +64,7 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
     );
     expect(await command(cli)).toContain("Next.js App Router");
-    const archive = resolve(".local/sdk/create-agent-auth-0.2.0.tgz");
+    const archive = resolve(".local/sdk/create-agent-auth-0.3.0.tgz");
     const install = async (option) =>
       JSON.parse(
         (
@@ -360,6 +360,34 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       await expect(tab.locator("[data-agent-layout]")).toHaveText(
         "comfortable",
       );
+      const traffic = async (op) => JSON.parse(await members("traffic", op));
+      expect(await traffic("drain")).toMatchObject({
+        mode: "draining",
+        sessions: 1,
+        callback,
+      });
+      expect(
+        (
+          await tab.request.get(origin + "/auth/agent/start", {
+            maxRedirects: 0,
+          })
+        ).status(),
+      ).toBe(503);
+      expect((await tab.reload()).status()).toBe(200);
+      expect(await traffic("pause")).toMatchObject({
+        mode: "paused",
+        attempts: 0,
+        sessions: 0,
+        invitations: 0,
+      });
+      expect((await tab.reload()).status()).toBe(403);
+      await tab.goto(origin);
+      await expect(
+        tab.getByRole("link", { name: "Personal sign-in" }),
+      ).toHaveAttribute("href", "/personal");
+      expect((await traffic("resume")).mode).toBe("open");
+      expect(await runtime.signIn(tab, id)).toBe("signed_in");
+      await expect(tab.locator("[data-agent-account]")).toHaveText(account);
     } finally {
       await tab.close();
     }

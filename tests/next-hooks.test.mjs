@@ -211,7 +211,12 @@ test("An owner enables delivery, the website signs in and the CLI drains an even
     [
       "--input-type=module",
       "-e",
-      `import {enter} from ${JSON.stringify(path)};enter({issuer:"fixture",subject:"test-agent"},"disposable")`,
+      `import {enter,withAccountStore} from ${JSON.stringify(path)};
+      withAccountStore(db=>{
+        db.prepare("UPDATE agent_traffic SET issuer=?,callback=?").run("fixture","fixture-callback");
+        db.prepare("INSERT INTO flows VALUES(?,?,?)").run("claimed","",Date.now()+60000);
+      });
+      enter({issuer:"fixture",subject:"test-agent"},"disposable","claimed")`,
     ],
     { cwd, env: { AGENT_CLIENT_ID: id } },
   );

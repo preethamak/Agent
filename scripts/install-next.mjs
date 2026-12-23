@@ -153,6 +153,7 @@ export function applyNext(pkg, servers, gradle, frameworks, dryRun = false) {
     "usage.mjs",
     "outbox.mjs",
     "hooks.mjs",
+    "traffic.mjs",
   ])
     files.set(
       join(app, "_agent", module),

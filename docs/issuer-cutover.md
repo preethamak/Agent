@@ -15,3 +15,12 @@ An issuer URL is part of the account identifier. A DNS change alone cannot trans
 2. Switch one verified production site. Repeat the staging checks with disposable records. Record the commit, deployment ID, UTC time and outcomes without recording tokens. Stop on any account mismatch, unexpected access or human login regression.
 3. On failure disable agent sign-in, invalidate affected sessions at the website and restore the previous verified configuration only if the beta is still supported. Keep both account namespaces distinct. Leave human login available.
 4. After the rollback window, revoke obsolete site credentials, disable beta callbacks and follow the disclosed retention policy. Require separate review and explicit proof of control of both accounts before offering any future data transfer.
+
+## Controls in the Next.js 0.3.0 template
+
+Run these commands from the website root using the site's local client ID and private database. For a source directory use `src/app`. Deploy the updated routes and server modules together. Older generated sites need a manual upgrade and database backup first.
+
+1. Run `node app/_agent/members.mjs traffic drain` to block new attempts. Existing sign-ins can finish and current sessions continue. Poll `node app/_agent/members.mjs traffic status` until `attempts` reaches zero. It counts callbacks still exchanging a code.
+2. Run `node app/_agent/members.mjs traffic pause` to cancel any remaining attempts and invitations and close agent sessions. This retains local accounts and preferences. It does not disable human sign-in or remove provider installations.
+3. Use a separate registration and database for the new issuer. The first attempt binds this store to an issuer and exact callback. Verify the new site before allowing visitors.
+4. Use `node app/_agent/members.mjs traffic resume` on the original registration to reopen the same site during rollback. Canceled sessions and attempts stay invalid. Visitors must sign in again.
