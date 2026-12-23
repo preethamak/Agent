@@ -375,7 +375,8 @@ test("Public navigation reaches the console, studio and setup guides", async ({
   await expect(page.locator("#runtime")).toContainText("View website access");
   await link(page, "Python and MCP").click();
   await expect(page.locator("#python h2")).toBeInViewport();
-  if (await page.locator("#next-installer").count()) {
+  const standalone = await page.locator("#next-installer").count();
+  if (standalone) {
     await expect(page.locator("#mcp-install code")).toContainText(
       "tar -xzf agent-mcp-0.2.0.tgz",
     );
@@ -384,6 +385,11 @@ test("Public navigation reaches the console, studio and setup guides", async ({
     );
   }
   await expect(page.locator("#python pre:not(#mcp-install) code")).toHaveText([
+    ...(standalone
+      ? [
+          "packages/python-runtime/.venv/bin/python packages/python-runtime/verify_website.py",
+        ]
+      : []),
     "npm run python:setup",
     "npm run python:pair",
     "export AGENT_INSTALLATION='<python-installation-id>'",

@@ -75,16 +75,27 @@ def mount_workspace(app, runtime):
                     or tab.url != runtime.origin + "/workspace"
                 ):
                     return {"status": "unavailable"}
-                attempted = True
-                await button.click()
-                if tab.url == runtime.origin + "/workspace":
-                    await tab.reload()
+                # Both documents use /workspace. Wait for the POST redirect to
+                # commit before reading it. Reloading the old page can cancel it.
+                async with tab.expect_navigation(
+                    wait_until="domcontentloaded"
+                ) as submitted:
+                    attempted = True
+                    await button.click()
+                response = await submitted.value
+                if (
+                    response
+                    and response.status == 200
+                    and response.request.method == "GET"
+                    and tab.url == runtime.origin + "/workspace"
+                ):
                     after = await read_layout(runtime)
-                    if after and (
-                        after.get("requested") == layout
-                        or (after["status"] == "verified" and after["layout"] == layout)
-                    ):
+                    if after and after.get("requested") == layout:
                         return after
+                    if after == {"status": "verified", "layout": layout}:
+                        await tab.reload()
+                        if await read_layout(runtime) == after:
+                            return after
             except BrowserError:
                 pass
             return {"status": "unconfirmed" if attempted else "unavailable"}
