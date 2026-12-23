@@ -57,6 +57,7 @@ const connectorFiles = [
     "server",
     "runtime",
     "workspace",
+    "verify_website",
     "reference_apps",
   ].map((name) => "packages/python-runtime/" + name + ".py"),
   "packages/python-runtime/requirements-linux-py314.lock",

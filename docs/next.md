@@ -30,7 +30,7 @@ npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.0.tgz -
 npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.0.tgz -- create-agent-auth --apply
 ```
 
-Review the plan before applying. The package includes the Node and React archives, route templates and three optional project skills. The registration and membership steps below remain owner decisions. Use the installed client setup command in step 2. The full browser verifier in step 3 requires a provider checkout.
+Review the plan before applying. The package includes the Node and React archives, route templates and three optional project skills. The registration and membership steps below remain owner decisions. Use the installed client setup command in step 2. The Python download includes a standalone browser verifier for step 3.
 
 ### From source
 
@@ -69,7 +69,15 @@ node_modules/.bin/next start --hostname 127.0.0.96 --port 4396
 
 ## 3. Verify membership and return
 
-Use a dedicated synthetic agent. Pair a Node installation to this registration through the console. Compare the device, site and all eight fingerprint groups before approval. In a trusted Agent terminal select its `AGENT_INSTALLATION` and the matching `AGENT_CLIENT_ID` and `AGENT_CALLBACK`. Use the same provider origins.
+Use a dedicated synthetic agent. Pair either a Python or Node installation to this registration through the console. Compare the device, site and all eight fingerprint groups before approval. In the runtime terminal select its `AGENT_INSTALLATION` and the matching `AGENT_CLIENT_ID` and exact `AGENT_CALLBACK`. Use the same provider origins.
+
+For the standalone Python download, follow `docs/mcp-package.md` inside that archive to install and pair. From its extracted root run the following command.
+
+```sh
+packages/python-runtime/.venv/bin/python packages/python-runtime/verify_website.py
+```
+
+For a Node installation with the Agent checkout, use the existing verifier.
 
 ```sh
 cd "$AGENT"

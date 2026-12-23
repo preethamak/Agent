@@ -9,7 +9,7 @@ import { Registry } from "@agent/registry";
 import { createOperator } from "./operator-helper.ts";
 import { pairPython } from "./python-client.mjs";
 import { withHost as withCodex } from "./codex-host/host.mjs";
-import { withPython } from "./consumers/workspace.mjs";
+import { withPython, verifyStandalone } from "./consumers/workspace.mjs";
 const withHost =
   process.env.AGENT_MCP_HOST === "python" ? withPython : withCodex;
 import { pairReaderInstallation, pairForWebsite } from "./pair-website.mjs";
@@ -202,6 +202,19 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
           expect(await call("agent_sign_out")).toEqual({ status: "closed" });
         },
       );
+      const standalone = () =>
+        verifyStandalone(pythonHome, other.installation, id, callback);
+      const waiting = await standalone();
+      expect(waiting).toEqual({
+        status: "pending",
+        visits: 0,
+        logout: 0,
+        returningAccount: false,
+        reviewCode: expect.stringMatching(/^[A-F0-9]{12}$/),
+      });
+      expect(await members("list")).toContain(
+        account + " review " + waiting.reviewCode,
+      );
       const firstCheck = await verifyWebsite({
         id,
         callback,
@@ -246,7 +259,11 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
         logout: 2,
         returningAccount: true,
       });
-      console.log("Independent app ·", JSON.stringify(report));
+      expect(await standalone()).toEqual(report);
+      console.log(
+        "Independent app · Node and standalone Python verification",
+        JSON.stringify(report),
+      );
       expect(await members("list")).toBe(account + " active");
       await withHost(
         { home: pythonHome, id: other.installation, workspace: true },

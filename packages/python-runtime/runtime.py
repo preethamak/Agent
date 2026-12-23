@@ -180,7 +180,7 @@ class Runtime:
             except (ValueError, KeyError, TypeError, OSError):
                 return "unavailable"
 
-    async def sign_in(self, site):
+    async def sign_in(self, site, *, expected_callback=None):
         if self.lock.locked() or self.context:
             return "busy"
         async with self.lock:
@@ -192,6 +192,8 @@ class Runtime:
                         return status
                     self.target = site
                     site, callback, self.origin = resolved
+                    if expected_callback is not None and expected_callback != callback:
+                        return "check_registration"
                     self.driver = await async_playwright().start()
                     self.browser = await self.driver.chromium.launch(
                         channel="chromium", args=browser_args()
@@ -277,7 +279,7 @@ class Runtime:
             return "pending"
         return "signed_in" if await active_landing(page, self.origin) else "denied"
 
-    async def sign_out(self):
+    async def sign_out(self, *, verify_workspace=False):
         if self.lock.locked():
             return "busy"
         async with self.lock:
@@ -298,6 +300,15 @@ class Runtime:
                         ).is_visible()
                         or await self._entry() is not None
                     ):
+                        if verify_workspace:
+                            workspace = self.origin + "/workspace"
+                            response = await self.page.goto(workspace)
+                            if (
+                                not response
+                                or response.status != 403
+                                or self.page.url != workspace
+                            ):
+                                return "check_logout"
                         return "signed_out"
                 return "closed"
             except BrowserError:

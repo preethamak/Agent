@@ -164,7 +164,7 @@ const website: Step[] = [
   },
   {
     title: "Verify before admitting visitors",
-    body: "For the generated site, build and start it, then run node scripts/verify-website.mjs in the Agent checkout with AGENT_CLIENT_ID, AGENT_CALLBACK and the paired Node AGENT_INSTALLATION. Expect pending first. Have the website owner review membership privately per docs/next.md. After approval, require verified, two visits, two logouts and returningAccount true. With a paired test runtime, confirm the same-tab account and make one permitted synthetic change. Return in a clean browser and read it back. Test sign-out, denied membership and an independent agent. Check personal login still works and a matching name exposes no agent data.",
+    body: "Build and start the generated site. Set AGENT_CLIENT_ID, AGENT_CALLBACK and the paired AGENT_INSTALLATION. With the standalone Python connector run packages/python-runtime/.venv/bin/python packages/python-runtime/verify_website.py from its extracted directory. With a paired Node installation run node scripts/verify-website.mjs from the Agent checkout. Expect pending first. Have the website owner review membership privately per docs/next.md. After approval, require verified, two visits, two logouts and returningAccount true. With a paired test runtime, confirm the same-tab account and make one permitted synthetic change. Return in a clean browser and read it back. Test sign-out, denied membership and an independent agent. Check personal login still works and a matching name exposes no agent data.",
     owner:
       "Only the owner can choose Open visitor access on the verified, connected HTTPS site. Confirm the intended audience first. Use a separate workspace for the visitor test.",
     check:

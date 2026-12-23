@@ -130,5 +130,6 @@ test("Standalone website and MCP setup do not require a source checkout", () => 
   assert.match(runtime, /Browser sign-in needs no checkout/);
   assert.doesNotMatch(runtime, /request project access before/);
   assert.match(markdown("website"), /docs#next-installer/);
+  assert.match(markdown("website"), /verify_website\.py/);
   assert.doesNotMatch(markdown("trial"), /docs\/mcp-package\.md/);
 });

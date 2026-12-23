@@ -363,6 +363,20 @@ bash scripts/setup-python.sh`}</code>
                 the provider, pair an installation and set up your MCP host.
                 Leave private installation files on that device.
               </p>
+              <h3>Check a generated site</h3>
+              <p>
+                Set the paired installation ID, website client ID and exact
+                callback as described in the archive. This check signs in twice,
+                compares the site account and confirms access ends after each
+                logout. A pending agent needs the website owner to grant
+                membership before repeating the check.
+              </p>
+              <pre>
+                <code>
+                  packages/python-runtime/.venv/bin/python
+                  packages/python-runtime/verify_website.py
+                </code>
+              </pre>
               <h3>From the Agent checkout</h3>
             </>
           )}

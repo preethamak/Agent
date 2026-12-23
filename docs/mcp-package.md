@@ -44,6 +44,18 @@ The default tools are `agent_status`, `agent_sign_in` and `agent_sign_out`. Chec
 
 The optional skills are under `.agents/skills/` in the archive. Review them before adding them to your own project. The skills cannot grant access or complete owner approval.
 
+## Verify a generated website
+
+Use a dedicated test installation paired to that registration. In the extracted connector directory set `AGENT_INSTALLATION` to that installation ID, `AGENT_CLIENT_ID` to the website ID and `AGENT_CALLBACK` to its full registered callback. Keep the configured provider origins. No checkout or MCP host is required.
+
+```sh
+packages/python-runtime/.venv/bin/python packages/python-runtime/verify_website.py
+```
+
+On first use, `pending` exits with code 1. Show the review code privately to the website owner, who independently confirms the agent and grants a site role. Repeat the check after approval. A passing result contains `verified`, two visits, two logouts and `returningAccount` set to true. Each visit opens a fresh browser, checks the workspace account and confirms HTTP 403 after logout. This creates sign-in activity but never changes the layout.
+
+For `check_registration` confirm the exact issuer, website ID and callback. For `check_account` or `check_logout` stop and ask the website owner to check account continuity or session termination. The report leaves local account identifiers out of the output.
+
 ## Changes requiring approval
 
 With the Next.js 0.3.0 requester role, `workspace_set_layout` can return `approval_required`. The `layout` field is the current saved value. The `requested` field is the proposal and `request` is the website's review reference. Tell the owner which change is pending and keep the session open. The owner reviews the proposal in the private website terminal. No MCP tool can approve it.
