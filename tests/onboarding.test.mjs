@@ -123,3 +123,12 @@ test("Generated website handoffs and SDK examples agree on interactive login exp
   ])
     assert.doesNotMatch(source, /two[- ]minute|ttl=120|transaction\(\), 120/);
 });
+
+test("Standalone website and MCP setup do not require a source checkout", () => {
+  const runtime = markdown("runtime");
+  assert.match(runtime, /docs\/mcp-package\.md/);
+  assert.match(runtime, /Browser sign-in needs no checkout/);
+  assert.doesNotMatch(runtime, /request project access before/);
+  assert.match(markdown("website"), /docs#next-installer/);
+  assert.doesNotMatch(markdown("trial"), /docs\/mcp-package\.md/);
+});

@@ -2,6 +2,14 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Website controls and connector distribution · 23 December 2026
+
+The [Next.js 0.2.0 installer](next.md) enforces per-account write limits in the generated site. It records accepted and throttled layout writes separately in the same transaction as each update. A private monthly report opens in the website dashboard. The price preview estimates website costs from an owner-supplied unit price. Agent ID still collects no payments.
+
+Webhooks start disabled. A website owner must configure the receiver and schedule delivery. The local HTTPS rehearsal verified delivery of a queued event with its signature. Tests covered retries, a paused queue, duplicate workers, transaction rollback and expiry. These controls apply to new generated routes. Existing integrations, including Abscissa, require a separate rollout.
+
+The [standalone MCP download](mcp-package.md) includes the Python connector, pinned dependencies list and project skills. The Codespace run passed all eight focused browser checks, including the extracted connector controlling a fresh Next.js installation, reopening its saved layout, quota enforcement, dashboard import and mobile layout. A separate Codex host run exercised the same website flow. Local provider fixtures verified Google and GitHub entry, cancellation and retry. The tests used synthetic accounts. Live Google account sign-in, physical passkeys, an independent assessment and five external site owners remain unverified. Registry publication and production promotion are separate release steps.
+
 ## Browser sign-in and website controls · 23 December 2026
 
 Abscissa accepted an interactive sign-in after a real 305-second wait. A disposable Chromium passkey account saved the Nx Console investigation, signed out, returned to the same record, removed it, signed out again and revoked its browser runtime. The two visits found no personal Abscissa login in the agent browser. The test completed in 6.2 minutes. It used a virtual authenticator. It did not exercise Google, a physical device or automatic termination of an existing Abscissa session.

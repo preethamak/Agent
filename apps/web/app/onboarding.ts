@@ -107,7 +107,7 @@ export const tracks = {
   },
 };
 export const boundary =
-  "Use a trusted Agent checkout and synthetic data. Work only in the selected project. Check existing setup first and preserve other settings. Pause for the owner at every approval. Keep credentials, passkeys, pairing codes, fingerprints and tokens out of chat and logs.";
+  "Use synthetic data. Get software only from the trusted Agent ID console or a reviewed Agent checkout. Work only in the selected project. Check existing setup first and preserve other settings. Pause for the owner at every approval. Keep credentials, passkeys, pairing codes, fingerprints and tokens out of chat and logs.";
 export const report =
   "Report the path and environment, changes made, checks actually run, observed results, any blocked step and who can resolve it. Distinguish a connected tool, a verified login and a saved action. Never mark a skipped check as passed.";
 const checkout =
@@ -120,6 +120,7 @@ const website: Step[] = [
   {
     title: "Find the login service",
     body:
+      "For eligible Next.js projects, open /docs#next-installer on the trusted console. Check the archive against the release checksum. Follow its docs/next.md to plan and apply the install, then continue with registration. The source workflow below is optional for this path. " +
       checkout +
       " Set AGENT and SITE to the absolute paths of the checkout and the website backend. Inspect the login routes, session store and account schema. Run the read-only detector from the backend. Repeat in the frontend if separate.",
     commands: 'cd "$SITE"\nnode "$AGENT/scripts/setup-website.mjs"',
@@ -174,6 +175,7 @@ const runtime: Step[] = [
   {
     title: "Check the target and runtime",
     body:
+      "For standalone MCP setup, get the Python connector from /docs#python on the trusted console. Check the release checksum and follow docs/mcp-package.md inside the archive for setup, pairing and host configuration. Skip the checkout commands when using that package. For a source install, use the following steps. " +
       checkout +
       " Use a private Linux x86_64 environment with CPython 3.14. Check for an existing approved installation first. For a new Python connector, prepare the environment before requesting approval. " +
       pilot,
@@ -295,7 +297,7 @@ export function markdown(path?: Path, target?: string) {
     "",
     boundary,
     "",
-    "Follow only the requested path. Choose one backend or MCP client. Run authorized steps yourself, skip completed steps and continue independent work when blocked. Use the approved console for relative routes. If the checkout is unavailable, request project access before running commands.",
+    "Follow only the requested path. Choose one backend or MCP client. Run authorized steps yourself, skip completed steps and continue independent work when blocked. Use the approved console for relative routes. Browser sign-in needs no checkout. For packaged installs use the instructions inside the verified archive and skip commands that require an Agent checkout.",
     "",
   ];
   if (!path || path === "runtime")

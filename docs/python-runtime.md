@@ -2,6 +2,8 @@
 
 This local connector is a second implementation of the enrollment and sign-in protocol. It generates an independent Ed25519 key, drives its own Chromium context and can keep that tab open for a website task over MCP. It supports the registered loopback websites in this repository. The operator approves the installation separately in the web console.
 
+For the hosted beta, the [standalone MCP archive](mcp-package.md) supports setup without the repository. The steps below use a checkout.
+
 ## Install and test
 
 Use the project root in the private Linux x86_64 Codespace. The wheel hashes target CPython 3.14. Start with the [Node and PostgreSQL setup](run.md). The Python setup command installs an isolated environment, checks hashes and installs the Chromium build used by Playwright.
