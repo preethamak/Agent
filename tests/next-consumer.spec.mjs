@@ -64,7 +64,7 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
     );
     expect(await command(cli)).toContain("Next.js App Router");
-    const archive = resolve(".local/sdk/create-agent-auth-0.1.0.tgz");
+    const archive = resolve(".local/sdk/create-agent-auth-0.2.0.tgz");
     const install = async (option) =>
       JSON.parse(
         (
@@ -296,6 +296,29 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
         withHost === withCodex ? "Codex" : "Python",
         "· scoped MCP task and fresh-browser readback passed",
       );
+      const usage = JSON.parse(await members("report"));
+      expect(usage).toMatchObject({ client: id, active: 1, blocked: 0 });
+      expect(usage.writes).toBeGreaterThan(0);
+      expect(
+        JSON.parse(await members("limits", account, "2", String(usage.writes))),
+      ).toEqual({ perMinute: 2, perMonth: usage.writes });
+      const denied = await tab.request.post(
+        origin + "/workspace?layout=compact",
+        { headers: { Origin: origin } },
+      );
+      expect(denied.status()).toBe(429);
+      expect(Number(denied.headers()["retry-after"])).toBeGreaterThan(0);
+      expect(JSON.parse(await members("report"))).toEqual({
+        ...usage,
+        blocked: 1,
+      });
+      expect(
+        JSON.parse(await members("estimate", usage.month, "INR", "7")),
+      ).toMatchObject({
+        charged: false,
+        estimatedMinor: String(usage.writes * 7),
+      });
+      await members("limits", account, "30", "off");
       await members("viewer", account);
       expect(JSON.parse(await members("usage"))).toMatchObject({
         viewers: 1,

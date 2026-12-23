@@ -5,6 +5,7 @@ import {
   clientId,
   digest,
   enter,
+  saveLayout,
   record,
   reviewCode,
   withAccountStore,
@@ -167,29 +168,18 @@ export async function handle(request) {
         return redirect("/");
       }
       if (path === "/workspace") {
-        const account = currentAgent(request);
-        if (
-          !account ||
-          !["?layout=compact", "?layout=comfortable"].includes(url.search)
-        )
+        if (!["?layout=compact", "?layout=comfortable"].includes(url.search))
           return failure();
-        const result = withAccountStore((db) => {
-          db.exec("BEGIN IMMEDIATE");
-          const update = db
-            .prepare(
-              "UPDATE accounts SET compact=? WHERE id=? AND approved=1 AND can_edit=1 AND EXISTS (SELECT 1 FROM sessions WHERE account=accounts.id AND hash=? AND expires>?)",
-            )
-            .run(
-              Number(url.search === "?layout=compact"),
-              account.id,
-              session,
-              Date.now(),
-            );
-          if (update.changes) record(db, account.id, "layout-changed");
-          db.exec("COMMIT");
-          return update;
-        });
-        return result.changes ? redirect("/workspace") : failure();
+        const result = saveLayout(session, url.search === "?layout=compact");
+        if (result.status === "limited") {
+          headers.set("Retry-After", String(result.retry));
+          return render(
+            "Write limit reached",
+            `<p>Your layout stayed the same. This account can try again at the start of the next UTC ${result.period}.</p><a href="/workspace">Return to workspace</a>`,
+            429,
+          );
+        }
+        return result.status === "saved" ? redirect("/workspace") : failure();
       }
     }
     if (request.method === "GET" && path === "/workspace") {

@@ -1,4 +1,5 @@
-import { record, reviewCode, withAccountStore } from "./store.mjs";
+import { estimate, report, policy, changeLimits } from "./usage.mjs";
+import { clientId, record, reviewCode, withAccountStore } from "./store.mjs";
 const [op, id, ...extra] = process.argv.slice(2);
 try {
   withAccountStore((db) => {
@@ -33,12 +34,27 @@ try {
       );
       return;
     }
-    if (
-      !id ||
-      extra.length ||
-      !db.prepare("SELECT 1 FROM accounts WHERE id=?").get(id)
-    )
+    if (op === "report" && !extra.length) {
+      console.log(JSON.stringify(report(db, clientId, id)));
+      return;
+    }
+    if (op === "estimate" && extra.length === 2) {
+      console.log(JSON.stringify(estimate(report(db, clientId, id), ...extra)));
+      return;
+    }
+    if (!id || !db.prepare("SELECT 1 FROM accounts WHERE id=?").get(id))
       throw Error();
+    if (op === "limits" && [0, 2].includes(extra.length)) {
+      if (extra.length) {
+        db.exec("BEGIN IMMEDIATE");
+        changeLimits(db, id, ...extra);
+        record(db, id, "limits-changed");
+        db.exec("COMMIT");
+      }
+      console.log(JSON.stringify(policy(db, id)));
+      return;
+    }
+    if (extra.length) throw Error();
     if (op === "history") {
       for (const row of db
         .prepare(
@@ -73,7 +89,7 @@ try {
   });
 } catch {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use list, usage, history <account>, approve <account>, viewer <account>, end-sessions <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }

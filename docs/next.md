@@ -26,8 +26,8 @@ Download the versioned installer from the trusted console’s **Docs → Next.js
 
 ```sh
 cd "$SITE"
-npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.1.0.tgz -- create-agent-auth --plan
-npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.1.0.tgz -- create-agent-auth --apply
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.2.0.tgz -- create-agent-auth --plan
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.2.0.tgz -- create-agent-auth --apply
 ```
 
 Review the plan before applying. The package includes the Node and React archives, route templates and three optional project skills. The registration and membership steps below remain owner decisions. Use the installed client setup command in step 2. The full browser verifier in step 3 requires a provider checkout.
@@ -110,3 +110,21 @@ Run `node app/_agent/members.mjs` with one command below on the website server. 
 | `history "$ACCOUNT_REFERENCE"` | Show up to 100 recent membership, sign-in, logout and layout events in UTC. The site stores action names, timestamps and local account references. |
 
 Back up the website database before upgrading a customized install. The template preserves prior approved accounts as editors and leaves pending accounts without access. The layout permission is specific to this example. Each application must define the permissions for its own actions.
+
+## 6. Set write limits and measure usage
+
+The 0.2.0 installer bundles the 0.1.0 Node and React SDKs. Use the following commands in the generated website on its server. For projects with a source directory, replace `app` with `src/app`. Use the same private registration and storage as the website. Back up existing data before migrating customized routes.
+
+```sh
+node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE"
+node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE" 10 2000
+node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE" 30 off
+node app/_agent/members.mjs report 2026-12
+node app/_agent/members.mjs estimate 2026-12 INR 5
+```
+
+The second command allows ten accepted layout writes per UTC minute and 2,000 per UTC month. The third restores the default of 30 writes per minute with no monthly cap. Limits apply across all sessions of the same site account. Changing the limits preserves earlier usage. A full window returns HTTP 429 and a Retry-After value in seconds. Viewing a workspace and signing out remain available. Membership checks run first.
+
+The report counts accounts with accepted writes, accepted writes and requests blocked by a limit. Each accepted save counts once, including a repeat of the same layout. Reads, denied access and rolled-back changes do not count toward cost. Data begins when the updated routes are installed. The store prunes months older than the previous twelve when a new account-month is recorded. For an inactive or unrecorded month, the report returns zero.
+
+The last command models five paise per accepted write. Supply a three-letter currency code and an integer unit price in minor units. The estimate uses that price across the selected month, including any partial month. It never creates an invoice or charges a payment method. The meter covers the generated layout route. Apply equivalent checks inside each additional operation's database transaction.

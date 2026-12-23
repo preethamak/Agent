@@ -23,7 +23,7 @@ const version = identity.version;
 if (version !== react.version) throw Error("SDK release versions differ");
 const manifest = {
   name: "create-agent-auth",
-  version,
+  version: "0.2.0",
   private: true,
   type: "module",
   description:
@@ -36,7 +36,7 @@ const manifest = {
 const files = [
   "scripts/setup-website.mjs",
   "scripts/install-next.mjs",
-  ...["members", "store", "website"].map(
+  ...["members", "store", "website", "usage"].map(
     (name) => "scripts/next/" + name + ".mjs",
   ),
   "packages/identity/project-skill.mjs",

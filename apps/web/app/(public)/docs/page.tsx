@@ -88,7 +88,7 @@ export default function Guide() {
               <p>
                 For a standalone Next.js 16 App Router site with npm, React 19,
                 Node 24.15–24.x and persistent Linux storage. Download the{" "}
-                <a href="/downloads/create-agent-auth-0.1.0.tgz" download>
+                <a href="/downloads/create-agent-auth-0.2.0.tgz" download>
                   installer with both SDKs
                 </a>{" "}
                 and check the{" "}
@@ -103,7 +103,7 @@ export default function Guide() {
               <pre>
                 <code>
                   npm exec --ignore-scripts --yes
-                  --package=/path/to/create-agent-auth-0.1.0.tgz --
+                  --package=/path/to/create-agent-auth-0.2.0.tgz --
                   create-agent-auth --plan
                 </code>
               </pre>

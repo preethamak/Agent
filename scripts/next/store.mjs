@@ -1,4 +1,5 @@
 // Website-owned state for the single-server Node pilot. Keep .local outside web roots.
+import { prepareUsage, countWrite } from "./usage.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { lstatSync, closeSync, openSync, constants } from "node:fs";
 import { join } from "node:path";
@@ -61,6 +62,7 @@ export function withAccountStore(operation) {
       hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(
         hash TEXT PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);`);
+    prepareUsage(db);
     // Existing approved accounts had permission to edit before roles were added.
     if (
       !db
@@ -129,5 +131,33 @@ export function enter({ issuer, subject }, session) {
     record(db, row.id, row.approved ? "sign-in" : "requested");
     db.exec("COMMIT");
     return row;
+  });
+}
+
+// Check the live membership under the same lock as the meter and the write.
+export function saveLayout(session, compact) {
+  return withAccountStore((db) => {
+    db.exec("BEGIN IMMEDIATE");
+    const now = Date.now();
+    const row = db
+      .prepare(
+        `SELECT a.id FROM accounts a JOIN sessions s ON s.account=a.id
+      WHERE s.hash=? AND s.expires>? AND a.approved=1 AND a.can_edit=1`,
+      )
+      .get(session, now);
+    if (!row) {
+      db.exec("ROLLBACK");
+      return { status: "forbidden" };
+    }
+    const limited = countWrite(db, row.id, now);
+    if (!limited) {
+      db.prepare("UPDATE accounts SET compact=? WHERE id=?").run(
+        Number(compact),
+        row.id,
+      );
+      record(db, row.id, "layout-changed");
+    }
+    db.exec("COMMIT");
+    return limited ? { status: "limited", ...limited } : { status: "saved" };
   });
 }
