@@ -164,7 +164,7 @@ node app/_agent/members.mjs report > usage.json`}</code>
             30 per minute with no monthly limit. Read-only members cannot write.
           </p>
           <p>
-            In <a href="/websites">Manage websites</a>, open your site’s{" "}
+            In <a href="/websites">the website dashboard</a>, open your site’s{" "}
             <strong>Monthly usage</strong> panel and select the report. The
             browser reads the file locally. Only accepted writes count toward
             the estimate. Add a month such as <code>2026-12</code> after{" "}
@@ -326,7 +326,7 @@ node app/_agent/members.mjs report > usage.json`}</code>
                 Linux x86-64 with Python 3.14 and a new private directory
                 outside your project.
               </p>
-              <pre>
+              <pre id="mcp-install">
                 <code>{`umask 077
 mkdir -m 700 "$HOME/agent-mcp"
 tar -xzf agent-mcp-0.1.0.tgz -C "$HOME/agent-mcp" --strip-components=1

@@ -375,7 +375,15 @@ test("Public navigation reaches the console, studio and setup guides", async ({
   await expect(page.locator("#runtime")).toContainText("View website access");
   await link(page, "Python and MCP").click();
   await expect(page.locator("#python h2")).toBeInViewport();
-  await expect(page.locator("#python pre code")).toHaveText([
+  if (await page.locator("#next-installer").count()) {
+    await expect(page.locator("#mcp-install code")).toContainText(
+      "tar -xzf agent-mcp-0.1.0.tgz",
+    );
+    await expect(page.locator("#mcp-install code")).toContainText(
+      "bash scripts/setup-python.sh",
+    );
+  }
+  await expect(page.locator("#python pre:not(#mcp-install) code")).toHaveText([
     "npm run python:setup",
     "npm run python:pair",
     "export AGENT_INSTALLATION='<python-installation-id>'",
