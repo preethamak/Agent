@@ -445,3 +445,39 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.ws-report {
+  margin: 24px 0;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.ws-report summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ws-report summary::-webkit-details-marker {
+  display: none;
+}
+.ws-report summary svg:first-child {
+  color: var(--accent);
+}
+.ws-report[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ws-report input[type="file"] {
+  font-size: 14px;
+}
+.ws-report input::file-selector-button {
+  background: #eeedfb;
+  color: #433697;
+  padding: 5px 9px;
+  font-weight: 550;
+  margin-right: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}

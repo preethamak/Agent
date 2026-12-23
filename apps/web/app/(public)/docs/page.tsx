@@ -143,6 +143,46 @@ export default function Guide() {
             <a href="#codex">connected host</a>.
           </p>
         </section>
+        <section id="usage">
+          <h2>Website usage and limits</h2>
+          <p>
+            The Next.js 0.2.0 installer includes account limits, monthly reports
+            and optional signed webhooks. These tools run on the website server.
+            Use <code>src/app</code> in place of <code>app</code> if your routes
+            live there.
+          </p>
+          <pre>
+            <code>{`node app/_agent/members.mjs list
+node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE" 10 2000
+node app/_agent/members.mjs report > usage.json`}</code>
+          </pre>
+          <p>
+            Use an account reference from the first command. The example allows
+            ten layout writes per minute and 2,000 per month across the
+            account’s sessions. Windows reset at UTC boundaries. The default is
+            30 per minute with no monthly limit. Read-only members cannot write.
+          </p>
+          <p>
+            In <a href="/websites">Manage websites</a>, open your site’s{" "}
+            <strong>Monthly usage</strong> panel and select the report. The
+            browser reads the file locally. Only accepted writes count toward
+            the estimate. Add a month such as <code>2026-12</code> after{" "}
+            <code>report</code> for earlier totals.
+          </p>
+          <h3>Signed notifications</h3>
+          <p>
+            Delivery starts disabled. Configure a trusted HTTPS receiver and a
+            dedicated signing secret in your worker environment. Review{" "}
+            <a href="https://github.com/preethamak/Agent/blob/feat/agent-beta-access/docs/next.md#7-deliver-website-events">
+              delivery and verification instructions
+            </a>{" "}
+            before enabling the queue. Your scheduler runs the worker. Check
+            failures and dropped events on the server.
+          </p>
+          <pre>
+            <code>node app/_agent/hooks.mjs status</code>
+          </pre>
+        </section>
         <section id="website">
           <h2>Connect a website</h2>
           <p>

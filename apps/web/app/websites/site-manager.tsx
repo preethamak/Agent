@@ -14,6 +14,7 @@ import { exampleCallback, marginCallback } from "@agent/registry/callback";
 import { canPairWebsite, validateSite } from "@agent/registry/site-details";
 import { refreshAccess, updateWebsite } from "./actions";
 import { usePrompt } from "../(public)/handoff";
+import { UsageReport } from "./usage-report";
 import { RuntimeAccess } from "./runtime-access";
 
 function CopyLine({ value, label }: { value: string; label: string }) {
@@ -610,6 +611,7 @@ export function SiteManager({
                       busy={busy}
                     />
                   )}
+                {!site.disabled && <UsageReport site={site.id} />}
                 {site.domain &&
                   !site.disabled &&
                   (site.visitorVersion || canPairWebsite(site)) && (

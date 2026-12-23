@@ -129,6 +129,8 @@ The report counts accounts with accepted writes, accepted writes and requests bl
 
 The last command models five paise per accepted write. Supply a three-letter currency code and an integer unit price in minor units. The estimate uses that price across the selected month, including any partial month. It never creates an invoice or charges a payment method. The meter covers the generated layout route. Apply equivalent checks inside each additional operation's database transaction.
 
+Export a report with `node app/_agent/members.mjs report > usage.json` from the website root. Keep reports out of public directories and version control. In **Manage websites**, select the matching registration and expand **Monthly usage**. The browser reads aggregate counts locally and clears the selection when you switch sites. An imported file is an editable snapshot. Verify financial records against your own database.
+
 ## 7. Deliver website events
 
 The optional worker runs on the same host as the website. It needs access to the same site database. The default is off. No event leaves the server until an owner enables the queue and runs the worker.

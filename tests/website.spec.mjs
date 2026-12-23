@@ -111,6 +111,45 @@ test("Website pairing stays scoped and refresh follows suspension and revocation
     await createOperator(page);
     await page.goto("/websites");
     id = await register("River", "127.0.0.72");
+    const view = page.getByText("Monthly usage", { exact: true });
+    const file = page.getByLabel("Website usage report");
+    const loaded = page.getByText("Imported totals · 2026-12 UTC");
+    const upload = (client) =>
+      file.setInputFiles({
+        name: "usage.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            format: "agent-usage-v1",
+            client,
+            month: "2026-12",
+            active: 3,
+            writes: 120,
+            blocked: 7,
+          }),
+        ),
+      });
+    await view.click();
+    await upload("different-registration");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Check the client ID",
+    );
+    await upload(id);
+    await expect(loaded).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    await page.getByLabel("Price per write (paise)").fill("5");
+    await expect(page.getByText("Estimated cost · INR 6.00")).toBeVisible();
+    await page.getByLabel("Currency").selectOption("USD");
+    await expect(page.getByLabel("Price per write (cents)")).toHaveValue("");
+    await page.getByLabel("Price per write (cents)").fill("11");
+    await expect(page.getByText("Estimated cost · USD 13.20")).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await checkLayout(page);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await button("Clear report").click();
+    await expect(loaded).toHaveCount(0);
+    await upload(id);
+    await expect(loaded).toBeVisible();
     const checklist = page.getByRole("region", {
       name: "Integration checklist",
     });
@@ -126,6 +165,7 @@ test("Website pairing stays scoped and refresh follows suspension and revocation
     await checklist.getByText("Set up with a coding agent").click();
     await button("Register website").click();
     const other = await register("Harbor", "127.0.0.73");
+    await expect(loaded).toHaveCount(0);
     await checklist.getByText("Set up with a coding agent").click();
     await expect(checklist.locator("code")).toContainText(
       "AGENT_CLIENT_ID=" + other,
