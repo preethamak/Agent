@@ -19,6 +19,7 @@ export default function Guide() {
         <a href="#start">Overview</a>
         <a href="#sdk">SDK and skills</a>
         <a href="#website">Connect a website</a>
+        <a href="#usage">Usage and limits</a>
         <a href="#runtime">Pair an agent</a>
         <a href="#python">Python and MCP</a>
         <a href="#codex">Connect Codex</a>
@@ -312,6 +313,34 @@ node app/_agent/members.mjs report > usage.json`}</code>
         </section>
         <section id="python">
           <h2>Python and MCP</h2>
+          {process.env.NEXT_PUBLIC_AGENT_DOWNLOADS === "1" && (
+            <>
+              <h3>Standalone connector</h3>
+              <p>
+                Download the{" "}
+                <a href="/downloads/agent-mcp-0.1.0.tgz" download>
+                  Python MCP connector and skills
+                </a>{" "}
+                and verify the{" "}
+                <a href="/downloads/SHA256SUMS.txt">SHA-256 checksums</a>. Use
+                Linux x86-64 with Python 3.14 and a new private directory
+                outside your project.
+              </p>
+              <pre>
+                <code>{`umask 077
+mkdir -m 700 "$HOME/agent-mcp"
+tar -xzf agent-mcp-0.1.0.tgz -C "$HOME/agent-mcp" --strip-components=1
+cd "$HOME/agent-mcp"
+bash scripts/setup-python.sh`}</code>
+              </pre>
+              <p>
+                Follow <code>docs/mcp-package.md</code> in the archive to select
+                the provider, pair an installation and set up your MCP host.
+                Leave private installation files on that device.
+              </p>
+              <h3>From the Agent checkout</h3>
+            </>
+          )}
           <p>
             To let a second runtime return to the same website accounts, pair it
             with the existing agent. Each installation creates its own key and

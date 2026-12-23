@@ -1,13 +1,33 @@
-import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 
 // Only the disposable Next.js consumer. Codex-host compatibility is a separate check.
 export async function withPython({ home, id }, run) {
-  const cwd = resolve("packages/python-runtime");
+  const dir = await mkdtemp(resolve(tmpdir(), "agent-mcp-package-"));
+  try {
+    execFileSync("tar", [
+      "-xzf",
+      resolve(".local/sdk/agent-mcp-0.1.0.tgz"),
+      "-C",
+      dir,
+    ]);
+    return await withPackage(
+      resolve(dir, "package/packages/python-runtime"),
+      home,
+      id,
+      run,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+async function withPackage(cwd, home, id, run) {
   const child = spawn(
-    cwd + "/.venv/bin/python",
+    resolve("packages/python-runtime/.venv/bin/python"),
     [resolve("tests/consumers/workspace.py")],
     {
       cwd,

@@ -67,7 +67,7 @@ test("Agent documentation index serves public, reachable guides without reflecti
   ).toBe(true);
 });
 
-test("The download panel serves the three beta archives at the advertised checksums", async ({
+test("The download panel serves the four beta archives at the advertised checksums", async ({
   page,
   request,
 }) => {
@@ -81,11 +81,11 @@ test("The download panel serves the three beta archives at the advertised checks
   const manifest = await request.get("/downloads/SHA256SUMS.txt");
   expect(manifest.ok()).toBeTruthy();
   const lines = (await manifest.text()).trim().split("\n");
-  expect(lines).toHaveLength(3);
+  expect(lines).toHaveLength(4);
   for (const row of lines) {
     const [hash, file] = row.split("  ");
     expect(file).toMatch(
-      /^(create-agent-auth-0\.2\.0|agent-(react|identity)-0\.1\.0)\.tgz$/,
+      /^(create-agent-auth-0\.2\.0|agent-(react|identity|mcp)-0\.1\.0)\.tgz$/,
     );
     const path = "/downloads/" + file;
     await expect(page.locator('a[href="' + path + '"]')).toBeVisible();

@@ -18,7 +18,7 @@ import react from "../packages/react/package.json" with { type: "json" };
 
 const root = resolve(import.meta.dirname, "..");
 const archives = join(root, ".local/sdk");
-const stage = await mkdtemp(join(archives, "installer-"));
+
 const version = identity.version;
 if (version !== react.version) throw Error("SDK release versions differ");
 const manifest = {
@@ -47,58 +47,88 @@ const files = [
     (name) => ".local/sdk/agent-" + name + "-" + version + ".tgz",
   ),
 ];
-try {
-  for (const name of files) {
-    const target = join(stage, name);
-    await mkdir(dirname(target), { recursive: true });
-    await copyFile(join(root, name), target);
-  }
-  await chmod(join(stage, manifest.bin["create-agent-auth"]), 0o755);
-  await writeFile(
-    join(stage, "package.json"),
-    JSON.stringify(manifest, null, 2) + "\n",
-  );
-  const [result] = JSON.parse(
-    execFileSync(
-      "npm",
-      ["pack", "--json", "--ignore-scripts", "--workspaces=false"],
-      { cwd: stage, encoding: "utf8" },
-    ),
-  );
-  const expected = new Set([...files, "package.json"]);
-  if (
-    result.files.length !== expected.size ||
-    result.files.some(({ path }) => !expected.has(path))
-  )
-    throw Error("Unexpected installer package contents");
-  const archive = join(archives, result.filename);
-  await rename(join(stage, result.filename), archive);
-  const checksum = createHash("sha256")
-    .update(await readFile(archive))
-    .digest("hex");
-  await writeFile(
-    archive + ".sha256",
-    checksum + "  " + result.filename + "\n",
-  );
-  if (process.argv[2] === "--web") {
-    // Only these public deliverables belong on the download page.
-    const out = join(root, "apps/web/public/downloads");
-    await mkdir(out, { recursive: true });
-    const sums = [];
-    for (const file of [
-      result.filename,
-      "agent-identity-" + version + ".tgz",
-      "agent-react-" + version + ".tgz",
-    ]) {
-      const contents = await readFile(join(archives, file));
-      await writeFile(join(out, file), contents);
-      sums.push(
-        createHash("sha256").update(contents).digest("hex") + "  " + file,
-      );
+const connectorFiles = [
+  "docs/mcp-package.md",
+  "scripts/setup-python.sh",
+  ...[
+    "provider",
+    "enrollment",
+    "server",
+    "runtime",
+    "workspace",
+    "reference_apps",
+  ].map((name) => "packages/python-runtime/" + name + ".py"),
+  "packages/python-runtime/requirements-linux-py314.lock",
+  ...names.map((name) => ".agents/skills/" + name + "/SKILL.md"),
+];
+async function pack(metadata, contents) {
+  const stage = await mkdtemp(join(archives, "release-"));
+  try {
+    for (const name of contents) {
+      const target = join(stage, name);
+      await mkdir(dirname(target), { recursive: true });
+      await copyFile(join(root, name), target);
     }
-    await writeFile(join(out, "SHA256SUMS.txt"), sums.join("\n") + "\n");
+    if (metadata.bin)
+      await chmod(join(stage, metadata.bin["create-agent-auth"]), 0o755);
+    await writeFile(
+      join(stage, "package.json"),
+      JSON.stringify(metadata, null, 2) + "\n",
+    );
+    const [result] = JSON.parse(
+      execFileSync(
+        "npm",
+        ["pack", "--json", "--ignore-scripts", "--workspaces=false"],
+        { cwd: stage, encoding: "utf8" },
+      ),
+    );
+    const expected = new Set([...contents, "package.json"]);
+    if (
+      result.files.length !== expected.size ||
+      result.files.some(({ path }) => !expected.has(path))
+    )
+      throw Error("Unexpected release package contents");
+    const archive = join(archives, result.filename);
+    await rename(join(stage, result.filename), archive);
+    const checksum = createHash("sha256")
+      .update(await readFile(archive))
+      .digest("hex");
+    await writeFile(
+      archive + ".sha256",
+      checksum + "  " + result.filename + "\n",
+    );
+    console.log("Archive ready", result.filename, checksum);
+    return result.filename;
+  } finally {
+    await rm(stage, { recursive: true, force: true });
   }
-  console.log("Installer ready", result.filename, checksum);
-} finally {
-  await rm(stage, { recursive: true, force: true });
+}
+const installer = await pack(manifest, files);
+const connector = await pack(
+  {
+    name: "agent-mcp",
+    version: "0.1.0",
+    private: true,
+    description: "Agent ID standalone Python connector for MCP hosts",
+  },
+  connectorFiles,
+);
+if (process.argv[2] === "--web") {
+  // Only these public deliverables belong on the download page.
+  const out = join(root, "apps/web/public/downloads");
+  await mkdir(out, { recursive: true });
+  const sums = [];
+  for (const file of [
+    installer,
+    connector,
+    "agent-identity-" + version + ".tgz",
+    "agent-react-" + version + ".tgz",
+  ]) {
+    const contents = await readFile(join(archives, file));
+    await writeFile(join(out, file), contents);
+    sums.push(
+      createHash("sha256").update(contents).digest("hex") + "  " + file,
+    );
+  }
+  await writeFile(join(out, "SHA256SUMS.txt"), sums.join("\n") + "\n");
 }
