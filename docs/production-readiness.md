@@ -1,4 +1,23 @@
-# Public launch review · 18 December 2026
+# Public launch review
+
+## 23 December 2026 · beta assessment
+
+**Keep the beta limited to controlled trials.** For build `206edfa`, the largest gap is still independent adoption. Abscissa demonstrates a real hosted integration under the same ownership. We have no measured setup times or retention decisions from the five independent site owners we want to observe.
+
+The table uses the same five areas as the December 18 review, with 20 points each. These are judgments about readiness for public self-service. The second agent reviewed only the earlier build. Its column is historical. No independent review of this release has taken place.
+
+| Area | Dec 18 primary | Dec 18 second agent | Dec 23 primary | Evidence and remaining gate |
+| --- | ---: | ---: | ---: | --- |
+| Identity and account isolation | 16 | 16 | 17 | The generated site keeps sign-in attempts with the original issuer and callback. One-time review, expiry and session termination passed local checks. Physical-device recovery and independent review remain open. |
+| Onboarding | 17 | 16 | 18 | The installer and connector are downloadable. A new Next.js app preserved its personal sign-in link and accepted an agent after site approval. DNS, account approval and a persistent Node server still require an owner. |
+| Agent interoperability | 14 | 14 | 16 | The Node runtime and Python connector can return to one local account. The connector distinguishes pending review from a saved change. Unaided use on external sites is unmeasured. |
+| Deployment and reliability | 10 | 9 | 13 | A delayed sign-in, saved record, return and cleanup succeeded on hosted Abscissa with a virtual authenticator. Draining and pausing were tested on the generated site. Permanent issuer migration and a hosted recovery exercise remain open. |
+| Independent rollout | 3 | 3 | 4 | The hosted partner and fresh consumer add implementation evidence. Neither counts as an independent adopter. |
+| **Total** | **60** | **58** | **68** | **Keep public registration closed pending operational and independent testing.** |
+
+See [the project checkpoint](goal.md) for the scope of the tests. Before a wider launch, repeat the same integration with an independent site owner and record time to first callback, unassisted return, logout, recovery and whether they keep it enabled.
+
+## 18 December 2026 · original review
 
 **Decision — continue internal testing with synthetic accounts.** Hold external invitations until a restricted HTTPS environment passes the operational checks below. Open public registration only after independently maintained websites can onboard and an agent can return reliably.
 

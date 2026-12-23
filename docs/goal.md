@@ -2,6 +2,20 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Site maintenance and one-time owner review · 23 December 2026
+
+The [Next.js 0.3.0 template](next.md) adds three controls for the website owner. Draining stops new sign-ins while existing attempts finish. Pausing cancels attempts, invitations, agent sessions and pending layout requests. Resuming accepts fresh sign-ins on the same issuer and callback. The [cutover instructions](issuer-cutover.md) explain the separate registration needed for a new issuer. An upgrade clears temporary agent sessions and preserves accounts and saved preferences.
+
+The requester role lets an agent propose one layout change at a time. The owner reviews the account, request ID, layout and expiry in the website terminal. Accepting the exact proposal checks the session, membership and quota at decision time. A denied or expired proposal leaves the layout and accepted-write count unchanged. The example covers the generated workspace only. Abscissa and existing partner code do not receive these controls automatically.
+
+The [Python MCP 0.2.0 download](mcp-package.md) reports pending review and includes a standalone website check. With a paired test installation, it handled pending membership, checked two visits to the same account and confirmed the workspace returned HTTP 403 after each logout. The Node verifier produced the same counts. Both checks ran against a new project installed from the package with synthetic identities.
+
+A repeated test returned an unconfirmed result while submitting a change. The connector now waits for the form redirect before checking the workspace. A Chromium test with a delayed redirect submitted once across three requests for the same change. The fresh project also confirmed rejection, acceptance, write counts and cancellation on logout.
+
+The first Codespace regression run for these controls passed 58 Chromium scenarios and skipped the attended hosted check. The final build at `206edfa` passed type checks, formatting, 123 backend tests, 16 Python tests, six Codex host checks and four focused website checks. Separate Python and Codex runs passed the generated-site flow. The installed SDK and independent Python connector returned across two sites and service restarts. Two builds produced matching SHA-256 values for all four downloads.
+
+The [launch assessment](production-readiness.md) distinguishes those tests from independent adoption. The new beta still needs its own real-device recovery exercise, permanent issuer plan, external site trials and independent review.
+
 ## Website controls and connector distribution · 23 December 2026
 
 The [Next.js 0.2.0 installer](next.md) enforces per-account write limits in the generated site. It records accepted and throttled layout writes separately in the same transaction as each update. A private monthly report opens in the website dashboard. The price preview estimates website costs from an owner-supplied unit price. Agent ID still collects no payments.
