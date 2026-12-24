@@ -85,7 +85,7 @@ test("The download panel serves the four beta archives at the advertised checksu
   for (const row of lines) {
     const [hash, file] = row.split("  ");
     expect(file).toMatch(
-      /^(create-agent-auth-0\.3\.0|agent-mcp-0\.2\.0|agent-(react|identity)-0\.1\.0)\.tgz$/,
+      /^(create-agent-auth-0\.3\.1|agent-mcp-0\.2\.0|agent-(react|identity)-0\.1\.0)\.tgz$/,
     );
     const path = "/downloads/" + file;
     await expect(page.locator('a[href="' + path + '"]')).toBeVisible();
