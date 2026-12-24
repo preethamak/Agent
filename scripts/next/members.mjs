@@ -1,6 +1,7 @@
 import { traffic } from "./traffic.mjs";
 import { estimate, report, policy, changeLimits } from "./usage.mjs";
 import {
+  digest,
   clientId,
   decide,
   record,
@@ -88,6 +89,44 @@ try {
     }
     if (!id || !db.prepare("SELECT 1 FROM accounts WHERE id=?").get(id))
       throw Error();
+    if (op === "sessions" || op === "end-session") {
+      const ending = op === "end-session";
+      if (extra.length !== Number(ending)) throw Error();
+      db.exec(ending ? "BEGIN IMMEDIATE" : "BEGIN");
+      const rows = db
+        .prepare(
+          "SELECT hash,expires FROM sessions WHERE account=? AND expires>? ORDER BY expires,hash",
+        )
+        .all(id, Date.now());
+      const reference = (row) => digest("session-review:" + row.hash).slice(0, 24);
+      if (!ending) {
+        db.exec("COMMIT");
+        console.log(
+          JSON.stringify(
+            rows.map((row) => ({
+              reference: reference(row),
+              expires: new Date(row.expires).toISOString(),
+            })),
+          ),
+        );
+        return;
+      }
+      const matches = rows.filter((row) => reference(row) === extra[0]);
+      if (matches.length !== 1) {
+        db.exec("ROLLBACK");
+        console.log(JSON.stringify({ ended: false }));
+        process.exitCode = 2;
+        return;
+      }
+      db.prepare("DELETE FROM sessions WHERE account=? AND hash=?").run(
+        id,
+        matches[0].hash,
+      );
+      record(db, id, op);
+      db.exec("COMMIT");
+      console.log(JSON.stringify({ ended: true }));
+      return;
+    }
     if (["accept", "deny"].includes(op) && extra.length === 1) {
       const outcome = decide(db, id, extra[0], op);
       console.log(JSON.stringify(outcome));
@@ -148,7 +187,7 @@ try {
   });
 } catch {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use traffic [check-paused|status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, end-sessions <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use traffic [check-paused|status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, sessions <account>, end-session <account> <reference>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }
