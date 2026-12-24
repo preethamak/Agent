@@ -10,6 +10,18 @@ import {
 const [op, id, ...extra] = process.argv.slice(2);
 try {
   withAccountStore((db) => {
+    if (op === "traffic" && id === "check-paused" && !extra.length) {
+      const state = traffic(db);
+      const ready =
+        state.mode === "paused" &&
+        Boolean(state.issuer && state.callback) &&
+        !state.sessions &&
+        !state.attempts &&
+        !state.invitations;
+      console.log(JSON.stringify({ pausedAndClear: ready, mode: state.mode }));
+      if (!ready) process.exitCode = 2;
+      return;
+    }
     if (op === "traffic" && !extra.length) {
       console.log(JSON.stringify(traffic(db, id)));
       return;
@@ -136,7 +148,7 @@ try {
   });
 } catch {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use traffic [status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, end-sessions <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use traffic [check-paused|status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }
