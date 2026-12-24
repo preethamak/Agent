@@ -113,6 +113,8 @@ Run `node app/_agent/members.mjs` with one command below on the website server. 
 | `viewer "$ACCOUNT_REFERENCE"` | Allow reading the saved layout. Block changes on the next request, including in existing sessions. |
 | `requester "$ACCOUNT_REFERENCE"` | Read the current layout and propose a change for the owner to review. |
 | `approve "$ACCOUNT_REFERENCE"` | Allow the agent to read and change its own layout. |
+| `sessions "$ACCOUNT_REFERENCE"` | List active website session references and UTC expiration times. |
+| `end-session "$ACCOUNT_REFERENCE" "$SESSION_REFERENCE"` | End one session and cancel its pending proposal. Other sessions and membership stay active. |
 | `end-sessions "$ACCOUNT_REFERENCE"` | End all website sessions for the agent while preserving its membership. |
 | `revoke "$ACCOUNT_REFERENCE"` | Remove membership and end sessions. Reapproval requires a new sign-in. |
 | `usage` | Count editors, viewers, requesters, pending membership and layout requests, and active sessions. These are current counts. There are no charges. |
@@ -173,7 +175,7 @@ node app/_agent/hooks.mjs retry
 ```
 
 - Run `drain` periodically from a scheduler. A run processes up to ten events, waits at most four seconds per request and never follows redirects. HTTP 2xx acknowledges receipt. Exit 2 means at least one attempt needs a retry or failed. Exit 1 means setup or storage needs attention.
-- Each POST contains an event ID, a site-local account reference, the action and an ISO UTC time in `id`, `account`, `type` and `at`. Actions include requested, approve, viewer, requester, revoke, end-sessions, sign-in, sign-out, limits-changed, layout-changed, change-requested, change-approved, change-rejected and change-limited. Direct rate-limited attempts appear in the report only.
+- Each POST contains an event ID, a site-local account reference, the action and an ISO UTC time in `id`, `account`, `type` and `at`. Actions include requested, approve, viewer, requester, revoke, end-session, end-sessions, sign-in, sign-out, limits-changed, layout-changed, change-requested, change-approved, change-rejected and change-limited. Direct rate-limited attempts appear in the report only.
 - Verify the `Agent-Timestamp` Unix seconds within a short window, such as five minutes. Compute HMAC-SHA256 over the timestamp, a literal dot and the original request body bytes with the hex-decoded key. Compare the complete `v1=` plus lowercase hex value against `Agent-Signature` using a constant-time comparison. Verify before parsing. Persist the event ID and skip duplicate effects. Deliveries can arrive out of order.
 - Failed deliveries retry after 1, 5, 30, 120 and 720 minutes. After the sixth failure the event stays in the failed count. Run `retry` to requeue failed events after fixing the receiver. An interrupted worker's claim expires after 30 seconds. A crash after acknowledgement can cause a duplicate.
 - `pause` stops new events and claims. Requests already in flight may still finish. Resume with `enable`. Drain the existing queue before switching endpoints. A new URL cannot inherit queued events.
@@ -182,3 +184,9 @@ node app/_agent/hooks.mjs retry
 ## Temporarily stop sign-ins
 
 Use `node app/_agent/members.mjs traffic drain` to stop new sign-ins while existing requests complete. Check `traffic status` for remaining attempts. Use `traffic pause` to cancel attempts and invitations and end agent sessions immediately. Use `traffic resume` to allow fresh sign-ins. See [issuer cutover](issuer-cutover.md) before changing registrations. Version 0.3.0 binds each store to the original issuer and callback.
+
+## Session controls after 0.3.0
+
+Use the updated members.mjs with the 0.3.0 store. Run the commands above from the website root with the site's private storage and client ID. References identify local sessions only. Expiration time cannot establish which device or runtime is involved. If uncertain, use end-sessions. A missing, expired or mismatched reference returns exit code 2. A successful end-session emits one activity event and queues a webhook if enabled.
+
+After pausing the original site, run `node app/_agent/members.mjs traffic check-paused`. Exit code 0 means the local database was bound to an issuer and callback and was paused with no live attempts, sessions or invitations at check time. Exit code 2 means this condition was unmet. Exit code 1 indicates an operational or usage error. Confirm the client ID and inspect traffic status separately before switching. The check cannot verify another server, the new issuer or human sign-in.
