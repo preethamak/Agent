@@ -1,5 +1,26 @@
 # Public launch review
 
+## 24 December 2026 · Abscissa production pilot
+
+**Keep access limited to low-risk pilots.** Abscissa deployed [79231bb](https://github.com/preethamak/IDE_Scanner_web/commit/79231bb0aab99c813f9934799d7c5100573143fb) after [staging](https://github.com/preethamak/IDE_Scanner_web/actions/runs/51581905014) passed. The [production workflow](https://github.com/preethamak/IDE_Scanner_web/actions/runs/51583618653) failed after deployment because the scan data was stale, the runner was delayed and failure-rate samples were missing. All 17 public checks passed separately. Leave the broader health gate in place.
+
+Agent main `b6154d7` has yet to reach both Vercel production aliases. The following hosted result uses the previously deployed Agent services. A synthetic Chromium visitor waited 305 seconds before enrollment, saved Nx Console, signed out, returned, removed the investigation and revoked the browser installation. Both visits displayed a future expiry. The workspace endpoint returned HTTP 401 after each sign-out. The virtual authenticator does not establish physical-device recovery or platform identity.
+
+| Area | Primary | Second agent |
+| --- | ---: | ---: |
+| Identity and account isolation | 17 | 17 |
+| Onboarding | 16 | 15 |
+| Agent interoperability | 16 | 16 |
+| Deployment and reliability | 12 | 11 |
+| Independent rollout | 4 | 4 |
+| Total out of 100 | 65 | 63 |
+
+The second agent reviewed the code and earlier test evidence before production promotion. The primary rating gives credit for the successful delayed return in production. Both assessments discount the limited installer support and lack of independent adoption. Neither is an independent security audit.
+
+In the local planner trial, ChatGPT selected eight approved operations and skipped two pending requests. The fixture performed sign-in and sign-out for every accepted action. Node and Python through Codex MCP each advanced the same two site accounts to four saved items per site. The subjects remained distinct across sites. The synthetic restore matched all tables and sequences, including 17 subject mappings.
+
+Before expanding access, verify both beta deployments and archive digests, repeat the hosted trial on the new services, rehearse recovery with physical devices, complete external review and measure unaided setup at independent sites.
+
 ## 23 December 2026 · beta assessment
 
 **Keep the beta limited to controlled trials.** For build `206edfa`, the largest gap is still independent adoption. Abscissa demonstrates a real hosted integration under the same ownership. We have no measured setup times or retention decisions from the five independent site owners we want to observe.
