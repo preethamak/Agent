@@ -26,8 +26,8 @@ Download the versioned installer from the trusted console’s **Docs → Next.js
 
 ```sh
 cd "$SITE"
-npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.0.tgz -- create-agent-auth --plan
-npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.0.tgz -- create-agent-auth --apply
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.1.tgz -- create-agent-auth --plan
+npm exec --ignore-scripts --yes --package=/path/to/create-agent-auth-0.3.1.tgz -- create-agent-auth --apply
 ```
 
 Review the plan before applying. The package includes the Node and React archives, route templates and three optional project skills. The registration and membership steps below remain owner decisions. Use the installed client setup command in step 2. The Python download includes a standalone browser verifier for step 3.
@@ -142,7 +142,7 @@ Each account may have one pending proposal. Repeating a request leaves the origi
 
 ## 6. Set write limits and measure usage
 
-The 0.3.0 installer bundles the 0.1.0 Node and React SDKs. Use the following commands in the generated website on its server. For projects with a source directory, replace `app` with `src/app`. Use the same private registration and storage as the website. Back up existing data before migrating customized routes.
+The 0.3.1 installer bundles the 0.1.0 Node and React SDKs. Use the following commands in the generated website on its server. For projects with a source directory, replace `app` with `src/app`. Use the same private registration and storage as the website. Back up existing data before migrating customized routes.
 
 ```sh
 node app/_agent/members.mjs limits "$ACCOUNT_REFERENCE"

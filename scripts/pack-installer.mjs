@@ -23,7 +23,7 @@ const version = identity.version;
 if (version !== react.version) throw Error("SDK release versions differ");
 const manifest = {
   name: "create-agent-auth",
-  version: "0.3.0",
+  version: "0.3.1",
   private: true,
   type: "module",
   description:
@@ -34,6 +34,7 @@ const manifest = {
 };
 // Never pack the checkout, the build environment or the entire archive folder.
 const files = [
+  "tests/next-sessions.test.mjs",
   "scripts/setup-website.mjs",
   "scripts/install-next.mjs",
   ...["members", "store", "website", "usage", "outbox", "hooks", "traffic"].map(
@@ -69,6 +70,22 @@ async function pack(metadata, contents) {
     for (const name of contents) {
       const target = join(stage, name);
       await mkdir(dirname(target), { recursive: true });
+      // Keep bundled guides local. Resolve checkout-only examples at the reviewed revision.
+      if (metadata.bin && name.startsWith("docs/")) {
+        const guide = await readFile(join(root, name), "utf8");
+        const pinned =
+          "https://github.com/preethamak/Agent/blob/100e3f1e6b4150a0c304da6896a6c78a554038bb/";
+        const linked = guide.replace(/\]\(([^)]+)\)/g, (link, dest) => {
+          if (/^(?:#|https?:)/.test(dest)) return link;
+          const path = new URL(
+            dest,
+            "https://source.invalid/docs/",
+          ).pathname.slice(1);
+          return contents.includes(path) ? link : "](" + pinned + path + ")";
+        });
+        await writeFile(target, linked);
+        continue;
+      }
       await copyFile(join(root, name), target);
     }
     if (metadata.bin)

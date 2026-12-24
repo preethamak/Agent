@@ -64,7 +64,7 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
     );
     expect(await command(cli)).toContain("Next.js App Router");
-    const archive = resolve(".local/sdk/create-agent-auth-0.3.0.tgz");
+    const archive = resolve(".local/sdk/create-agent-auth-0.3.1.tgz");
     const install = async (option) =>
       JSON.parse(
         (
@@ -421,11 +421,28 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
         ).status(),
       ).toBe(503);
       expect((await tab.reload()).status()).toBe(200);
+      const sessions = JSON.parse(await members("sessions", account));
+      expect(sessions).toHaveLength(1);
+      expect(
+        JSON.parse(
+          await members("end-session", account, sessions[0].reference),
+        ),
+      ).toEqual({ ended: true });
+      expect((await tab.reload()).status()).toBe(403);
+      expect(JSON.parse(await members("sessions", account))).toEqual([]);
+      expect((await traffic("resume")).mode).toBe("open");
+      await tab.goto(origin);
+      expect(await runtime.signIn(tab, id)).toBe("signed_in");
+      await expect(tab.locator("[data-agent-account]")).toHaveText(account);
       expect(await traffic("pause")).toMatchObject({
         mode: "paused",
         attempts: 0,
         sessions: 0,
         invitations: 0,
+      });
+      expect(await traffic("check-paused")).toEqual({
+        mode: "paused",
+        pausedAndClear: true,
       });
       expect((await tab.reload()).status()).toBe(403);
       await tab.goto(origin);
