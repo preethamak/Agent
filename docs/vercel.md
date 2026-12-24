@@ -166,3 +166,9 @@ Playwright configuration with AGENT_ABSCISSA_SIGNUP_TEST=1. Set AGENT_PILOT_ORIG
 and AGENT_PILOT_ISSUER to the pinned beta origins. This creates a synthetic
 operator and agent. It removes the test bookmark, signs out and revokes
 the installation. The synthetic owner and agent records remain.
+
+## Verify the hosted beta downloads
+
+Run `npm run build` at the revision intended for production, then `node scripts/verify-beta.mjs` from the repository root with Node 24. The checker uses the fixed beta aliases, public issuer metadata, the console, the Markdown guide and Abscissa's agent status endpoint. It compares the remote checksum manifest with the release built on this machine and verifies all four archives before reporting ready.
+
+A missing or mismatched manifest skips archive requests. A failed check exits with code 1. If the provider rate limits a deployment, leave existing registrations, database bindings and domains unchanged. Retry after the provider's stated reset. A passing check confirms public routes and artifacts only. It does not exercise login or prove that the issuer is running a specific commit. Verify the deployment revision separately and run the attended sign-in and returning-account tests.
