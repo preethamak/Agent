@@ -169,6 +169,12 @@ test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
           .user,
       ),
     ).toBe(false);
+    if (process.env.AGENT_EXPECT_SESSION_CONTROLS === "1") {
+      const expiry = ws.locator("[data-agent-expiry] time");
+      await expect(expiry).toBeVisible();
+      const deadline = Date.parse(await expiry.getAttribute("datetime"));
+      expect(deadline).toBeGreaterThan(Date.now());
+    }
     const count = ws.getByRole("status");
     await expect(count).toHaveText(first ? "0 saved" : "1 saved");
     await ws
@@ -179,6 +185,9 @@ test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
     await expect(count).toHaveText(first ? "1 saved" : "0 saved");
     await btn(ws, "Sign out").click();
     await expect(page).toHaveURL(origin + "/");
+    expect(
+      (await page.request.get(origin + "/auth/agent/workspace")).status(),
+    ).toBe(401);
     console.log(first ? "BROWSER_SAVED" : "BROWSER_RETURNED");
   }
   await page.goto(consoleOrigin + "/console");
