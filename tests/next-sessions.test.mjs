@@ -6,9 +6,15 @@ import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { startGeneration, rememberFlow, claimFlow } from "../scripts/next/traffic.mjs";
+import {
+  startGeneration,
+  rememberFlow,
+  claimFlow,
+} from "../scripts/next/traffic.mjs";
 
-const cli = fileURLToPath(new URL("../scripts/next/members.mjs", import.meta.url));
+const cli = fileURLToPath(
+  new URL("../scripts/next/members.mjs", import.meta.url),
+);
 const issuer = "https://issuer.example";
 const callback = "https://site.example/callback";
 
@@ -24,11 +30,20 @@ test("local SQLite site with synthetic issuer results", async (t) => {
   });
   process.chdir(tmp);
   const client = (process.env.AGENT_CLIENT_ID = randomUUID());
-  mkdirSync(join(".local", "websites", client), { recursive: true, mode: 0o700 });
-  const { enter, withAccountStore: store, digest, saveLayout } =
-    await import("../scripts/next/store.mjs");
+  mkdirSync(join(".local", "websites", client), {
+    recursive: true,
+    mode: 0o700,
+  });
+  const {
+    enter,
+    withAccountStore: store,
+    digest,
+    saveLayout,
+  } = await import("../scripts/next/store.mjs");
   function run(status, ...args) {
-    const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      encoding: "utf8",
+    });
     assert.equal(result.status, status, result.stderr);
     return result.stdout.trim();
   }
@@ -52,7 +67,8 @@ test("local SQLite site with synthetic issuer results", async (t) => {
   const b = visit("b", randomUUID()).id;
   run(0, "requester", a);
   run(0, "approve", b);
-  const one = randomUUID(), two = randomUUID();
+  const one = randomUUID(),
+    two = randomUUID();
   await t.test("returning sessions have stable, opaque references", () => {
     assert.equal(visit("a", one).id, a);
     const [first] = list(a);
@@ -66,24 +82,38 @@ test("local SQLite site with synthetic issuer results", async (t) => {
     for (const value of [one, two, digest(one), digest(two)])
       assert.ok(!output.includes(value));
   });
-  await t.test("ending one session cancels only its proposal and logs once", () => {
-    const propose = (key) => saveLayout(digest(key), true, issuer, callback, true).status;
-    assert.equal(propose(one), "pending");
-    const ref = list(a)[0].reference;
-    run(2, "end-session", b, ref);
-    run(2, "end-session", a, ref.slice(0, 6));
-    assert.equal(list(a).length, 2);
-    run(0, "end-session", a, ref);
-    run(2, "end-session", a, ref);
-    assert.equal(propose(one), "forbidden");
-    assert.equal(list(b).length, 1);
-    assert.equal(list(a).length, 1);
-    store((db) => {
-      assert.equal(db.prepare("SELECT count(*) n FROM change_requests").get().n, 0);
-      assert.equal(db.prepare("SELECT count(*) n FROM activity WHERE action='end-session'").get().n, 1);
-    });
-    assert.equal(propose(two), "pending");
-  });
+  await t.test(
+    "ending one session cancels only its proposal and logs once",
+    () => {
+      const propose = (key) =>
+        saveLayout(digest(key), true, issuer, callback, true).status;
+      assert.equal(propose(one), "pending");
+      const ref = list(a)[0].reference;
+      run(2, "end-session", b, ref);
+      run(2, "end-session", a, ref.slice(0, 6));
+      assert.equal(list(a).length, 2);
+      run(0, "end-session", a, ref);
+      run(2, "end-session", a, ref);
+      assert.equal(propose(one), "forbidden");
+      assert.equal(list(b).length, 1);
+      assert.equal(list(a).length, 1);
+      store((db) => {
+        assert.equal(
+          db.prepare("SELECT count(*) n FROM change_requests").get().n,
+          0,
+        );
+        assert.equal(
+          db
+            .prepare(
+              "SELECT count(*) n FROM activity WHERE action='end-session'",
+            )
+            .get().n,
+          1,
+        );
+      });
+      assert.equal(propose(two), "pending");
+    },
+  );
   await t.test("drain, pause and rollback require a fresh sign-in", () => {
     const flow = start();
     check(2);

@@ -98,7 +98,8 @@ try {
           "SELECT hash,expires FROM sessions WHERE account=? AND expires>? ORDER BY expires,hash",
         )
         .all(id, Date.now());
-      const reference = (row) => digest("session-review:" + row.hash).slice(0, 24);
+      const reference = (row) =>
+        digest("session-review:" + row.hash).slice(0, 24);
       if (!ending) {
         db.exec("COMMIT");
         console.log(
