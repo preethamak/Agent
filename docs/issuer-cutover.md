@@ -2,6 +2,12 @@
 
 An issuer URL is part of the account identifier. A DNS change alone cannot transfer an account or a passkey. This procedure starts fresh accounts at the permanent issuer. Tell visitors which data will remain behind and when the beta will close.
 
+## Check the candidate issuer before draining traffic
+
+Set `AGENT_PILOT_ORIGIN` to the intended console origin and `AGENT_PILOT_ISSUER` to the intended issuer origin. Use bare HTTPS origins without trailing slashes. From a trusted checkout with dependencies installed, run `node scripts/check-issuer.mjs`. Run it separately for the original registration before a rollback.
+
+The command reads discovery metadata and the same-origin public signing key document. It rejects redirects, an issuer mismatch, unexpected endpoint origins, missing SDK capabilities and incompatible key records. A nonzero result means the metadata check failed. Leave traffic unchanged while investigating. A successful result only checks published metadata and key fields. Verify an actual callback, signed identity, return visit, recovery and logout separately before switching traffic.
+
 ## Before the switch
 
 1. Record each site's current issuer, callback, client ID, owner and rollback contact. Keep credentials out of the record. Confirm the site's human sign-in and the private staging gate work with agent sign-in disabled.
