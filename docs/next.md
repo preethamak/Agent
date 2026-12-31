@@ -92,7 +92,7 @@ node app/_agent/members.mjs list
 node app/_agent/members.mjs approve "$ACCOUNT_REFERENCE"
 ```
 
-Run the verifier again after approval. Require `{"status":"verified","visits":2,"logout":2,"returningAccount":true}`. It checks two clean contexts, equal local account references, real logout and blocked workspace access after each logout. It does not write a preference, test personal sign-in or prove a third-party deployment. Run the website’s own login tests as well. Use `node app/_agent/members.mjs revoke "$ACCOUNT_REFERENCE"` to revoke site membership and remove existing sessions. Revoking only a provider installation stops future sign-ins separately.
+Run the verifier again after approval. Require `{"status":"verified","visits":2,"logout":2,"returningAccount":true}`. The checkout verifiers use two clean contexts and compare local account references. Each checks that the workspace returns HTTP 200 before logout and HTTP 403 afterward, both in the signed-out browser and with the original session cookies. The checks keep the cookies in memory and reject redirects. The previously published connector has the earlier browser-only logout check. It does not write a preference, test personal sign-in or prove a third-party deployment. Run the website’s own login tests as well. Use `node app/_agent/members.mjs revoke "$ACCOUNT_REFERENCE"` to revoke site membership and remove existing sessions. Revoking only a provider installation stops future sign-ins separately.
 
 ## 4. Continue in the same browser
 

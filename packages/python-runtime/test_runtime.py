@@ -97,6 +97,38 @@ class PartnerLanding(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await runtime.sign_out(), "signed_out")
         self.assertEqual(runtime.status, "idle")
 
+    async def test_verifier_requires_server_logout(self):
+        for before, after, expected in (
+            (200, 403, "signed_out"),
+            (200, 200, "check_logout"),
+            (403, 403, "check_logout"),
+            (200, 302, "check_logout"),
+        ):
+            with self.subTest(before=before, after=after):
+                runtime = Runtime(discovery_only=True)
+                runtime.status = "signed_in"
+                runtime.origin = "https://partner.example.org"
+                runtime.context = AsyncMock()
+                runtime.context.cookies.return_value = [
+                    {"name": "session", "value": "test"}
+                ]
+                runtime._workspace_status = AsyncMock(side_effect=[before, after])
+                page = runtime.page = Mock()
+                page.url = runtime.origin + "/account"
+                page.locator.return_value = AsyncMock()
+                page.request.get = AsyncMock(return_value=Mock(status=403))
+                control = page.get_by_role.return_value = AsyncMock()
+                control.is_visible.return_value = True
+
+                async def logout(page=page, runtime=runtime):
+                    page.url = runtime.origin + "/"
+
+                control.click.side_effect = logout
+                self.assertEqual(
+                    await runtime.sign_out(verify_workspace=True), expected
+                )
+                self.assertEqual(runtime.status, "idle")
+
 
 class LocalContract(unittest.TestCase):
     def test_reference_actions_are_local_only(self):

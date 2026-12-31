@@ -1,3 +1,4 @@
+import { verifyLogout } from "./verify-logout.mjs";
 import { findAgentEntry } from "../packages/runtime/entry.mjs";
 // Run from a trusted Agent checkout with a dedicated synthetic Node installation.
 import { chromium } from "@playwright/test";
@@ -47,13 +48,7 @@ export async function verifyWebsite({ id, callback, installation, directory }) {
         if (!validId(account) || (i === 1 && account !== previous))
           return { ...report, status: "check_account" };
         previous = account;
-        await tab
-          .getByRole("button", { name: "Sign out", exact: true })
-          .click();
-        if (
-          tab.url() !== origin + "/" ||
-          (await tab.goto(origin + "/workspace")).status() !== 403
-        )
+        if (!(await verifyLogout(tab, origin)))
           return { ...report, status: "check_logout" };
         report.logout++;
       } finally {

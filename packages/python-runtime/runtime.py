@@ -279,6 +279,16 @@ class Runtime:
             return "pending"
         return "signed_in" if await active_landing(page, self.origin) else "denied"
 
+    async def _workspace_status(self, cookies):
+        probe = await self.driver.request.new_context(
+            storage_state={"cookies": cookies, "origins": []}, timeout=8000
+        )
+        try:
+            response = await probe.get(self.origin + "/workspace", max_redirects=0)
+            return response.status
+        finally:
+            await probe.dispose()
+
     async def sign_out(self, *, verify_workspace=False):
         if self.lock.locked():
             return "busy"
@@ -291,6 +301,11 @@ class Runtime:
                     and self.page
                     and await active_landing(self.page, self.origin)
                 ):
+                    if verify_workspace:
+                        workspace = self.origin + "/workspace"
+                        cookies = await self.context.cookies(workspace)
+                        if not cookies or await self._workspace_status(cookies) != 200:
+                            return "check_logout"
                     await self.page.get_by_role(
                         "button", name="Sign out", exact=True
                     ).click()
@@ -301,12 +316,12 @@ class Runtime:
                         or await self._entry() is not None
                     ):
                         if verify_workspace:
-                            workspace = self.origin + "/workspace"
-                            response = await self.page.goto(workspace)
+                            response = await self.page.request.get(
+                                workspace, max_redirects=0, timeout=8000
+                            )
                             if (
-                                not response
-                                or response.status != 403
-                                or self.page.url != workspace
+                                response.status != 403
+                                or await self._workspace_status(cookies) != 403
                             ):
                                 return "check_logout"
                         return "signed_out"
