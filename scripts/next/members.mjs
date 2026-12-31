@@ -10,6 +10,46 @@ import {
 } from "./store.mjs";
 const [op, id, ...extra] = process.argv.slice(2);
 try {
+  if (op === "cutover") {
+    const [issuer, callback] = extra;
+    if (
+      extra.length !== 2 ||
+      !issuer ||
+      !callback ||
+      !["drain", "pause", "check-paused", "resume", "status"].includes(id)
+    )
+      throw Error("Invalid cutover arguments");
+    const state = withAccountStore(
+      (db) =>
+        traffic(db, id === "check-paused" ? "status" : id, {
+          issuer,
+          callback,
+        }),
+      { existingOnly: true },
+    );
+    if (state.blocked) {
+      console.log(JSON.stringify(state));
+      process.exitCode = 2;
+    } else {
+      const { mode, attempts, sessions, invitations } = state;
+      const pausedAndClear =
+        mode === "paused" && !attempts && !sessions && !invitations;
+      console.log(
+        JSON.stringify({
+          mode,
+          attempts,
+          sessions,
+          invitations,
+          pausedAndClear,
+        }),
+      );
+      if (id === "check-paused" && !pausedAndClear) process.exitCode = 2;
+    }
+  } else manageMembers();
+} catch {
+  usage();
+}
+function manageMembers() {
   withAccountStore((db) => {
     if (op === "traffic" && id === "check-paused" && !extra.length) {
       const state = traffic(db);
@@ -186,9 +226,10 @@ try {
       }[op],
     );
   });
-} catch {
+}
+function usage() {
   console.error(
-    "Check AGENT_CLIENT_ID and private storage. Use traffic [check-paused|status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, sessions <account>, end-session <account> <reference>, end-sessions <account> or revoke <account> from the website root.",
+    "Check AGENT_CLIENT_ID and private storage. Use cutover <status|drain|pause|check-paused|resume> <issuer> <callback>, traffic [check-paused|status|drain|pause|resume], list, usage, report [YYYY-MM], estimate YYYY-MM CURRENCY MINOR_PER_WRITE, limits <account> [PER_MINUTE PER_MONTH|off], history <account>, approve <account>, viewer <account>, requester <account>, requests, accept <account> <request>, deny <account> <request>, sessions <account>, end-session <account> <reference>, end-sessions <account> or revoke <account> from the website root.",
   );
   process.exitCode = 1;
 }

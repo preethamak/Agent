@@ -18,7 +18,7 @@ export const reviewCode = (hash) =>
     .slice(0, 12)
     .toUpperCase();
 
-export function withAccountStore(operation) {
+export function withAccountStore(operation, { existingOnly = false } = {}) {
   if (!uuid.test(clientId)) throw Error("Missing client ID");
   const directory = join(".local", "websites", clientId);
   for (const path of [".local", ".local/websites", directory]) {
@@ -33,7 +33,7 @@ export function withAccountStore(operation) {
   const filename = join(directory, "accounts.sqlite");
   const fd = openSync(
     filename,
-    constants.O_CREAT |
+    (existingOnly ? 0 : constants.O_CREAT) |
       constants.O_RDWR |
       constants.O_NOFOLLOW |
       constants.O_NONBLOCK,
@@ -50,7 +50,10 @@ export function withAccountStore(operation) {
     throw Error("Private database required");
   const db = new DatabaseSync(filename);
   try {
-    db.exec(`PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON;
+    db.exec("PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON;");
+    // A cutover must never initialize, migrate or sweep a different registration.
+    if (existingOnly) return operation(db);
+    db.exec(`
       CREATE TABLE IF NOT EXISTS accounts(
         id TEXT PRIMARY KEY, issuer TEXT NOT NULL, subject TEXT NOT NULL,
         approved INTEGER NOT NULL DEFAULT 0, compact INTEGER NOT NULL DEFAULT 0,

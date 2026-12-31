@@ -1,3 +1,4 @@
+import { developmentIssuer } from "@agent/identity/development";
 import { test, expect } from "@playwright/test";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -434,12 +435,22 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       await tab.goto(origin);
       expect(await runtime.signIn(tab, id)).toBe("signed_in");
       await expect(tab.locator("[data-agent-account]")).toHaveText(account);
-      expect(await traffic("pause")).toMatchObject({
+      const cutover = async (action, expectedCallback = callback) =>
+        JSON.parse(
+          await members("cutover", action, developmentIssuer, expectedCallback),
+        );
+      await expect(cutover("drain", callback + "/wrong")).rejects.toMatchObject(
+        { code: 2 },
+      );
+      expect((await traffic("status")).mode).toBe("open");
+      expect((await cutover("drain")).mode).toBe("draining");
+      expect(await cutover("pause")).toMatchObject({
         mode: "paused",
         attempts: 0,
         sessions: 0,
         invitations: 0,
       });
+      expect((await cutover("check-paused")).pausedAndClear).toBe(true);
       expect(await traffic("check-paused")).toEqual({
         mode: "paused",
         pausedAndClear: true,
@@ -449,7 +460,7 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       await expect(
         tab.getByRole("link", { name: "Personal sign-in" }),
       ).toHaveAttribute("href", "/personal");
-      expect((await traffic("resume")).mode).toBe("open");
+      expect((await cutover("resume")).mode).toBe("open");
       expect(await runtime.signIn(tab, id)).toBe("signed_in");
       await expect(tab.locator("[data-agent-account]")).toHaveText(account);
       await members("requester", account);

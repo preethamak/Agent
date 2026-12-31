@@ -17,10 +17,32 @@ export function prepareTraffic(db) {
   db.exec("COMMIT");
 }
 
-export function traffic(db, action = "status") {
+export function traffic(db, action = "status", expected) {
   if (!["status", "drain", "pause", "resume"].includes(action))
     throw Error("Unknown traffic command");
   db.exec("BEGIN IMMEDIATE");
+  if (expected) {
+    // Match and transition under the same write lock as rememberFlow and claimFlow.
+    const row = db
+      .prepare(
+        "SELECT mode FROM agent_traffic WHERE singleton=1 AND issuer=? AND callback=?",
+      )
+      .get(expected.issuer, expected.callback);
+    let blocked;
+    if (!row) blocked = "registration_mismatch";
+    else if (action === "drain" && row.mode === "paused")
+      blocked = "already_paused";
+    else if (action === "pause" && row.mode === "open") blocked = "drain_first";
+    else if (
+      action === "pause" &&
+      db.prepare("SELECT 1 FROM flows WHERE expires>? LIMIT 1").get(Date.now())
+    )
+      blocked = "attempts_pending";
+    if (blocked) {
+      db.exec("ROLLBACK");
+      return { blocked };
+    }
+  }
   if (action === "pause") {
     db.exec(`UPDATE agent_traffic SET mode='paused',generation=generation+1;
       DELETE FROM flows; DELETE FROM invitations; DELETE FROM sessions;`);

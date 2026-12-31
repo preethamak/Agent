@@ -22,11 +22,28 @@ The command reads discovery metadata and the same-origin public signing key docu
 3. On failure disable agent sign-in, invalidate affected sessions at the website and restore the previous verified configuration only if the beta is still supported. Keep both account namespaces distinct. Leave human login available.
 4. After the rollback window, revoke obsolete site credentials, disable beta callbacks and follow the disclosed retention policy. Require separate review and explicit proof of control of both accounts before offering any future data transfer.
 
-## Controls in the Next.js 0.3.0 template
+## Guarded cutover for the updated Next.js template
 
-Run these commands from the website root using the site's local client ID and private database. For a source directory use `src/app`. Deploy the updated routes and server modules together. Older generated sites need a manual upgrade and database backup first. The first upgrade clears unbound agent sessions, invitations and unfinished attempts. Accounts and preferences remain. Ask agents to sign in again.
+Use this procedure with the new template. Older sites need a reviewed upgrade first. Back up the site database and keep the original registration available for rollback. Run from the website root, using `src/app` in place of `app` for a source directory. Set `AGENT_CLIENT_ID` for the **original** registration. Set `OLD_ISSUER` and `OLD_CALLBACK` from its trusted registration record, independently of the database you are checking.
 
-1. Run `node app/_agent/members.mjs traffic drain` to block new attempts. Existing sign-ins can finish and current sessions continue. Poll `node app/_agent/members.mjs traffic status` until `attempts` reaches zero. It counts callbacks still exchanging a code.
-2. Run `node app/_agent/members.mjs traffic pause` to cancel any remaining attempts and invitations and close agent sessions. This retains local accounts and preferences. It does not disable human sign-in or remove provider installations.
-3. Use a separate registration and database for the new issuer. The first attempt binds this store to an issuer and exact callback. Verify the new site before allowing visitors.
-4. Use `node app/_agent/members.mjs traffic resume` on the original registration to reopen the same site during rollback. Canceled sessions and attempts stay invalid. Visitors must sign in again.
+```sh
+node app/_agent/members.mjs cutover status "$OLD_ISSUER" "$OLD_CALLBACK"
+node app/_agent/members.mjs cutover drain "$OLD_ISSUER" "$OLD_CALLBACK"
+```
+
+Drain blocks new attempts while existing callbacks finish. Check status until attempts reach zero. Review the remaining sessions and invitations before pausing. Pause ends them and cancels pending changes tied to those sessions. Accounts and saved preferences remain.
+
+```sh
+node app/_agent/members.mjs cutover pause "$OLD_ISSUER" "$OLD_CALLBACK"
+node app/_agent/members.mjs cutover check-paused "$OLD_ISSUER" "$OLD_CALLBACK"
+```
+
+Require exit code zero and `pausedAndClear: true` from the final check. Each command compares the exact issuer and callback inside the same transaction as the operation. Exit 2 signals a blocked operation or an incomplete check. Exit 1 indicates invalid arguments or a storage error. Stop on any failure. For `attempts_pending`, wait for the callback to finish or expire and check status again. The older `traffic` commands remain available for maintenance and do not perform these registration checks.
+
+Use a separate registration and database for the new issuer. Verify login and return there before opening traffic. For rollback, first stop the replacement, then reopen the original registration with the original client ID and database.
+
+```sh
+node app/_agent/members.mjs cutover resume "$OLD_ISSUER" "$OLD_CALLBACK"
+```
+
+A resumed site requires fresh authentication for canceled sessions. These commands do not migrate identities, change DNS, move passkeys or revoke provider installations.

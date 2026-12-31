@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,6 +60,13 @@ test("local SQLite site with synthetic issuer results", async (t) => {
   }
   const visit = (subject, key) => enter({ issuer, subject }, key, start());
   const check = (code) => run(code, "traffic", "check-paused");
+  const cut = (status, action, from = issuer, to = callback) =>
+    JSON.parse(run(status, "cutover", action, from, to));
+  run(1, "cutover", "status", issuer, callback);
+  assert.equal(
+    existsSync(join(".local", "websites", client, "accounts.sqlite")),
+    false,
+  );
   run(0, "traffic", "pause");
   check(2);
   run(0, "traffic", "resume");
@@ -112,6 +119,42 @@ test("local SQLite site with synthetic issuer results", async (t) => {
         );
       });
       assert.equal(propose(two), "pending");
+    },
+  );
+  await t.test(
+    "cutover checks the exact registration and lets a pending callback finish",
+    () => {
+      const flow = start();
+      const count = list(a).length;
+      assert.ok(count > 0);
+      assert.equal(
+        cut(2, "drain", "https://other.example").blocked,
+        "registration_mismatch",
+      );
+      assert.equal(cut(2, "pause").blocked, "drain_first");
+      assert.equal(cut(0, "status").mode, "open");
+      assert.equal(cut(0, "drain").attempts, 1);
+      assert.equal(cut(2, "pause").blocked, "attempts_pending");
+      assert.equal(list(a).length, count);
+      assert.equal(enter({ issuer, subject: "a" }, randomUUID(), flow).id, a);
+      assert.equal(
+        cut(2, "pause", issuer, callback + "/other").blocked,
+        "registration_mismatch",
+      );
+      assert.equal(list(a).length, count + 1);
+      assert.equal(cut(0, "pause").pausedAndClear, true);
+      assert.equal(
+        cut(2, "check-paused", "https://other.example").blocked,
+        "registration_mismatch",
+      );
+      assert.equal(
+        cut(2, "resume", issuer, callback + "/other").blocked,
+        "registration_mismatch",
+      );
+      assert.equal(cut(0, "check-paused").pausedAndClear, true);
+      assert.equal(cut(0, "resume").mode, "open");
+      assert.equal(list(a).length, 0);
+      assert.equal(visit("a", randomUUID()).id, a);
     },
   );
   await t.test("drain, pause and rollback require a fresh sign-in", () => {
