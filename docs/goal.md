@@ -2,6 +2,16 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Guarded issuer cutover and two-site trial · 31 December 2026
+
+The [cutover procedure](issuer-cutover.md) for the generated website now checks the expected issuer and callback inside the database transaction. A planned pause requires draining first and waits for the operator to retry after pending callbacks finish. The existing emergency traffic controls remain separate. No live DNS, registration, account or traffic changes were made.
+
+The installer 0.4.0 and Python MCP connector 0.2.1 are local build candidates. Both reproduced byte for byte across the web and standalone builds. The extracted installer passed five session checks. For release validation, run `npm run test:next` after the standard build and test setup.
+
+In `npm run trial:agent`, the assistant read two shuffled batches, chose eight approved actions and skipped two pending requests. The runner handled provisioning, authentication, writes, continuity checks and logout. Fieldnotes and Margin each went from zero to four saved changes. Both sites used Python then Node for the first two writes. On return, Node then Python updated Fieldnotes and Python then Node updated Margin. The reference sites retained one account each with distinct subjects. These were local sites under common ownership.
+
+Follow the [pilot evidence guide](pilot-evidence.md) for real hardware, independent review and external website validation. These gates remain open.
+
 ## Live Abscissa and virtual recovery · 31 December 2026
 
 On the hosted beta, fresh signup from abscissa.dev passed with both runtime pairing and browser approval. A paired installation saved Nx Console at 1280px and removed the same saved item in a fresh 375px context. Revocation blocked a new sign-in. Browser approval passed immediately and again with a 305-second wait before account creation. Both flows returned to the saved item without a personal login. The strengthened tests observed HTTP 200 from the workspace API before logout and HTTP 401 afterward without redirects.
