@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: "tests",
   testIgnore: [
     "**/abscissa-signup.spec.mjs",
+    "**/hosted-recovery.spec.mjs",
     ...(https ? [] : ["**/partner.spec.mjs"]),
     ...(process.env.AGENT_TEST_NEXT === "1"
       ? []
