@@ -23,7 +23,7 @@ const version = identity.version;
 if (version !== react.version) throw Error("SDK release versions differ");
 const manifest = {
   name: "create-agent-auth",
-  version: "0.3.1",
+  version: "0.4.0",
   private: true,
   type: "module",
   description:
@@ -126,7 +126,7 @@ const installer = await pack(manifest, files);
 const connector = await pack(
   {
     name: "agent-mcp",
-    version: "0.2.0",
+    version: "0.2.1",
     private: true,
     description: "Agent ID standalone Python connector for MCP hosts",
   },

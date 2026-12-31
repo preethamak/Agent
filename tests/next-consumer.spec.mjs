@@ -65,7 +65,7 @@ test("Fresh Next app installs, gates membership, remembers preferences and termi
       '"use client";\nexport default function Home(){return <main><a href="/personal">Personal sign-in</a>{/* continue-with-agent */}</main>}',
     );
     expect(await command(cli)).toContain("Next.js App Router");
-    const archive = resolve(".local/sdk/create-agent-auth-0.3.1.tgz");
+    const archive = resolve(".local/sdk/create-agent-auth-0.4.0.tgz");
     const install = async (option) =>
       JSON.parse(
         (

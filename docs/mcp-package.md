@@ -9,7 +9,7 @@ Download the archive from the Agent ID console and verify its SHA-256 against th
 ```sh
 umask 077
 mkdir -m 700 "$HOME/agent-mcp"
-tar -xzf agent-mcp-0.2.0.tgz -C "$HOME/agent-mcp" --strip-components=1
+tar -xzf agent-mcp-0.2.1.tgz -C "$HOME/agent-mcp" --strip-components=1
 cd "$HOME/agent-mcp"
 bash scripts/setup-python.sh
 ```

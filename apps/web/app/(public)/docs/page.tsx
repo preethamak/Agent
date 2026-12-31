@@ -89,7 +89,7 @@ export default function Guide() {
               <p>
                 For a standalone Next.js 16 App Router site with npm, React 19,
                 Node 24.15–24.x and persistent Linux storage. Download the{" "}
-                <a href="/downloads/create-agent-auth-0.3.1.tgz" download>
+                <a href="/downloads/create-agent-auth-0.4.0.tgz" download>
                   installer with both SDKs
                 </a>{" "}
                 and check the{" "}
@@ -104,7 +104,7 @@ export default function Guide() {
               <pre>
                 <code>
                   npm exec --ignore-scripts --yes
-                  --package=/path/to/create-agent-auth-0.3.1.tgz --
+                  --package=/path/to/create-agent-auth-0.4.0.tgz --
                   create-agent-auth --plan
                 </code>
               </pre>
@@ -147,7 +147,7 @@ export default function Guide() {
         <section id="usage">
           <h2>Website usage and limits</h2>
           <p>
-            The Next.js 0.3.1 installer includes account limits, monthly reports
+            The Next.js 0.4.0 installer includes account limits, monthly reports
             and optional signed webhooks. These tools run on the website server.
             Use <code>src/app</code> in place of <code>app</code> if your routes
             live there.
@@ -343,7 +343,7 @@ node app/_agent/members.mjs accept "$ACCOUNT_REFERENCE" "$REQUEST_ID"`}</code>
               <h3>Standalone connector</h3>
               <p>
                 Download the{" "}
-                <a href="/downloads/agent-mcp-0.2.0.tgz" download>
+                <a href="/downloads/agent-mcp-0.2.1.tgz" download>
                   Python MCP connector and skills
                 </a>{" "}
                 and verify the{" "}
@@ -354,7 +354,7 @@ node app/_agent/members.mjs accept "$ACCOUNT_REFERENCE" "$REQUEST_ID"`}</code>
               <pre id="mcp-install">
                 <code>{`umask 077
 mkdir -m 700 "$HOME/agent-mcp"
-tar -xzf agent-mcp-0.2.0.tgz -C "$HOME/agent-mcp" --strip-components=1
+tar -xzf agent-mcp-0.2.1.tgz -C "$HOME/agent-mcp" --strip-components=1
 cd "$HOME/agent-mcp"
 bash scripts/setup-python.sh`}</code>
               </pre>

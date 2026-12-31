@@ -12,7 +12,7 @@ async function extracted(operation) {
   try {
     execFileSync("tar", [
       "-xzf",
-      resolve(".local/sdk/agent-mcp-0.2.0.tgz"),
+      resolve(".local/sdk/agent-mcp-0.2.1.tgz"),
       "-C",
       dir,
     ]);
