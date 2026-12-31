@@ -2,6 +2,19 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Website logout and clean checkout · 31 December 2026
+
+At `f5d1c52`, the Node and Python website verifiers check that the original session works before logout and is denied afterward. A local Next.js consumer installed from the checkout passed membership, return, change approval and logout checks. Each verifier reported two visits and two logouts for one returning account. The public downloads have not been refreshed.
+
+The first clean run lacked packed SDKs. Commit `2365844` builds them before the installer regressions. In a fresh Codespace worktree with Node 24.22.2, Python 3.14 and synthetic accounts, the following checks passed after setup.
+
+- `npm run check` ran 127 backend tests, a production build, type checks and 62 passing Chromium tests. The attended hosted registration was skipped.
+- `npm run test:python` passed 17 tests. `npm run test:next` exercised the generated site. `npm run test:host` passed six host checks and the two-installation, two-site return test across restarts.
+- `npm run test:servers` exercised the Python and Java clients. Formatting, server lint, connector skills and `npm run check:pilot` passed. Cloudflare ran in dry-run mode.
+- `npm run test:restore` matched the synthetic registry tables and sequences, including 16 subject mappings.
+
+The local sites share project ownership. Live signup, physical-device recovery, permanent issuer migration, independent review and external adoption remain unverified in this run.
+
 ## Site maintenance and one-time owner review · 23 December 2026
 
 The [Next.js 0.3.0 template](next.md) adds three controls for the website owner. Draining stops new sign-ins while existing attempts finish. Pausing cancels attempts, invitations, agent sessions and pending layout requests. Resuming accepts fresh sign-ins on the same issuer and callback. The [cutover instructions](issuer-cutover.md) explain the separate registration needed for a new issuer. An upgrade clears temporary agent sessions and preserves accounts and saved preferences.
