@@ -5,6 +5,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+async function assertWorkspaceAccess(page, origin, expected) {
+  const response = await page.request.get(origin + "/auth/agent/workspace", {
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(expected);
+}
+
 test("new owner can connect an independent agent from Abscissa without an invitation", async ({
   page,
   browser,
@@ -97,11 +104,10 @@ test("new owner can connect an independent agent from Abscissa without an invita
             .click();
           await expect(count).toHaveText("0 saved");
         }
+        await assertWorkspaceAccess(tab, origin, 200);
         await ws.getByRole("button", { name: "Sign out", exact: true }).click();
         await expect(tab).toHaveURL(origin + "/");
-        expect(
-          (await ctx.request.get(origin + "/auth/agent/workspace")).status(),
-        ).toBe(401);
+        await assertWorkspaceAccess(tab, origin, 401);
         console.log("VISIT_OK", width);
       } finally {
         await ctx.close();
@@ -136,56 +142,68 @@ test("Browser-only Abscissa signup and returning sign-in", async ({ page }) => {
   const origin = "https://abscissa.dev";
   const consoleOrigin = "https://agent-wine-ten-57.vercel.app";
   const btn = (p, name) => p.getByRole("button", { name, exact: true });
-  for (const first of [true, false]) {
-    await page.goto(origin + "/account");
-    await page
-      .getByRole("link", { name: "Continue with Agent", exact: true })
-      .click();
-    await expect(page).toHaveURL(
-      /^https:\/\/agent-issuer\.vercel\.app\/confirm\//,
-    );
-    const popup = page.waitForEvent("popup");
-    await btn(page, "Continue in this browser").click();
-    const panel = await popup;
-    await expect(panel).toHaveURL(
-      consoleOrigin + "/console?visit=abscissa.dev",
-    );
-    if (first) {
-      if (delayed) await new Promise((resolve) => setTimeout(resolve, 305000));
-      await addTestPasskey(panel);
-      await btn(panel, "Create a free account").click();
-      await panel.getByLabel("Display name").fill("Browser QA");
-      await btn(panel, "Create passkey").click();
+  let approved = false;
+  try {
+    for (const first of [true, false]) {
+      await page.goto(origin + "/account");
+      await page
+        .getByRole("link", { name: "Continue with Agent", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        /^https:\/\/agent-issuer\.vercel\.app\/confirm\//,
+      );
+      const popup = page.waitForEvent("popup");
+      await btn(page, "Continue in this browser").click();
+      const panel = await popup;
+      await expect(panel).toHaveURL(
+        consoleOrigin + "/console?visit=abscissa.dev",
+      );
+      if (first) {
+        if (delayed) {
+          console.log("BROWSER_DELAY_STARTED");
+          await new Promise((resolve) => setTimeout(resolve, 305000));
+          console.log("BROWSER_DELAY_FINISHED");
+        }
+        await addTestPasskey(panel);
+        await btn(panel, "Create a free account").click();
+        await panel.getByLabel("Display name").fill("Browser QA");
+        await btn(panel, "Create passkey").click();
+      }
+      await expect(
+        panel.getByRole("heading", { name: "Sign in to abscissa.dev" }),
+      ).toBeVisible({ timeout: 25000 });
+      await btn(panel, "Approve and continue").click();
+      approved = true;
+      await expect(page).toHaveURL(origin + "/workspace", { timeout: 25000 });
+      const ws = page.locator('[data-agent-session="active"]');
+      const personal = await page.request.get(origin + "/api/auth/session", {
+        maxRedirects: 0,
+      });
+      expect(personal.ok()).toBe(true);
+      expect(Boolean((await personal.json()).user)).toBe(false);
+      const count = ws.getByRole("status");
+      await expect(count).toHaveText(first ? "0 saved" : "1 saved");
+      await ws
+        .getByRole("button", {
+          name: first ? /^Save .*Nx Console/i : /^Remove .*Nx Console/i,
+        })
+        .click();
+      await expect(count).toHaveText(first ? "1 saved" : "0 saved");
+      await assertWorkspaceAccess(page, origin, 200);
+      await btn(ws, "Sign out").click();
+      await expect(page).toHaveURL(origin + "/");
+      await assertWorkspaceAccess(page, origin, 401);
+      console.log(first ? "BROWSER_SAVED" : "BROWSER_RETURNED");
     }
-    await expect(
-      panel.getByRole("heading", { name: "Sign in to abscissa.dev" }),
-    ).toBeVisible({ timeout: 25000 });
-    await btn(panel, "Approve and continue").click();
-    await expect(page).toHaveURL(origin + "/workspace", { timeout: 25000 });
-    const ws = page.locator('[data-agent-session="active"]');
-    expect(
-      Boolean(
-        (await (await page.request.get(origin + "/api/auth/session")).json())
-          .user,
-      ),
-    ).toBe(false);
-    const count = ws.getByRole("status");
-    await expect(count).toHaveText(first ? "0 saved" : "1 saved");
-    await ws
-      .getByRole("button", {
-        name: first ? /^Save .*Nx Console/i : /^Remove .*Nx Console/i,
-      })
-      .click();
-    await expect(count).toHaveText(first ? "1 saved" : "0 saved");
-    await btn(ws, "Sign out").click();
-    await expect(page).toHaveURL(origin + "/");
-    console.log(first ? "BROWSER_SAVED" : "BROWSER_RETURNED");
+  } finally {
+    if (approved) {
+      await page.goto(consoleOrigin + "/console");
+      await btn(page, "1 runtime for My agent").click();
+      await btn(page, "Revoke Browser sign-in").click();
+      await btn(page, "Confirm revocation").click();
+      await expect(
+        page.getByText("Runtime revoked.", { exact: true }),
+      ).toBeVisible();
+    }
   }
-  await page.goto(consoleOrigin + "/console");
-  await btn(page, "1 runtime for My agent").click();
-  await btn(page, "Revoke Browser sign-in").click();
-  await btn(page, "Confirm revocation").click();
-  await expect(
-    page.getByText("Runtime revoked.", { exact: true }),
-  ).toBeVisible();
 });

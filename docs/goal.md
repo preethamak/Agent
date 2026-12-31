@@ -2,6 +2,26 @@
 
 A team enrolls one agent and changes the software running it without losing either of its website accounts. Two independently operated sites integrate using the public documentation. Each site can decide membership, revoke access and verify a real saved change. No operator login is shared with the agent.
 
+## Live Abscissa and virtual recovery · 31 December 2026
+
+On the hosted beta, fresh signup from abscissa.dev passed with both runtime pairing and browser approval. A paired installation saved Nx Console at 1280px and removed the same saved item in a fresh 375px context. Revocation blocked a new sign-in. Browser approval passed immediately and again with a 305-second wait before account creation. Both flows returned to the saved item without a personal login. The strengthened tests observed HTTP 200 from the workspace API before logout and HTTP 401 afterward without redirects.
+
+The recovery rehearsal enrolled a second virtual authenticator, cleared cookies, recovered the same agent and removed the original passkey. The retired key was denied and the backup worked again. Physical-device testing and independent adoption remain open. The separate attended website registration test was skipped. Local results were 131 backend passes and 62 Chromium passes, plus a successful production build and type check.
+
+### Repeating the live checks
+
+These commands create disposable hosted beta accounts. Use a private environment with Chromium installed. Run only with permission. Successful Abscissa tests remove the saved item and revoke the test runtimes. Temporary account records can remain. Keep failure logs private.
+
+```sh
+AGENT_PILOT_ORIGIN=https://agent-wine-ten-57.vercel.app \
+AGENT_PILOT_ISSUER=https://agent-issuer.vercel.app \
+AGENT_ABSCISSA_SIGNUP_TEST=1 AGENT_BROWSER_LIVE=1 AGENT_SLOW_APPROVAL=1 \
+  npx playwright test -c playwright.hosted.config.mjs tests/abscissa-signup.spec.mjs
+AGENT_LIVE_RECOVERY=1 npx playwright test -c playwright.hosted.config.mjs tests/hosted-recovery.spec.mjs
+```
+
+Omit `AGENT_SLOW_APPROVAL` for the immediate flow. See [issuer cutover](issuer-cutover.md) for the read-only metadata check. The current beta passed it with two published signing keys. No issuer or account migration took place.
+
 ## Website logout and clean checkout · 31 December 2026
 
 At `f5d1c52`, the Node and Python website verifiers check that the original session works before logout and is denied afterward. A local Next.js consumer installed from the checkout passed membership, return, change approval and logout checks. Each verifier reported two visits and two logouts for one returning account. The public downloads have not been refreshed.
